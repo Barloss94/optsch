@@ -1,0 +1,123 @@
+name: Deploy centrale OPTSCH-app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: optsch-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout OPTSCH
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate portal JavaScript
+        run: |
+          node --check app.js
+          node --check optsch-nav.js
+      - name: Kopieer vastgepinde competitierevisies
+        shell: bash
+        env:
+          RANKING_REF: eed96b7295d69deb4fccfc1d81712370b5b0cf31
+          OSC_REF: 305774dec715ab0ecc403d9a58b54161e731eed5
+          OHC_REF: 478bdc5415ad4b817b321e957066d4df42032c39
+        run: |
+          set -euo pipefail
+          mkdir -p sources
+          git clone --depth 1 https://github.com/Barloss94/optschranking.git sources/ranking
+          git clone --depth 1 https://github.com/Barloss94/osc.git sources/osc
+          git clone --depth 1 https://github.com/Barloss94/optschheadsupcup.git sources/ohc
+          for pair in "ranking:$RANKING_REF" "osc:$OSC_REF" "ohc:$OHC_REF"; do
+            name="${pair%%:*}"; ref="${pair#*:}"
+            git -C "sources/$name" fetch --quiet --depth 1 origin "$ref"
+            git -C "sources/$name" checkout --quiet --detach "$ref"
+            test "$(git -C "sources/$name" rev-parse HEAD)" = "$ref"
+          done
+      - name: Bouw Ranking en OSC onder OPTSCH
+        shell: bash
+        env:
+          VITE_SUPABASE_URL: https://lnlaqrljtwrxtfsyotnn.supabase.co
+          # PUBLIEKE key; toegang tot privédata blijft server-side via RLS beperkt.
+          VITE_SUPABASE_ANON_KEY: ${{ vars.OPTSCH_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.OPTSCH_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          # Bouw zonder onbekende runtime omgevingsvariabelen niet voortzetten.
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          mkdir -p "$GITHUB_WORKSPACE/dist/ranking" "$GITHUB_WORKSPACE/dist/osc"
+          cd "$GITHUB_WORKSPACE/sources/ranking"
+          npm ci
+          npm run build -- --base /optsch/ranking/ --outDir "$GITHUB_WORKSPACE/dist/ranking"
+          cd "$GITHUB_WORKSPACE/sources/osc"
+          npm ci
+          npm run build -- --base /optsch/osc/ --outDir "$GITHUB_WORKSPACE/dist/osc"
+      - name: Kopieer originele OHC inclusief beheerfuncties
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd sources/ohc
+          node --test tests/*.test.cjs
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('index.html').read_text(encoding='utf-8')
+          code = re.findall(r'<script[^>]*>(.*?)</script>', html, flags=re.S)
+          body = [x for x in code if x.strip()]
+          assert len(body) == 1, 'Expected one inline OHC JavaScript block'
+          Path('/tmp/ohc-inline.js').write_text(body[0], encoding='utf-8')
+          PY
+          node --check /tmp/ohc-inline.js
+          node --check calendar.js
+          node --check share.js
+          mkdir -p "$GITHUB_WORKSPACE/dist/ohc"
+          cp index.html brand.css layout.css calendar.js share.js "$GITHUB_WORKSPACE/dist/ohc/"
+          cp -R assets "$GITHUB_WORKSPACE/dist/ohc/assets"
+      - name: Assembleer één OPTSCH-site
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp index.html app.css app.js optsch-nav.js dist/
+          touch dist/.nojekyll
+          python - <<'PY'
+          from pathlib import Path
+          for module in ('ranking', 'osc', 'ohc'):
+              file = Path('dist') / module / 'index.html'
+              html = file.read_text(encoding='utf-8')
+              needle = '</body>'
+              assert needle in html, f'{module}: ontbrekende HTML-body'
+              html = html.replace(needle, '<script defer src="/optsch/optsch-nav.js"></script>\n' + needle, 1)
+              file.write_text(html, encoding='utf-8')
+          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif'):
+              assert Path(path).exists(), path
+          PY
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Publish OPTSCH
+        id: deployment
+        uses: actions/deploy-pages@v4
