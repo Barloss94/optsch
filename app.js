@@ -31,16 +31,22 @@ async function load(){
     const [oscResult,ohcResult,cashResult]=await Promise.all([
       sb.from('osc_app_users').select('id').eq('user_id',user.id).eq('active',true).maybeSingle(),
       sb.rpc('ohc_is_admin'),
-      sb.rpc('is_cashgame_manager')
+      // Alleen expliciet aangewezen cashgamebeheerders zien de Cashgame-app.
+      // is_cashgame_manager() omvat ook hoofdadministrators en is daarom
+      // niet geschikt als zichtbaarheidstoets voor deze tegel.
+      sb.from('cashgame_host_access')
+        .select('user_id')
+        .eq('user_id',user.id)
+        .maybeSingle()
     ]);
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
-    const isCashManager=cashResult.data===true;
+    const isCashManager=!cashResult.error&&cashResult.data?.user_id===user.id;
     const visible=modules.filter(m=>m.id!=='osc'||isOscManager);
     get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
       '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>De zelfstandige hostapp, toegankelijk met je OPTSCH-account.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
     get('role-text').textContent=(isHeadAdmin?'Hoofdbeheerder':profile.role==='host'?'Rankinghost':'Speler')+
-      (isOscManager&&!isHeadAdmin?' · OSC-beheer':'')+(isOhcManager&&!isHeadAdmin?' · OHC-beheer':'');
+      (isOscManager&&!isHeadAdmin?' · OSC-beheer':'')+(isOhcManager&&!isHeadAdmin?' · OHC-beheer':'')+(isCashManager?' · Cashgamebeheerder':'');
     get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
       (isOscManager?'<a class="archive-link" href="./osc/">OSC 2026</a>':'')+
       '<a class="archive-link" href="./ohc/">OHC-archief</a>';
