@@ -140,10 +140,18 @@ function render(){
  if(!current)return;
  loadValues();
  const official=current.status==='active';
- $('plan-state').textContent=official?'Officieel gestart':current.status==='concept'?'Concept opgeslagen':'Concept nog niet opgeslagen';
- $('editing').hidden=official;
- $('activated').hidden=!official;
- $('year').disabled=official;
+ const archived=current.status==='archived';
+ const finalized=official||archived;
+ $('plan-state').textContent=archived?'Gearchiveerd':official?'Officieel gestart':current.status==='concept'?'Concept opgeslagen':'Concept nog niet opgeslagen';
+ $('editing').hidden=finalized;
+ $('activated').hidden=!finalized;
+ $('year').disabled=finalized;
+ $('lifecycle-title').textContent=archived?'Seizoen afgesloten en gearchiveerd':'Seizoen officieel gestart';
+ $('lifecycle-description').textContent=archived
+   ? 'Ranking, OSC en Supercup zijn veilig gearchiveerd. Je kunt nu een volgende jaargang voorbereiden.'
+   : 'De drie competitieonderdelen zijn aangemaakt. Beheer verdere details in de afzonderlijke onderdelen.';
+ $('archive-joint').hidden=!official;
+ $('archive-warning').hidden=!official;
  renderHistory();
  if(!official){
    renderStats();
@@ -215,6 +223,23 @@ async function activate(){
  }catch(error){tell('Activeren is niet gelukt: '+(error.message||error)+
    ' Er is geen gedeeltelijke seizoensstart uitgevoerd.',true);}
  finally{busy=false;}
+}
+
+async function archive(){
+ if(busy||current.status!=='active')return;
+ const year=current.year;
+ if(!window.confirm('Gezamenlijk seizoen '+year+' afsluiten en archiveren?\n\n'+
+   'Alle drie de competities worden tegelijk afgesloten. '+
+   'Niet-afgeronde OSC-SNG’s blokkeren de afsluiting. Controleer eerst alle uitslagen en finales.'))return;
+ busy=true;
+ $('archive-joint').disabled=true;
+ try{
+   const {error}=await timeout(sb.rpc('optsch_archive_joint_plan',{p_year:year}));
+   if(error)throw error;
+   await loadPlans(year);
+   tell('Seizoen '+year+' is in één transactie gearchiveerd. Je kunt nu een nieuwe jaargang voorbereiden.');
+ }catch(error){tell('Gezamenlijk archiveren mislukt: '+(error.message||error),true);}
+ finally{busy=false;$('archive-joint').disabled=false;}
 }
 
 document.addEventListener('DOMContentLoaded',async()=>{
@@ -289,4 +314,5 @@ document.addEventListener('DOMContentLoaded',async()=>{
  }));
  $('save-plan').addEventListener('click',()=>{current.settings=readValues();void save();});
  $('activate').addEventListener('click',()=>{void activate();});
+ $('archive-joint').addEventListener('click',()=>{void archive();});
 });
