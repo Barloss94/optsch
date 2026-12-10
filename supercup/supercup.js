@@ -20,7 +20,8 @@ function sortedEntries(){return qualifiers.slice().sort((a,b)=>{
 });}
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
- $('edition-select').innerHTML=editions.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(String(e.year))+'</option>').join('');
+ $('edition-select').innerHTML=editions.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(String(e.year))+
+   (e.archived_at?' · Archief':' · Actief')+'</option>').join('');
  $('edition-select').value=activeEditionId||'';
  $('edition-selector').hidden=editions.length<2;
  if(!edition){$('competition').hidden=true;$('empty').hidden=false;return;}
@@ -28,7 +29,8 @@ function render(){
  $('year').textContent=edition.year;
  $('event-date').textContent=niceDate(edition.event_date);
  const done=edition.status==='afgerond';
- $('cup-status').textContent=done?'Einduitslag geregistreerd':'Uitslag nog niet geregistreerd';
+ $('cup-status').textContent=edition.archived_at?'Gearchiveerd':done?'Einduitslag geregistreerd':'Uitslag nog niet geregistreerd';
+ $('archive-note').hidden=!edition.archived_at;
  const entries=sortedEntries();
  $('competitors').innerHTML=entries.map(q=>{
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
@@ -43,6 +45,9 @@ function render(){
  $('champion').hidden=!done||!winner;
  if(winner)$('champion-name').textContent=winner.player_name_snapshot;
  $('pending-result').hidden=done;
+ $('pending-result').textContent=edition.archived_at
+   ? 'De Supercup is afgesloten en gearchiveerd. De historische einduitslag is nog niet geregistreerd.'
+   : 'De einduitslag van deze editie is nog niet vastgelegd. De kwalificatieplaatsen zijn wel bevestigd.';
  $('admin-panel').hidden=!isAdmin||entries.length!==3;
  if(isAdmin&&entries.length===3){
    $('admin-results').innerHTML=entries.map(q=>{
@@ -57,11 +62,16 @@ function render(){
 }
 async function loadCompetitions(){
  const {data:editionRows,error:edError}=await supabase.from('supercup_editions')
-  .select('id,year,event_date,status').order('year',{ascending:false});
+  .select('id,year,event_date,status,archived_at').order('year',{ascending:false});
  if(edError)throw edError;
  editions=editionRows||[];
  if(!editions.length){activeEditionId=null;qualifiers=[];render();return;}
- if(!editions.some(e=>e.id===activeEditionId))activeEditionId=editions[0].id;
+ if(!editions.some(e=>e.id===activeEditionId)){
+   const queryYear=Number(new URLSearchParams(window.location.search).get('jaar'));
+   const specified=editions.find(e=>e.year===queryYear);
+   const live=editions.find(e=>!e.archived_at);
+   activeEditionId=(specified||live||editions[0]).id;
+ }
  await loadQualifiers();
 }
 async function loadQualifiers(){
@@ -91,6 +101,10 @@ async function init(){
 }
 $('edition-select').addEventListener('change',async e=>{
  activeEditionId=e.target.value;
+ const selected=editions.find(x=>x.id===activeEditionId);
+ const url=new URL(window.location.href);
+ if(selected)url.searchParams.set('jaar',String(selected.year));
+ window.history.replaceState(null,'',url.pathname+url.search);
  try{await loadQualifiers();alert('');}catch(error){alert(error.message,true);}
 });
 $('result-form').addEventListener('submit',async e=>{

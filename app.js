@@ -29,7 +29,7 @@ async function load(){
     const allowed=['admin','host','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     const isHeadAdmin=profile.role==='admin';
-    const [oscResult,ohcResult,cashResult]=await Promise.all([
+    const [oscResult,ohcResult,cashResult,supercupResult]=await Promise.all([
       sb.from('osc_app_users').select('id').eq('user_id',user.id).eq('active',true).maybeSingle(),
       sb.rpc('ohc_is_admin'),
       // Hoofdbeheerder ziet altijd alle onderdelen; overige gebruikers hebben
@@ -37,20 +37,29 @@ async function load(){
       sb.from('cashgame_host_access')
         .select('user_id')
         .eq('user_id',user.id)
-        .maybeSingle()
+        .maybeSingle(),
+      sb.from('supercup_editions').select('year,archived_at').order('year',{ascending:false})
     ]);
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
     const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
-    const visible=modules.filter(m=>m.id!=='osc'||isOscManager);
+    // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
+    // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
+    if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
+    const cupEditions=supercupResult.error?[]:(supercupResult.data||[]);
+    const hasActiveSupercup=cupEditions.some(e=>e.archived_at===null);
+    const visible=modules.filter(m=>(m.id!=='osc'||isOscManager)
+      &&(m.id!=='supercup'||hasActiveSupercup));
     get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
       '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>De zelfstandige hostapp, toegankelijk met je OPTSCH-account.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
     get('role-text').textContent=(isHeadAdmin?'Hoofdbeheerder':profile.role==='host'?'Rankinghost':'Speler')+
       (isOscManager&&!isHeadAdmin?' · OSC-beheer':'')+(isOhcManager&&!isHeadAdmin?' · OHC-beheer':'')+(isCashManager?' · Cashgamebeheerder':'');
     get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
       (isOscManager?'<a class="archive-link" href="./osc/">OSC 2026</a>':'')+
-      '<a class="archive-link" href="./ohc/">OHC-archief</a>'+ 
-      '<a class="archive-link" href="./supercup/">Supercup 2026</a>';
+      '<a class="archive-link" href="./ohc/">OHC-archief</a>'+
+      cupEditions.filter(e=>e.archived_at!==null).map(e=>
+        '<a class="archive-link" href="./supercup/?jaar='+encodeURIComponent(String(e.year))+
+        '">Supercup '+escapeHtml(e.year)+'</a>').join('');
     status(''); show('dashboard');
   }catch(error){status('Toegang kon niet worden gecontroleerd. '+(error?.message||'Probeer opnieuw.'));show('login-panel');}
   finally{refreshing=false;}
