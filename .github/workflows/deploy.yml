@@ -61,10 +61,10 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist/ranking" "$GITHUB_WORKSPACE/dist/osc"
           cd "$GITHUB_WORKSPACE/sources/ranking"
           npm ci
-          npm run build -- --base /optsch/ranking/ --outDir "$GITHUB_WORKSPACE/dist/ranking"
+          npm run build -- --base ./ --outDir "$GITHUB_WORKSPACE/dist/ranking"
           cd "$GITHUB_WORKSPACE/sources/osc"
           npm ci
-          npm run build -- --base /optsch/osc/ --outDir "$GITHUB_WORKSPACE/dist/osc"
+          npm run build -- --base ./ --outDir "$GITHUB_WORKSPACE/dist/osc"
       - name: Kopieer originele OHC inclusief beheerfuncties
         shell: bash
         run: |
@@ -100,7 +100,7 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="/optsch/optsch-nav.js"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js'):
               assert Path(path).exists(), path
