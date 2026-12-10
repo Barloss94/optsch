@@ -100,9 +100,14 @@ async function init(){
     'Je accountgegevens konden niet tijdig worden geladen.'
   );
   if(profileError)throw profileError;
-  approved=Boolean(profile&&['admin','host','player'].includes(profile.role));
-  isAdmin=profile?.role==='admin';
+  approved=Boolean(profile&&['admin','player'].includes(profile.role));
   if(!approved){$('need-approval').hidden=false;$('loading').hidden=true;return;}
+  const {data:managerAccess,error:managerError}=await withTimeout(
+    sb.rpc('optsch_is_module_manager',{p_module:'supercup'}),
+    'Je Supercup-beheerrechten konden niet tijdig worden gecontroleerd.'
+  );
+  if(managerError)throw managerError;
+  isAdmin=managerAccess===true;
   $('content').hidden=false;
   await loadCompetitions();
   $('loading').hidden=true;
