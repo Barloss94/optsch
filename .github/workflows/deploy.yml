@@ -45,7 +45,7 @@ jobs:
         shell: bash
         env:
           RANKING_REF: bfc8804b78c37bb30807391c06398512b9dc15a9
-          OSC_REF: 305774dec715ab0ecc403d9a58b54161e731eed5
+          OSC_REF: 85b958e610958120fbec0724d1edf9964cb540cb
           OHC_REF: 478bdc5415ad4b817b321e957066d4df42032c39
         run: |
           set -euo pipefail
