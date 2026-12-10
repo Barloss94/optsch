@@ -8,13 +8,14 @@
 <header class="topbar"><a href="../" class="back">← Terug naar OPTSCH</a><strong>OPTSCH · BEHEER</strong></header>
 <section class="hero"><p class="eyebrow">Ranking · OSC · Supercup</p>
 <h1>Gezamenlijk seizoensbeheer</h1>
-<p>Bereid alle drie de competities in één keer voor, stem de speeldagen op elkaar af en start pas officieel nadat de instellingen en kalender zijn gecontroleerd.</p></section>
+<p>Bereid Ranking, OSC en Supercup gezamenlijk voor, stem de speelkalender af en vraag daarna akkoord aan alle bevoegde beheerders. Alleen met alle goedkeuringen kan het seizoen officieel starten of worden afgesloten.</p></section>
 <p id="status" role="status">Toegang controleren…</p>
-<section class="panel" id="deny" hidden><h2>Alleen hoofdbeheerder</h2><p>Log in op OPTSCH met het hoofdbeheerdersaccount om seizoenen te beheren.</p><a href="../">Naar OPTSCH</a></section>
+<section class="panel" id="deny" hidden><h2>Alleen competitiebeheerders</h2><p>Log in op OPTSCH met een account met beheerrechten voor Ranking, OSC of Supercup.</p><a href="../">Naar OPTSCH</a></section>
 <div id="workspace" hidden>
 <section class="panel summary">
 <div class="row heading"><div><p class="eyebrow">Voorbereiding</p><h2>Seizoen <span id="display-year">2027</span></h2></div><span class="pill" id="plan-state">Nog niet opgeslagen</span></div>
-<p class="muted">Een concept is niet actief in de competities. Met <strong>Concept opslaan</strong> bewaar je alleen de gezamenlijke voorbereiding; <strong>Officieel starten</strong> maakt daarna Ranking, OSC en Supercup transactioneel aan.</p>
+<p class="muted">Een concept is niet actief. De hoofdbeheerder bereidt het voorstel voor; elke bevoegde Ranking-, OSC- en Supercupbeheerder keurt de kalender en instellingen zelf goed. Bij wijziging vervallen eerdere goedkeuringen. Pas met alle akkoorden kan het seizoen officieel starten.</p>
+<p id="manager-mode" class="muted tiny" hidden>Je hebt alleen goedkeuringsrechten. Instellingen wijzigen en het seizoen activeren zijn voorbehouden aan de technische hoofdbeheerder, maar nooit zonder alle akkoorden.</p>
 <div class="form-grid">
 <label>Seizoenjaar<input id="year" type="number" min="2027" max="2100" step="1" value="2027"></label>
 <div class="actions"><button id="new-year" type="button" class="secondary">Nieuwe jaargang voorbereiden</button></div>
@@ -58,14 +59,22 @@
 <h2>Concept bewaren of officieel starten</h2>
 <p class="muted">Zolang het seizoen een concept is, kun je hierboven per onderdeel alles wijzigen. Het opslaan maakt <em>geen</em> Rankingrondes, OSC-SNG's of Supercup-inschrijvingen actief.</p>
 <div class="actions"><button id="save-plan" type="button" class="secondary">Concept opslaan</button>
-<button id="activate" type="button" class="primary">Alle 3 officieel starten</button></div>
+<button id="activate" type="button" class="primary" disabled>Alle 3 officieel starten na goedkeuring</button></div>
 </section>
 </div>
+<section class="panel" id="approval-panel" hidden>
+  <div class="row heading"><div><p class="eyebrow">Verplicht voor alle beheerders</p>
+  <h2 id="approval-heading">Goedkeuringen</h2></div>
+  <button type="button" class="secondary" id="refresh-approvals">Status vernieuwen</button></div>
+  <p class="muted" id="approval-explainer">Elke beheerder moet persoonlijk akkoord geven. De hoofdbeheerder kan geen ontbrekende OSC-goedkeuring overslaan.</p>
+  <div id="approval-rows" class="approval-rows"></div>
+  <p id="approval-summary" class="muted" role="status"></p>
+</section>
 <section class="panel" id="activated" hidden>
 <h2 id="lifecycle-title">Seizoen officieel gestart</h2>
 <p id="lifecycle-description">De drie competitieonderdelen zijn aangemaakt. Voor verdere wijzigingen en wedstrijdbeheer kun je de afzonderlijke onderdelen openen.</p>
 <div class="links"><a href="../ranking/">Ranking</a><a href="../osc/">OSC</a><a href="../supercup/">Supercup</a></div>
-<div class="actions"><button id="archive-joint" type="button" class="secondary">Gezamenlijk afsluiten en archiveren</button></div>
+<div class="actions"><button id="archive-joint" type="button" class="secondary" disabled>Afsluiten en archiveren na goedkeuring</button></div>
 <p class="muted tiny" id="archive-warning">Pas afsluiten als alle finales, resultaten en OSC-SNG’s afgerond zijn. Deze actie archiveert de drie competities in één transactie.</p>
 </section>
 <section class="panel independent"><p class="eyebrow">Los van de seizoenen</p>
