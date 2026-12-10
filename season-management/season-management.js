@@ -357,15 +357,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const {data:profile,error}=await timeout(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
    if(error)throw error;
    isHeadAdmin=profile?.role==='admin';
-   let oscApprover=false;
-   if(!isHeadAdmin){
-     const {data:oscProfile,error:oscError}=await timeout(sb.from('osc_app_users')
-       .select('role,active').eq('user_id',session.user.id).maybeSingle());
-     if(oscError)throw oscError;
-     oscApprover=oscProfile?.role==='admin'&&oscProfile.active===true;
-   }
-   allowedManager=isHeadAdmin||oscApprover;
-   if(!allowedManager){$('deny').hidden=false;$('status').textContent='Geen beheerrechten voor deze competities.';return;}
+   // Akkoordrechten staan volledig los van OSC-admin of Ranking-host rechten.
+   // De toegewezen personen beslissen uitsluitend over hun eigen onderdelen.
+   const {data:myRoles,error:rolesError}=await timeout(
+      sb.from('optsch_season_approvers').select('competition').eq('user_id',session.user.id)
+   );
+   if(rolesError)throw rolesError;
+   allowedManager=Boolean(myRoles?.length);
+   if(!allowedManager){$('deny').hidden=false;$('status').textContent='Je bent niet aangewezen als seizoenbeheerder.';return;}
    $('workspace').hidden=false;
    await loadPlans();
    $('status').textContent='';
