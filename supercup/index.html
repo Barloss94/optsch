@@ -3,13 +3,25 @@
 <meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
 <meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
 <link rel="stylesheet" href="./supercup.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
-<script defer src="./supercup.js"></script>
+<script defer src="./supercup.js?v=2"></script>
 </head><body><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
 <section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
 <p>De winnaar van OSC, de winnaar van het Rankingklassement en de winnaar van de Rankingfinale strijden om één titel.</p></section>
 <p id="loading" class="notice">Supercupgegevens laden…</p>
+<button id="retry-load" type="button" hidden>Pagina opnieuw laden</button>
+<script>
+// Ook bij een scriptfout blijft het laadscherm niet onbeperkt staan.
+window.setTimeout(function(){
+  var loading=document.getElementById('loading');
+  if(loading && !loading.hidden){
+    loading.textContent='Het laden duurt te lang. Probeer de pagina opnieuw te openen.';
+    var retry=document.getElementById('retry-load');
+    retry.hidden=false;
+    retry.addEventListener('click',function(){window.location.reload();});
+  }
+},15000);
+</script>
 <p id="feedback" class="feedback" role="status" hidden></p>
 <section class="notice" id="need-login" hidden><h2>Inloggen vereist</h2><p>Log eerst in via de centrale OPTSCH-app om de Supercup te bekijken.</p><a href="../">Naar OPTSCH</a></section>
 <section class="notice" id="need-approval" hidden><h2>Account niet goedgekeurd</h2><p>Toegang tot de competities wordt pas verleend nadat de hoofdbeheerder je account heeft goedgekeurd.</p></section>
