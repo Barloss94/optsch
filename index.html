@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102019">
+<title>OPTSCH | Ranking · OSC · Heads-Up Cup</title>
+<meta name="description" content="OPTSCH: één ingang voor de Ranking, OSC en Heads-Up Cup.">
+<link rel="stylesheet" href="./app.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
+<script defer src="./app.js"></script>
+</head><body>
+<div class="site"><header class="header">
+<div class="wordmark"><span class="mark">O</span><div><strong>OPTSCH</strong><small>POKERCOMPETITIES</small></div></div>
+<div class="session-area"><span id="session-name"></span><button id="logout" type="button" class="minimal" hidden>Uitloggen</button></div>
+</header>
+<main id="main">
+<section class="hero"><p class="eyebrow">Eén club. Drie competities.</p>
+<h1>Welkom bij <span>OPTSCH</span></h1>
+<p>Bekijk je competities, resultaten en seizoensarchieven op één plek. Met één account voor Ranking, OSC en de OPTSCH Heads-Up Cup.</p>
+</section>
+<div id="status" class="status" role="status">Toegang controleren…</div>
+<section id="login-panel" class="auth-panel" hidden>
+<h2>Inloggen</h2><p>Gebruik je bestaande OPTSCH Ranking-inloggegevens.</p>
+<form id="login-form"><label>E-mailadres<input type="email" name="email" autocomplete="username" required></label>
+<label>Wachtwoord<input type="password" name="password" autocomplete="current-password" required></label>
+<button class="button primary" type="submit">Inloggen</button></form>
+<p id="login-error" class="error" role="alert"></p>
+<p class="hint">Nieuwe accounts en toegangsrechten worden door de hoofdbeheerder goedgekeurd.</p>
+</section>
+<section id="pending" class="notice" hidden><h2>Account in behandeling</h2>
+<p>Je kunt al inloggen, maar de hoofdbeheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p></section>
+<section id="dashboard" hidden>
+<div class="section-header"><div><p class="eyebrow">Jouw competities</p><h2>Competitieoverzicht</h2></div><span class="tag" id="role-text"></span></div>
+<div id="competition-cards" class="cards"></div>
+<section class="archive-panel"><div class="section-header"><div><p class="eyebrow">Historie</p><h2>Seizoensarchief</h2></div></div>
+<p>De resultaten van 2026 blijven beschikbaar na de seizoenafsluiting. Kies een competitie om alle uitslagen, deelnemers en finales terug te bekijken.</p>
+<div id="archives" class="archive-links"></div></section>
+<section class="note"><h2>Over deze overgang</h2>
+<p>De drie volledige competities draaien binnen de nieuwe OPTSCH-site op één adres. De bestaande websites blijven beschikbaar totdat deze integratie volledig gecontroleerd is. Rechten en resultaten blijven per competitie gescheiden.</p></section>
+</section>
+</main><footer>© OPTSCH · Ranking · OSC · Heads-Up Cup</footer></div>
+</body></html>
