@@ -12,7 +12,11 @@ const timeout=(promise)=>{
 };
 let plans=[];
 let current=null;
-let editing=false;
+let isHeadAdmin=false;
+let allowedManager=false;
+let approvalStatus=null;
+let approvalRequest=0;
+let dirty=false;
 let filter='all';
 let busy=false;
 let lastGeneratedIssues=[];
@@ -95,6 +99,89 @@ function validation(){
  }
  return {errors:[...result.errors,...extra],notes:result.notes};
 }
+function approvalOperation(){return current?.status==='active'?'archive':'start';}
+function hasPlan(){return current?.status==='concept'||current?.status==='active';}
+function renderApprovals(){
+ const container=$('approval-panel');
+ if(!current||!hasPlan()){
+   container.hidden=true;
+   return;
+ }
+ container.hidden=false;
+ const operation=approvalOperation();
+ $('approval-heading').textContent=operation==='archive'
+   ? 'Akkoord voor gezamenlijke archivering'
+   : 'Akkoord voor officiële seizoenstart';
+ const required=approvalStatus?.operation===operation
+   && approvalStatus?.year===current.year
+   ? approvalStatus.required||[]:[];
+ const labels={ranking:'Ranking',osc:'OSC',supercup:'Supercup'};
+ const groups=['ranking','osc','supercup'].map(competition=>{
+   const approvers=required.filter(item=>item.competition===competition);
+   return '<div class="approval-group"><h3>'+labels[competition]+'</h3>'+
+     (approvers.length?approvers.map(person=>{
+       const status=person.approved?'Akkoord':'Nog geen akkoord';
+       const button=person.my_approval?
+         '<button data-competition="'+competition+'" data-approve="'+(!person.approved)+'"'+
+         (busy||dirty?' disabled':'')+' type="button" class="secondary">'+
+           (person.approved?'Akkoord intrekken':'Akkoord geven')+'</button>':'';
+       return '<div class="approval-person"><div class="identity"><strong>'+
+         esc(person.name)+'</strong><span class="'+(person.approved?'approved':'pending')+'">'+
+         status+'</span></div>'+button+'</div>';
+     }).join(''):'<p class="bad">Geen aangewezen beheerder. Actie is geblokkeerd.</p>')+
+   '</div>';
+ }).join('');
+ $('approval-rows').innerHTML=groups;
+ const complete=approvalStatus?.all_approved===true&&required.length>=3&&!dirty;
+ const approved=required.filter(x=>x.approved).length;
+ $('approval-summary').textContent=dirty
+   ? 'Voorstel gewijzigd: sla het concept opnieuw op. Alle beheerders moeten de nieuwe versie opnieuw goedkeuren.'
+   : required.length===0?'Goedkeuringsstatus ophalen…':
+     complete?'Alle '+approved+' vereiste goedkeuringen zijn aanwezig.':
+       approved+' van '+required.length+' vereiste goedkeuringen ontvangen. De actie blijft geblokkeerd.';
+ if(current.status==='concept'){
+   $('activate').disabled=!isHeadAdmin||!complete||busy||validation().errors.length>0;
+ }else if(current.status==='active'){
+   $('archive-joint').disabled=!isHeadAdmin||!complete||busy;
+ }
+}
+async function refreshApprovals(){
+ const token=++approvalRequest;
+ if(!hasPlan()){approvalStatus=null;renderApprovals();return;}
+ try{
+   const {data,error}=await timeout(sb.rpc('optsch_joint_approval_status',{
+      p_year:current.year,p_operation:approvalOperation()
+   }));
+   if(error)throw error;
+   if(token!==approvalRequest)return;
+   approvalStatus=data;
+   renderApprovals();
+ }catch(error){
+   if(token!==approvalRequest)return;
+   approvalStatus=null;
+   renderApprovals();
+   tell('Goedkeuringen ophalen mislukt: '+(error.message||error),true);
+ }
+}
+async function decideApproval(competition,approve){
+ if(busy||dirty||!hasPlan())return;
+ busy=true;
+ try{
+   const {error}=await timeout(sb.rpc('optsch_decide_joint_season',{
+     p_year:current.year,p_operation:approvalOperation(),
+     p_competition:competition,p_approve:approve
+   }));
+   if(error)throw error;
+   await refreshApprovals();
+   tell(approve?'Je akkoord is vastgelegd.':'Je akkoord is ingetrokken.');
+ }catch(error){tell('Akkoord verwerken mislukt: '+(error.message||error),true);}
+ finally{busy=false;renderApprovals();}
+}
+function markDirty(){
+ if(!isHeadAdmin||!current||current.status==='active'||current.status==='archived')return;
+ dirty=true;
+ renderApprovals();
+}
 function renderStats(){
  const data=[
   [`${count('ranking')+count('team_event')}/34`,'Rankingrondes'],
@@ -111,7 +198,7 @@ function renderStats(){
     '<p class="ok">✓ De aantallen, fasevolgorde en datumbeperkingen zijn in de conceptplanning geldig.</p>')+
   v.notes.map(x=>'<p class="warning">ⓘ '+esc(x)+'</p>').join('')+
   lastGeneratedIssues.map(x=>'<p class="warning">ⓘ '+esc(x)+'</p>').join('');
- $('activate').disabled=v.errors.length>0||busy;
+ $('activate').disabled=v.errors.length>0||busy||dirty||!isHeadAdmin||approvalStatus?.all_approved!==true;
 }
 function renderCalendar(){
  $('calendar-rows').innerHTML=current.calendar.map((event,index)=>({event,index}))
@@ -119,7 +206,7 @@ function renderCalendar(){
   .map(({event,index})=>{
    const round=isRanking(event)?'Ronde '+event.round:'—';
    const editable=isRanking(event);
-   const disabled=current.status==='active'?' disabled':'';
+   const disabled=(!isHeadAdmin||current.status==='active'||current.status==='archived')?' disabled':'';
    const double=editable?'<input type="checkbox" data-double="'+index+'"'+
       (event.double_points?' checked':'')+disabled+' aria-label="Dubbele punten ronde '+event.round+'">':'—';
    const label=event.type==='team_event'?eventLabel(event)+' · dubbel':eventLabel(event);
@@ -134,7 +221,7 @@ function renderHistory(){
  $('previous-plans').innerHTML=plans.length?
    '<p class="muted tiny">Bestaande voorbereidingen:</p>'+
    plans.map(plan=>'<button type="button" data-plan-year="'+plan.year+'">'+plan.year+' · '+
-     (plan.status==='active'?'Officieel':'Concept')+'</button>').join(''):'';
+     (plan.status==='active'?'Officieel':plan.status==='archived'?'Archief':'Concept')+'</button>').join(''):'';
 }
 function render(){
  if(!current)return;
@@ -142,6 +229,15 @@ function render(){
  const official=current.status==='active';
  const archived=current.status==='archived';
  const finalized=official||archived;
+ $('manager-mode').hidden=isHeadAdmin;
+ $('new-year').hidden=!isHeadAdmin;
+ $('regenerate').hidden=!isHeadAdmin;
+ $('save-plan').hidden=!isHeadAdmin;
+ $('activate').hidden=!isHeadAdmin;
+ $('archive-joint').hidden=!official||!isHeadAdmin;
+ for(const el of document.querySelectorAll('#editing input,#editing select')){
+   if(!el.closest('#calendar-rows'))el.disabled=!isHeadAdmin;
+ }
  $('plan-state').textContent=archived?'Gearchiveerd':official?'Officieel gestart':current.status==='concept'?'Concept opgeslagen':'Concept nog niet opgeslagen';
  $('editing').hidden=finalized;
  $('activated').hidden=!finalized;
@@ -150,13 +246,13 @@ function render(){
  $('lifecycle-description').textContent=archived
    ? 'Ranking, OSC en Supercup zijn veilig gearchiveerd. Je kunt nu een volgende jaargang voorbereiden.'
    : 'De drie competitieonderdelen zijn aangemaakt. Beheer verdere details in de afzonderlijke onderdelen.';
- $('archive-joint').hidden=!official;
- $('archive-warning').hidden=!official;
+ $('archive-warning').hidden=!official||!isHeadAdmin;
  renderHistory();
  if(!official){
    renderStats();
    renderCalendar();
  }
+ renderApprovals();
 }
 function selectYear(year){
  const existing=plans.find(p=>p.year===year);
@@ -164,22 +260,26 @@ function selectYear(year){
    {year,status:existing.status,settings:structuredClone(existing.settings),calendar:structuredClone(existing.calendar)}:
    newPlan(year);
  lastGeneratedIssues=[];
+ dirty=false;
+ approvalStatus=null;
+ approvalRequest++;
  filter='all';
  document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('chosen',button.dataset.filter==='all'));
  render();
  tell('');
+ void refreshApprovals();
 }
 async function loadPlans(preferredYear){
  const {data,error}=await timeout(sb.from('optsch_joint_season_plans')
-   .select('id,year,status,settings,calendar,activated_at').order('year',{ascending:false}));
+   .select('id,year,status,settings,calendar,activated_at,revision').order('year',{ascending:false}));
  if(error)throw error;
  plans=data||[];
  const open=plans.find(p=>p.status==='concept');
  const defaultYear=plans.length?Math.max(2027,plans[0].year+1):2027;
- selectYear(preferredYear||open?.year||defaultYear);
+ selectYear(preferredYear||open?.year||(isHeadAdmin?defaultYear:plans[0]?.year||defaultYear));
 }
 async function save(){
- if(busy)return false;
+ if(busy||!isHeadAdmin)return false;
  busy=true;
  $('save-plan').disabled=true;$('activate').disabled=true;
  try{
@@ -188,18 +288,23 @@ async function save(){
    }));
    if(error)throw error;
    current.status='concept';
+   current.revision=data.revision;
+   dirty=false;
    const found=plans.find(p=>p.year===current.year);
-   const updated={id:data.id,year:current.year,status:'concept',
+   const updated={id:data.id,year:current.year,status:'concept',revision:data.revision,
      settings:structuredClone(current.settings),calendar:structuredClone(current.calendar)};
    if(found)Object.assign(found,updated);else plans.unshift(updated);
    render();
+   await refreshApprovals();
    tell('Het gezamenlijke conceptseizoen '+current.year+' is opgeslagen. Ranking, OSC en Supercup zijn nog niet actief.');
    return true;
  }catch(error){tell('Concept opslaan mislukt: '+(error.message||error),true);return false;}
  finally{busy=false;$('save-plan').disabled=false;renderStats();}
 }
 async function activate(){
- if(busy||current.status==='active')return;
+ if(busy||!isHeadAdmin||current.status!=='concept')return;
+ if(dirty){tell('Sla de wijzigingen eerst op en vraag daarna opnieuw alle akkoorden.',true);return;}
+ if(approvalStatus?.all_approved!==true){tell('Alle Ranking-, OSC- en Supercupbeheerders moeten eerst akkoord geven.',true);return;}
  current.settings=readValues();
  const v=validation();
  if(v.errors.length){tell('Corrigeer eerst de fouten in de kalender en instellingen.',true);return;}
@@ -211,7 +316,6 @@ async function activate(){
    'Daarna is dit geen concept meer. Het archief van voorgaande jaren blijft behouden.'
  );
  if(!confirmed)return;
- if(!(await save()))return;
  busy=true;
  try{
    $('activate').disabled=true;
@@ -226,7 +330,8 @@ async function activate(){
 }
 
 async function archive(){
- if(busy||current.status!=='active')return;
+ if(busy||!isHeadAdmin||current.status!=='active')return;
+ if(approvalStatus?.all_approved!==true){tell('Alle beheerders moeten eerst afzonderlijk akkoord geven op de archivering.',true);return;}
  const year=current.year;
  if(!window.confirm('Gezamenlijk seizoen '+year+' afsluiten en archiveren?\n\n'+
    'Alle drie de competities worden tegelijk afgesloten. '+
@@ -251,7 +356,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!session?.user){$('deny').hidden=false;$('status').textContent='Log eerst in via OPTSCH.';return;}
    const {data:profile,error}=await timeout(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
    if(error)throw error;
-   if(profile?.role!=='admin'){$('deny').hidden=false;$('status').textContent='Geen rechten voor centraal seizoensbeheer.';return;}
+   isHeadAdmin=profile?.role==='admin';
+   let oscApprover=false;
+   if(!isHeadAdmin){
+     const {data:oscProfile,error:oscError}=await timeout(sb.from('osc_app_users')
+       .select('role,active').eq('user_id',session.user.id).maybeSingle());
+     if(oscError)throw oscError;
+     oscApprover=oscProfile?.role==='admin'&&oscProfile.active===true;
+   }
+   allowedManager=isHeadAdmin||oscApprover;
+   if(!allowedManager){$('deny').hidden=false;$('status').textContent='Geen beheerrechten voor deze competities.';return;}
    $('workspace').hidden=false;
    await loadPlans();
    $('status').textContent='';
@@ -261,12 +375,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
    'cup-date','cycle-start','summer-start','summer-end'];
  for(const field of settingsFields){
    $(field).addEventListener('change',()=>{
-     if(current.status==='active')return;
+     if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
      current.settings=readValues();
+     markDirty();
      renderStats();
    });
  }
  $('year').addEventListener('change',event=>{
+   if(!isHeadAdmin)return;
    const year=Number(event.target.value);
    if(!Number.isInteger(year)||year<2027||year>2100){
      tell('Vul een jaartal tussen 2027 en 2100 in.',true);return;
@@ -274,6 +390,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    selectYear(year);
  });
  $('new-year').addEventListener('click',()=>{
+   if(!isHeadAdmin)return;
    const nextYear=Math.max(2027,...plans.map(p=>p.year+1));
    selectYear(nextYear);
  });
@@ -282,17 +399,18 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(button)selectYear(Number(button.dataset.planYear));
  });
  $('regenerate').addEventListener('click',()=>{
-   if(current.status==='active')return;
+   if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
    if(current.status==='concept'&&!window.confirm('De bestaande handmatig aangepaste speeldata vervangen door een nieuw voorstel?'))return;
    current.settings=readValues();
    const generated=generateSchedule(current.year,current.settings);
    current.calendar=generated.events;
    lastGeneratedIssues=generated.issues;
+   markDirty();
    renderStats();renderCalendar();
    tell('Nieuw kalenderconcept berekend. Controleer alle voorgestelde datums en sla het concept op.');
  });
  $('calendar-rows').addEventListener('change',event=>{
-   if(current.status==='active')return;
+   if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
    const dateInput=event.target.closest('input[data-date]');
    const doubleInput=event.target.closest('input[data-double]');
    if(dateInput){
@@ -301,9 +419,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
      current.calendar[idx].date=dateInput.value;
      current.calendar[idx].source='manual';
      renumber();
+     markDirty();
      renderStats();renderCalendar();
    }else if(doubleInput){
      current.calendar[Number(doubleInput.dataset.double)].double_points=doubleInput.checked;
+     markDirty();
      renderStats();
    }
  });
@@ -315,4 +435,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
  $('save-plan').addEventListener('click',()=>{current.settings=readValues();void save();});
  $('activate').addEventListener('click',()=>{void activate();});
  $('archive-joint').addEventListener('click',()=>{void archive();});
+ $('refresh-approvals').addEventListener('click',()=>{void refreshApprovals();});
+ $('approval-rows').addEventListener('click',event=>{
+   const button=event.target.closest('button[data-competition]');
+   if(!button||button.disabled)return;
+   void decideApproval(button.dataset.competition,button.dataset.approve==='true');
+ });
 });
