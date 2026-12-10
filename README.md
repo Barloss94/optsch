@@ -16,15 +16,15 @@ De portal is statische HTML/JS/CSS. GitHub Actions bouwt de Ranking- en OSC-Reac
 
 Zie `.github/workflows/deploy.yml` voor de vastgepinde bronrevisies en bouwcontroles.
 
-## GitHub Pages activeren (eenmalig)
+## GitHub Pages en gezamenlijke publicatie
 
-Deze nieuwe repository heeft nog geen Pages-site. De GitHub Actions-token kan die niet zelf aanmaken (`Resource not accessible by integration`). Een repositorybeheerder moet éénmaal:
+GitHub Pages is geactiveerd. Voor de **volledige** gecombineerde app is de deploymentbron **GitHub Actions** nodig (niet 'Deploy from a branch'): 
 
 1. Open **Settings → Pages** voor `Barloss94/optsch`.
 2. Selecteer bij **Build and deployment → Source**: **GitHub Actions**.
 3. Open **Actions → Deploy centrale OPTSCH-app → Run workflow** om de reeds geteste site te publiceren.
 
-De verwachte URL na succesvolle publicatie is `https://barloss94.github.io/optsch/`.
+De URL na succesvolle publicatie is `https://barloss94.github.io/optsch/`.
 
 Totdat Pages geactiveerd is staat de samengestelde website ook als het GitHub Actions-artifact `optsch-website` in de build-run. De bestaande drie sites blijven bereikbaar.
 
