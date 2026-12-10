@@ -42,7 +42,7 @@ jobs:
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
         env:
-          RANKING_REF: eed96b7295d69deb4fccfc1d81712370b5b0cf31
+          RANKING_REF: bfc8804b78c37bb30807391c06398512b9dc15a9
           OSC_REF: 305774dec715ab0ecc403d9a58b54161e731eed5
           OHC_REF: 478bdc5415ad4b817b321e957066d4df42032c39
         run: |
