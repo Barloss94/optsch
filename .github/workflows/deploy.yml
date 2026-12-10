@@ -24,6 +24,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Controleer bestaande OPTSCH DNS-records (alleen lezen)
+        shell: bash
+        run: |
+          for host in optsch.eu www.optsch.eu poker-test.optsch.eu; do
+            echo "=== DNS voor $host ==="
+            for rr in A AAAA CNAME; do
+              echo "--- $rr"
+              dig +time=3 +tries=1 +noall +answer "$host" "$rr" || true
+            done
+          done
       - name: Validate portal JavaScript
         run: |
           node --check app.js
