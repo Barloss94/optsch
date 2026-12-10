@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
+<meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
+<link rel="stylesheet" href="./supercup.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
+<script defer src="./supercup.js"></script>
+</head><body><main>
+<header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
+<section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
+<p>De winnaar van OSC, de winnaar van het Rankingklassement en de winnaar van de Rankingfinale strijden om één titel.</p></section>
+<p id="loading" class="notice">Supercupgegevens laden…</p>
+<p id="feedback" class="feedback" role="status" hidden></p>
+<section class="notice" id="need-login" hidden><h2>Inloggen vereist</h2><p>Log eerst in via de centrale OPTSCH-app om de Supercup te bekijken.</p><a href="../">Naar OPTSCH</a></section>
+<section class="notice" id="need-approval" hidden><h2>Account niet goedgekeurd</h2><p>Toegang tot de competities wordt pas verleend nadat de hoofdbeheerder je account heeft goedgekeurd.</p></section>
+<div id="content" hidden>
+<div id="edition-selector" class="panel" hidden><label for="edition-select">Supercupeditie</label> <select id="edition-select"></select></div>
+<section id="empty" class="panel" hidden><h2>Nog geen editie geregistreerd</h2><p>Er zijn nog geen Supercupgegevens beschikbaar.</p></section>
+<section id="competition" class="panel" hidden>
+<div class="toolbar"><div><p class="eyebrow">Editie <span id="year"></span></p><span class="date" id="event-date"></span></div><span class="status" id="cup-status"></span></div>
+<div class="cards" id="competitors"></div>
+<div id="champion" class="champion" hidden><p class="eyebrow">Winnaar van de Supercup</p><h2 id="champion-name"></h2></div>
+<p id="pending-result" class="pending" hidden>De einduitslag van deze editie is nog niet vastgelegd. De kwalificatieplaatsen zijn wel bevestigd.</p>
+</section>
+<section class="panel" id="admin-panel" hidden><h2>Supercup-einduitslag vastleggen</h2>
+<p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle drie de posities zijn ingevuld.</p>
+<form id="result-form"><div id="admin-results"></div><button id="save-results" type="submit">Einduitslag opslaan</button></form></section>
+<section class="panel"><h2>Hoe kwalificeer je je?</h2>
+<p class="note">De drie kwalificatieplaatsen gaan naar de OSC-kampioen, de winnaar van het Rankingklassement en de winnaar van de Rankingfinale. De spelers behouden hun kwalificatietitel in het seizoensarchief.</p></section>
+</div></main></body></html>

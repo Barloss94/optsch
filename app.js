@@ -6,7 +6,8 @@ let sb, refreshing = false, currentId = null;
 const modules = [
   {id:'ranking', title:'OPTSCH Ranking',symbol:'♠',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
   {id:'osc',title:'OSC',symbol:'♣',description:'Sit & Go-competitie, indelingen, kwalificaties, finales en beheer.',url:'./osc/'},
-  {id:'ohc',title:'OPTSCH Heads-Up Cup',symbol:'♦',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'}
+  {id:'ohc',title:'OPTSCH Heads-Up Cup',symbol:'♦',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'},
+  {id:'supercup',title:'OPTSCH Supercup',symbol:'🏆',description:'De winnaars van OSC, Ranking en Rankingfinale spelen om de Supercup.',url:'./supercup/'}
 ];
 function status(text){get('status').textContent=text||'';}
 function show(name){for(const id of ['login-panel','pending','dashboard'])get(id).hidden=id!==name;}
@@ -48,7 +49,8 @@ async function load(){
       (isOscManager&&!isHeadAdmin?' · OSC-beheer':'')+(isOhcManager&&!isHeadAdmin?' · OHC-beheer':'')+(isCashManager?' · Cashgamebeheerder':'');
     get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
       (isOscManager?'<a class="archive-link" href="./osc/">OSC 2026</a>':'')+
-      '<a class="archive-link" href="./ohc/">OHC-archief</a>';
+      '<a class="archive-link" href="./ohc/">OHC-archief</a>'+ 
+      '<a class="archive-link" href="./supercup/">Supercup 2026</a>';
     status(''); show('dashboard');
   }catch(error){status('Toegang kon niet worden gecontroleerd. '+(error?.message||'Probeer opnieuw.'));show('login-panel');}
   finally{refreshing=false;}

@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check app.js
           node --check optsch-nav.js
+          node --check supercup/supercup.js
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
         env:
@@ -90,17 +91,18 @@ jobs:
         run: |
           set -euo pipefail
           cp index.html app.css app.js optsch-nav.js dist/
+          cp -R supercup dist/supercup
           touch dist/.nojekyll
           python - <<'PY'
           from pathlib import Path
-          for module in ('ranking', 'osc', 'ohc'):
+          for module in ('ranking', 'osc', 'ohc', 'supercup'):
               file = Path('dist') / module / 'index.html'
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="/optsch/optsch-nav.js"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif'):
+          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js'):
               assert Path(path).exists(), path
           PY
       - name: Bewaar complete site als buildartifact
