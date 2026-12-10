@@ -30,7 +30,7 @@ async function load(){
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     const isHeadAdmin=profile.role==='admin';
     const [oscResult,ohcResult,cashResult,supercupResult]=await Promise.all([
-      sb.from('osc_app_users').select('id').eq('user_id',user.id).eq('active',true).maybeSingle(),
+      sb.from('osc_app_users').select('id,role').eq('user_id',user.id).eq('active',true).maybeSingle(),
       sb.rpc('ohc_is_admin'),
       // Hoofdbeheerder ziet altijd alle onderdelen; overige gebruikers hebben
       // een expliciete cashgamebeheerdersrol nodig om de Cashgame-app te zien.
@@ -43,7 +43,9 @@ async function load(){
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
     const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
-    get('season-management-shortcut').hidden=!isHeadAdmin;
+    // De afzonderlijke OSC-beheerder kan het voorstel inzien en zelf akkoord geven.
+    const mayReviewSeasons=isHeadAdmin||oscResult.data?.role==='admin';
+    get('season-management-shortcut').hidden=!mayReviewSeasons;
     get('ohc-management-shortcut').hidden=!isOhcManager;
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
