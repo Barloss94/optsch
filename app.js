@@ -50,6 +50,7 @@ async function load(){
     get('season-management-shortcut').hidden=!mayReviewSeasons;
     get('ohc-management-shortcut').hidden=!isOhcManager;
     get('general-management-shortcut').hidden=!isGeneralManager;
+    get('identity-management-shortcut').hidden=!(isGeneralManager||isOhcManager||isCashManager);
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);

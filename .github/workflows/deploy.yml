@@ -42,6 +42,8 @@ jobs:
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
           node --check profiel/profiel.js
+          node --check spelerbeheer/beheer.js
+          test -s spelerbeheer/index.html
           test -s profiel/index.html
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
@@ -108,6 +110,7 @@ jobs:
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
           cp -R profiel dist/profiel
+          cp -R spelerbeheer dist/spelerbeheer
           touch dist/.nojekyll
           python - <<'PY'
           from pathlib import Path
@@ -118,7 +121,7 @@ jobs:
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js'):
+          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js'):
               assert Path(path).exists(), path
           PY
       - name: Bundel Supercup inclusief lokale Supabase-client
