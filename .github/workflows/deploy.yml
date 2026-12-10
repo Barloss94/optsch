@@ -51,8 +51,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://lnlaqrljtwrxtfsyotnn.supabase.co
           # PUBLIEKE key; toegang tot privédata blijft server-side via RLS beperkt.
-          VITE_SUPABASE_ANON_KEY: ${{ vars.OPTSCH_PUBLISHABLE_KEY }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.OPTSCH_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_ANON_KEY: sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI
         run: |
           set -euo pipefail
           # Bouw zonder onbekende runtime omgevingsvariabelen niet voortzetten.
