@@ -1,4 +1,5 @@
 'use strict';
+import { createClient } from '@supabase/supabase-js';
 const PROJECT_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY="sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 const $=id=>document.getElementById(id);
@@ -8,7 +9,8 @@ const TYPES={
  ranking:{label:'Rankingkampioen',description:'Winnaar van het Rankingklassement'},
  ranking_finale:{label:'Finalekampioen',description:'Winnaar van de Rankingfinale'}
 };
-let supabase,approved=false,isAdmin=false,editions=[],qualifiers=[],activeEditionId=null;
+let sb,approved=false,isAdmin=false,editions=[],qualifiers=[],activeEditionId=null;
+const withTimeout=(promise,message)=>{let timeoutId;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error(message)),12000);})]).finally(()=>clearTimeout(timeoutId));};
 const alert=(message,failed=false)=>{const el=$('feedback');el.textContent=message||'';el.classList.toggle('error',failed);el.hidden=!message;};
 function niceDate(value){
  if(!value)return 'Datum nog niet vastgesteld';
@@ -61,8 +63,10 @@ function render(){
  }
 }
 async function loadCompetitions(){
- const {data:editionRows,error:edError}=await supabase.from('supercup_editions')
-  .select('id,year,event_date,status,archived_at').order('year',{ascending:false});
+ const {data:editionRows,error:edError}=await withTimeout(
+  sb.from('supercup_editions').select('id,year,event_date,status,archived_at').order('year',{ascending:false}),
+  'De Supercup-edities konden niet tijdig worden opgehaald.'
+ );
  if(edError)throw edError;
  editions=editionRows||[];
  if(!editions.length){activeEditionId=null;qualifiers=[];render();return;}
@@ -75,21 +79,26 @@ async function loadCompetitions(){
  await loadQualifiers();
 }
 async function loadQualifiers(){
- const {data,error}=await supabase.from('supercup_qualifiers')
-  .select('id,qualification,player_name_snapshot,finish_position').eq('edition_id',activeEditionId);
+ const {data,error}=await withTimeout(
+  sb.from('supercup_qualifiers').select('id,qualification,player_name_snapshot,finish_position').eq('edition_id',activeEditionId),
+  'De Supercup-uitslag kon niet tijdig worden opgehaald.'
+ );
  if(error)throw error;
  qualifiers=data||[];
  render();
 }
 async function init(){
  try{
-  if(!window.supabase?.createClient)throw Error('Supabase-client niet geladen.');
-  supabase=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);
-  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  sb=createClient(PROJECT_URL,PUBLISHABLE_KEY);
+  const {data:{session},error:sessionError}=await withTimeout(
+    sb.auth.getSession(), 'Het ophalen van de inlogsessie duurt te lang. Probeer opnieuw.'
+  );
   if(sessionError)throw sessionError;
   if(!session?.user){$('need-login').hidden=false;$('loading').hidden=true;return;}
-  const {data:profile,error:profileError}=await supabase.from('profiles')
-    .select('role').eq('id',session.user.id).maybeSingle();
+  const {data:profile,error:profileError}=await withTimeout(
+    sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle(),
+    'Je accountgegevens konden niet tijdig worden geladen.'
+  );
   if(profileError)throw profileError;
   approved=Boolean(profile&&['admin','host','player'].includes(profile.role));
   isAdmin=profile?.role==='admin';
@@ -97,7 +106,11 @@ async function init(){
   $('content').hidden=false;
   await loadCompetitions();
   $('loading').hidden=true;
- }catch(error){$('loading').hidden=true;alert('De Supercup kon niet geladen worden: '+(error.message||error),true);}
+ }catch(error){
+  $('loading').hidden=true;
+  $('retry-load').hidden=false;
+  alert('De Supercup kon niet geladen worden: '+(error.message||error),true);
+ }
 }
 $('edition-select').addEventListener('change',async e=>{
  activeEditionId=e.target.value;
@@ -118,13 +131,14 @@ $('result-form').addEventListener('submit',async e=>{
  }
  const button=$('save-results');button.disabled=true;
  try{
-  const {error}=await supabase.rpc('supercup_save_results',{
+  const {error}=await withTimeout(sb.rpc('supercup_save_results',{
     p_edition_id:activeEditionId,p_results:values
-  });
+  }), 'Het opslaan duurt te lang. Controleer of de uitslag is bewaard voordat je opnieuw opslaat.');
   if(error)throw error;
   await loadCompetitions();
   alert('De Supercup-einduitslag is opgeslagen.');
  }catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}
  finally{button.disabled=false;}
 });
+$('retry-load').addEventListener('click',()=>window.location.reload());
 void init();
