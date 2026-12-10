@@ -67,11 +67,14 @@ function renderConnections(data){
    const text=entry.linked?'Spelersaccount gekoppeld':request?.status==='pending'?
      'Koppeling aangevraagd; beheerder controleert je identiteit':
      'Nog geen gecontroleerde spelerskoppeling';
-   const button=entry.source!=='ranking'?
+   const button=entry.source==='ranking'?
+     '<a style="color:#e4c27a" href="../ranking/">Open mijn Rankingprofiel</a>':
+     entry.source==='osc'&&entry.linked?
+     '<a style="color:#e4c27a" href="../osc/">Open mijn OSC-overzicht</a>':
      '<button type="button" class="secondary" data-request="'+entry.source+'"'+
        (request?.status==='pending'?' disabled':'')+'>'+
-       (request?.status==='pending'?'In behandeling':entry.linked?'Nog een editie koppelen':'Koppeling aanvragen')+
-     '</button>':'<a style="color:#e4c27a" href="../ranking/">Open mijn Rankingprofiel</a>';
+       (request?.status==='pending'?'In behandeling':entry.linked?'Nog een OHC-editie koppelen':'Koppeling aanvragen')+
+     '</button>';
    return '<div class="connection"><strong>'+esc(labels[entry.source])+'</strong><p>'+
      esc(text)+'</p>'+button+'</div>';
  }).join('');
