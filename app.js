@@ -26,29 +26,30 @@ async function load(){
     const {data:profile,error:profileError}=await sb.from('profiles')
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
-    const allowed=['admin','host','player'];
+    const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     const isHeadAdmin=profile.role==='admin';
-    const [oscResult,ohcResult,cashResult,supercupResult,seasonApprovers]=await Promise.all([
-      sb.from('osc_app_users').select('id,role').eq('user_id',user.id).eq('active',true).maybeSingle(),
-      sb.rpc('ohc_is_admin'),
-      // Hoofdbeheerder ziet altijd alle onderdelen; overige gebruikers hebben
-      // een expliciete cashgamebeheerdersrol nodig om de Cashgame-app te zien.
-      sb.from('cashgame_host_access')
-        .select('user_id')
-        .eq('user_id',user.id)
-        .maybeSingle(),
+    // Functierechten staan per onderdeel in een eigen tabel en veranderen de
+    // basisrol Speler niet. Alleen technische admin krijgt een globale override.
+    const [modulesResult,generalResult,supercupResult,seasonApprovers]=await Promise.all([
+      sb.from('optsch_module_managers').select('module').eq('user_id',user.id),
+      sb.from('optsch_general_managers').select('user_id').eq('user_id',user.id).maybeSingle(),
       sb.from('supercup_editions').select('year,archived_at').order('year',{ascending:false}),
       sb.from('optsch_season_approvers').select('competition').eq('user_id',user.id)
     ]);
-    const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
-    const isOhcManager=isHeadAdmin||ohcResult.data===true;
-    const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
-    // Per competitie aangewezen goedkeurders, onafhankelijk van technische adminrollen.
-    // Ranking: Barry/Jordi, OSC: Daniël, Supercup: Barry/Jordi/Daniël.
+    if(modulesResult.error)throw modulesResult.error;
+    if(generalResult.error)throw generalResult.error;
+    const assigned=new Set((modulesResult.data||[]).map(entry=>entry.module));
+    const hasModule=id=>isHeadAdmin||assigned.has(id);
+    const isRankingManager=hasModule('ranking');
+    const isOscManager=hasModule('osc');
+    const isOhcManager=hasModule('ohc');
+    const isCashManager=hasModule('cashgame');
+    const isGeneralManager=isHeadAdmin||Boolean(generalResult.data?.user_id);
     const mayReviewSeasons=!seasonApprovers.error&&Boolean(seasonApprovers.data?.length);
     get('season-management-shortcut').hidden=!mayReviewSeasons;
     get('ohc-management-shortcut').hidden=!isOhcManager;
+    get('general-management-shortcut').hidden=!isGeneralManager;
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
@@ -57,9 +58,16 @@ async function load(){
     const visible=modules.filter(m=>(m.id!=='osc'||isOscManager)
       &&(m.id!=='supercup'||hasActiveSupercup));
     get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
-      '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>De zelfstandige hostapp, toegankelijk met je OPTSCH-account.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
-    get('role-text').textContent=(isHeadAdmin?'Hoofdbeheerder':profile.role==='host'?'Rankinghost':'Speler')+
-      (isOscManager&&!isHeadAdmin?' · OSC-beheer':'')+(isOhcManager&&!isHeadAdmin?' · OHC-beheer':'')+(isCashManager?' · Cashgamebeheerder':'');
+      '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>Het doorlopende cashgamebeheer met eigen toegangsrechten.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
+    const roleLabels=[
+      isHeadAdmin?'Technisch admin':'Speler',
+      ...(isGeneralManager?['Algemeen OPTSCH-beheer']:[]),
+      ...(['ranking','osc','ohc','cashgame','supercup'].filter(id=>!isHeadAdmin&&assigned.has(id)).map(id=>({
+        ranking:'Rankingbeheer',osc:'OSC-beheer',ohc:'OHC-beheer',cashgame:'Cashgamebeheer',supercup:'Supercupbeheer'
+      })[id]))
+    ];
+    get('role-text').textContent=roleLabels.join(' · ');
+    if(isGeneralManager)await loadGuests();
     get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
       (isOscManager?'<a class="archive-link" href="./osc/">OSC 2026</a>':'')+
       '<a class="archive-link" href="./ohc/">OHC-archief</a>'+
@@ -69,6 +77,21 @@ async function load(){
     status(''); show('dashboard');
   }catch(error){status('Toegang kon niet worden gecontroleerd. '+(error?.message||'Probeer opnieuw.'));show('login-panel');}
   finally{refreshing=false;}
+}
+async function loadGuests(){
+  const target=get('pending-guests');
+  target.textContent='Gasten laden…';
+  const {data,error}=await sb.from('profiles')
+    .select('id,email,display_name,created_at')
+    .eq('role','viewer').order('created_at',{ascending:true});
+  if(error){target.textContent='Gasten laden mislukt: '+error.message;return;}
+  if(!data?.length){target.textContent='Er zijn geen gasten die op goedkeuring wachten.';return;}
+  target.innerHTML=data.map(p=>
+    '<div class="guest-row"><div><strong>'+escapeHtml(p.display_name||p.email||'Gast')+
+    '</strong><p>'+escapeHtml(p.email||'')+'</p></div>'+
+    '<button type="button" class="button primary" data-approve-guest="'+escapeHtml(p.id)+
+    '">Goedkeuren als speler</button></div>'
+  ).join('');
 }
 async function start(){
   if(!window.supabase?.createClient){status('De inlogmodule kon niet worden geladen. Controleer de internetverbinding.');return;}
@@ -82,6 +105,17 @@ async function start(){
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
   get('logout').addEventListener('click',async()=>{await sb.auth.signOut();await load();});
+  get('pending-guests').addEventListener('click',async(event)=>{
+    const button=event.target.closest('button[data-approve-guest]');
+    if(!button||button.disabled)return;
+    const id=button.dataset.approveGuest;
+    if(!confirm('Dit gastaccount toelaten als OPTSCH-speler?'))return;
+    button.disabled=true;
+    const {error}=await sb.rpc('optsch_approve_guest',{p_guest_id:id});
+    if(error){get('guest-message').textContent='Goedkeuren mislukt: '+error.message;button.disabled=false;return;}
+    get('guest-message').textContent='Gast is goedgekeurd als speler.';
+    await loadGuests();
+  });
   sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;
     if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&uid!==currentId))setTimeout(()=>{void load();},0);
   });

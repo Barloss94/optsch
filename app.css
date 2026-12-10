@@ -29,3 +29,10 @@ footer{padding:28px 0;border-top:1px solid var(--line);text-align:center;font-si
 .admin-tools h2{margin:5px 0}.admin-tools p:last-child{color:var(--muted);max-width:660px}
 .admin-link{display:block;color:#112319;background:var(--gold);border-radius:11px;padding:13px 15px;text-align:center;text-decoration:none;min-width:190px;font-weight:800}
 @media(max-width:750px){.admin-tools{flex-direction:column;align-items:stretch}}
+
+.guest-list{display:grid;gap:12px;margin:12px 0}
+.guest-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.guest-row strong{display:block;color:var(--text);font-size:14px}
+.guest-row p{margin:4px 0;font-size:12px;overflow-wrap:anywhere}
+.guest-row .button{width:auto;min-width:170px}
+#general-management-shortcut>div{flex:1}

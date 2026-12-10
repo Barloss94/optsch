@@ -24,15 +24,21 @@
 <label>Wachtwoord<input type="password" name="password" autocomplete="current-password" required></label>
 <button class="button primary" type="submit">Inloggen</button></form>
 <p id="login-error" class="error" role="alert"></p>
-<p class="hint">Nieuwe accounts en toegangsrechten worden door de hoofdbeheerder goedgekeurd.</p>
+<p class="hint">Gasten worden goedgekeurd door een algemene OPTSCH-beheerder (Barry, Jordi of Daniël).</p>
 </section>
 <section id="pending" class="notice" hidden><h2>Account in behandeling</h2>
-<p>Je kunt al inloggen, maar de hoofdbeheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p></section>
+<p>Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p></section>
 <section id="dashboard" hidden>
 <div class="section-header"><div><p class="eyebrow">Jouw competities</p><h2>Competitieoverzicht</h2></div><span class="tag" id="role-text"></span></div>
 <div id="competition-cards" class="cards"></div>
+<section id="general-management-shortcut" class="admin-tools" hidden>
+  <div><p class="eyebrow">Algemeen OPTSCH-beheer</p><h2>Gastaccounts goedkeuren</h2>
+  <p>Barry, Jordi en Daniël kunnen gastaccounts toelaten als speler. Dit verleent geen extra competitiebeheerrechten.</p>
+  <div id="pending-guests" class="guest-list">Gasten laden…</div>
+  <p id="guest-message" role="status" class="hint"></p></div>
+</section>
 <section id="season-management-shortcut" class="admin-tools" hidden>
-  <div><p class="eyebrow">Hoofdbeheerder</p><h2>Gezamenlijk seizoensbeheer</h2>
+  <div><p class="eyebrow">Gezamenlijk beheer</p><h2>Gezamenlijk seizoensbeheer</h2>
   <p>Ranking, OSC en Supercup in één keer voorbereiden, speelkalender afstemmen en pas daarna officieel starten.</p></div>
   <a class="admin-link" href="./season-management/">Open seizoensbeheer</a>
 </section>
