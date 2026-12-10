@@ -39,6 +39,8 @@ jobs:
           node --check app.js
           node --check optsch-nav.js
           test -s supercup/supercup.js
+          node --test season-management/calendar.test.mjs
+          node --check season-management/season-management.js
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
         env:
@@ -102,6 +104,7 @@ jobs:
           set -euo pipefail
           cp index.html app.css app.js optsch-nav.js dist/
           cp -R supercup dist/supercup
+          cp -R season-management dist/season-management
           touch dist/.nojekyll
           python - <<'PY'
           from pathlib import Path
@@ -112,7 +115,7 @@ jobs:
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js'):
+          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html'):
               assert Path(path).exists(), path
           PY
       - name: Bundel Supercup inclusief lokale Supabase-client
@@ -140,6 +143,32 @@ jobs:
           ./node_modules/.bin/vite build --config vite.supercup.config.mjs
           node --check "$GITHUB_WORKSPACE/dist/supercup/supercup.js"
           test -s "$GITHUB_WORKSPACE/dist/supercup/supercup.js"
+      - name: Bundel centraal seizoensbeheer inclusief Supabase-client
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/season-management/season-management.js" "$GITHUB_WORKSPACE/sources/ranking/season-management-entry.js"
+          cp "$GITHUB_WORKSPACE/season-management/calendar.mjs" "$GITHUB_WORKSPACE/sources/ranking/calendar.mjs"
+          cd "$GITHUB_WORKSPACE/sources/ranking"
+          cat > vite.season-management.config.mjs <<'VITE_CONFIG'
+          import { defineConfig } from 'vite'
+          import { resolve } from 'node:path'
+          export default defineConfig({
+            build: {
+              outDir: resolve(process.env.GITHUB_WORKSPACE, 'dist/season-management'),
+              emptyOutDir: false,
+              lib: {
+                entry: resolve('season-management-entry.js'),
+                name: 'OPTSCHSeasonManagement',
+                formats: ['iife'],
+                fileName: () => 'season-management.js'
+              }
+            }
+          })
+          VITE_CONFIG
+          ./node_modules/.bin/vite build --config vite.season-management.config.mjs
+          node --check "$GITHUB_WORKSPACE/dist/season-management/season-management.js"
+          test -s "$GITHUB_WORKSPACE/dist/season-management/season-management.js"
       - name: Bewaar complete site als buildartifact
         uses: actions/upload-artifact@v4
         with:

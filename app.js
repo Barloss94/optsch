@@ -43,6 +43,8 @@ async function load(){
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
     const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
+    get('season-management-shortcut').hidden=!isHeadAdmin;
+    get('ohc-management-shortcut').hidden=!isOhcManager;
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
