@@ -31,9 +31,8 @@ async function load(){
     const [oscResult,ohcResult,cashResult]=await Promise.all([
       sb.from('osc_app_users').select('id').eq('user_id',user.id).eq('active',true).maybeSingle(),
       sb.rpc('ohc_is_admin'),
-      // Alleen expliciet aangewezen cashgamebeheerders zien de Cashgame-app.
-      // is_cashgame_manager() omvat ook hoofdadministrators en is daarom
-      // niet geschikt als zichtbaarheidstoets voor deze tegel.
+      // Hoofdbeheerder ziet altijd alle onderdelen; overige gebruikers hebben
+      // een expliciete cashgamebeheerdersrol nodig om de Cashgame-app te zien.
       sb.from('cashgame_host_access')
         .select('user_id')
         .eq('user_id',user.id)
@@ -41,7 +40,7 @@ async function load(){
     ]);
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
-    const isCashManager=!cashResult.error&&cashResult.data?.user_id===user.id;
+    const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
     const visible=modules.filter(m=>m.id!=='osc'||isOscManager);
     get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
       '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>De zelfstandige hostapp, toegankelijk met je OPTSCH-account.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
