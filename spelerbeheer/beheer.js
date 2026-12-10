@@ -1,0 +1,145 @@
+'use strict';
+const API='https://lnlaqrljtwrxtfsyotnn.supabase.co';
+const KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+let sb,canGeneral=false,canOhc=false,canCash=false,choices=[],busy=false;
+function status(message,error=false){
+ const el=$('message');el.hidden=!message;el.textContent=message||'';
+ el.classList.toggle('error',error);
+}
+const timeout=p=>{
+ let handle;
+ return Promise.race([
+   Promise.resolve(p),
+   new Promise((_,reject)=>{handle=setTimeout(()=>reject(new Error('De server reageert niet. Vernieuw de pagina.')),17000);})
+ ]).finally(()=>clearTimeout(handle));
+};
+async function rpc(name,args={}){
+ const {data,error}=await timeout(sb.rpc(name,args));
+ if(error)throw error;
+ return data;
+}
+function optionList(selected='',allowAccounts=false){
+ let results=choices.filter(p=>allowAccounts||!p.has_account);
+ return '<option value="">Selecteer het gecontroleerde spelersprofiel…</option>'+
+   results.map(p=>{
+     const cash=p.cash_ids?', Cashgame-ID: '+p.cash_ids:'';
+     const sources=(p.sources||[]).length?' · '+p.sources.join(', '):'';
+     return '<option value="'+esc(p.id)+'"'+(selected===p.id?' selected':'')+'>'+
+       esc(p.name+sources+cash)+'</option>';
+   }).join('');
+}
+async function loadChoices(){
+ choices=await rpc('optsch_player_link_choices',{p_search:$('search-player').value.trim()||null});
+}
+async function loadAccounts(){
+ if(!canGeneral)return;
+ const rows=await rpc('optsch_unlinked_registered_accounts');
+ const el=$('account-rows');
+ el.innerHTML=rows.length?rows.map(record=>
+   '<article class="request-row" data-account="'+esc(record.id)+'">'+
+   '<strong>'+esc(record.name||record.email)+'</strong>'+
+   '<p class="muted tiny">'+esc(record.email||'')+' · '+esc(record.role==='viewer'?'Gast (wacht op akkoord)':'Speler (nog niet gekoppeld)')+'</p>'+
+   '<label>Bijbehorend OPTSCH-profiel<select class="player-select">'+optionList()+'</select></label>'+
+   '<div class="actions"><button type="button" class="secondary" data-link-account="'+esc(record.id)+'" '+
+   'data-approve="'+(record.role==='viewer'?'true':'false')+'">'+
+   (record.role==='viewer'?'Koppelen en gast goedkeuren':'Aan bestaande speler koppelen')+
+   '</button></div></article>'
+ ).join(''):'<p class="empty">Er zijn geen websiteaccounts zonder centraal spelersprofiel.</p>';
+}
+async function loadExternal(source){
+ const el=$(source==='ohc'?'ohc-rows':'cashgame-rows');
+ const entries=await rpc('optsch_external_identity_candidates',{p_source:source});
+ el.innerHTML=entries.length?entries.map(e=>
+   '<article class="request-row" data-external="'+esc(e.source_ref)+'" data-source="'+source+'">'+
+   '<strong>'+esc(e.name)+'</strong>'+
+   '<p class="muted tiny">Automatische registratie: '+esc(e.method)+' · controleer vóór bevestiging.</p>'+
+   '<label>Juiste centrale OPTSCH-speler<select class="player-select">'+
+    optionList(source==='ohc'?e.suggested_player_id:'',true)+
+   '</select></label><div class="actions">'+
+   '<button type="button" class="secondary" data-verify="'+source+'">Identiteit bevestigen</button>'+
+   '</div></article>'
+ ).join(''):'<p class="empty">Alle huidige '+(source==='ohc'?'OHC':'Cashgame')+'-identiteiten zijn gecontroleerd.</p>';
+}
+async function loadAll(){
+ await loadChoices();
+ if(canGeneral)await loadAccounts();
+ if(canOhc)await loadExternal('ohc');
+ if(canCash)await loadExternal('cashgame');
+}
+document.addEventListener('DOMContentLoaded',async()=>{
+ if(!window.supabase?.createClient){$('status').textContent='Supabase kon niet worden geladen.';return;}
+ sb=window.supabase.createClient(API,KEY);
+ try{
+  const {data:{session},error}=await timeout(sb.auth.getSession());
+  if(error)throw error;
+  if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('denied').hidden=false;return;}
+  const [g,o,c]=await Promise.all([
+    rpc('optsch_is_general_manager'),
+    rpc('optsch_is_module_manager',{p_module:'ohc'}),
+    rpc('optsch_is_module_manager',{p_module:'cashgame'})
+  ]);
+  canGeneral=g===true;canOhc=o===true;canCash=c===true;
+  if(!canGeneral&&!canOhc&&!canCash){
+   $('status').textContent='';$('denied').hidden=false;return;
+  }
+  $('workspace').hidden=false;$('accounts').hidden=!canGeneral;
+  $('external-ohc').hidden=!canOhc;
+  $('external-cashgame').hidden=!canCash;
+  await loadAll();
+  $('status').textContent='';
+ }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
+
+ $('refresh-accounts').addEventListener('click',async()=>{
+  if(busy)return;
+  try{await loadChoices();await loadAccounts();status('Lijst bijgewerkt.');}
+  catch(error){status(error.message||String(error),true);}
+ });
+ $('search-player').addEventListener('change',async()=>{
+  if(busy)return;
+  try{await loadAll();status('Zoekresultaten bijgewerkt.');}
+  catch(error){status(error.message||String(error),true);}
+ });
+ $('account-rows').addEventListener('click',async event=>{
+  const button=event.target.closest('button[data-link-account]');
+  if(!button||button.disabled||busy)return;
+  const row=button.closest('[data-account]');
+  const id=row.querySelector('select.player-select').value;
+  if(!id){status('Selecteer eerst het juiste spelersprofiel.',true);return;}
+  if(!window.confirm('Heb je gecontroleerd dat dit websiteaccount werkelijk bij deze OPTSCH-speler hoort?'))return;
+  busy=true;button.disabled=true;
+  try{
+   const result=await rpc('optsch_link_registered_player',{
+    p_user_id:button.dataset.linkAccount,p_player_id:id,
+    p_approve:button.dataset.approve==='true'
+   });
+   await loadAccounts();
+   status('Account gekoppeld aan '+result.name+(result.approved?' en als speler goedgekeurd.':'.'));
+  }catch(error){status('Koppelen mislukt: '+(error.message||error),true);}
+  finally{busy=false;button.disabled=false;}
+ });
+ for(const source of ['ohc','cashgame']){
+  $(source==='ohc'?'ohc-rows':'cashgame-rows').addEventListener('click',async event=>{
+   const button=event.target.closest('button[data-verify]');
+   if(!button||button.disabled||busy)return;
+   const row=button.closest('[data-external]');
+   const target=row.querySelector('select.player-select').value;
+   if(!target){status('Selecteer eerst de juiste centrale speler.',true);return;}
+   if(!window.confirm('Bevestig alleen als je de identiteit of player-ID hebt gecontroleerd. De externe uitslagen blijven behouden.'))return;
+   busy=true;button.disabled=true;
+   try{
+    await rpc('optsch_verify_external_identity',{
+      p_source:source,p_source_ref:row.dataset.external,p_canonical_player_id:target
+    });
+    await loadExternal(source);
+    status('Speler-ID gecontroleerd en gekoppeld.');
+   }catch(error){status('Bevestigen mislukt: '+(error.message||error),true);}
+   finally{busy=false;button.disabled=false;}
+  });
+  document.querySelectorAll('[data-reload="'+source+'"]').forEach(button=>button.addEventListener('click',async()=>{
+   try{await loadExternal(source);status('Lijst bijgewerkt.');}
+   catch(error){status(error.message||String(error),true);}
+  }));
+ }
+});
