@@ -35,3 +35,15 @@ button:hover:not(:disabled),.button:hover{filter:brightness(1.13)}
 .previous-plans{margin-top:16px}.previous-plans button{margin:3px;padding:6px 10px;font-size:12px;background:#233b2a;color:var(--gold)}
 .links{display:flex;gap:11px;flex-wrap:wrap}.links a{color:var(--gold)}.feedback{padding:14px 16px;border:1px solid #648757;border-radius:10px;color:#cae3c2}.feedback.error{border-color:#b9645a;color:#ffc1ba}
 [hidden]{display:none!important}@media(max-width:850px){.grid-three{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.hero{padding-top:27px}.panel{padding:18px}.calendar-table{min-width:680px}}
+
+.approval-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:17px 0}
+.approval-group{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;background:#112319}
+.approval-group h3{margin:0 0 12px;font-size:16px;color:var(--gold)}
+.approval-person{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #33503c;padding:11px 0}
+.approval-person .identity{min-width:0;flex:1}
+.approval-person .identity strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.approval-person .identity span{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+.approval-person .approved{color:#a6e2b0}.approval-person .pending{color:#eac18a}
+.approval-person button{padding:7px 10px;font-size:12px;white-space:nowrap}
+#approval-summary{font-weight:700}
+@media(max-width:850px){.approval-rows{grid-template-columns:1fr}}
