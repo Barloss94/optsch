@@ -29,7 +29,7 @@ async function load(){
     const allowed=['admin','host','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     const isHeadAdmin=profile.role==='admin';
-    const [oscResult,ohcResult,cashResult,supercupResult]=await Promise.all([
+    const [oscResult,ohcResult,cashResult,supercupResult,seasonApprovers]=await Promise.all([
       sb.from('osc_app_users').select('id,role').eq('user_id',user.id).eq('active',true).maybeSingle(),
       sb.rpc('ohc_is_admin'),
       // Hoofdbeheerder ziet altijd alle onderdelen; overige gebruikers hebben
@@ -38,13 +38,15 @@ async function load(){
         .select('user_id')
         .eq('user_id',user.id)
         .maybeSingle(),
-      sb.from('supercup_editions').select('year,archived_at').order('year',{ascending:false})
+      sb.from('supercup_editions').select('year,archived_at').order('year',{ascending:false}),
+      sb.from('optsch_season_approvers').select('competition').eq('user_id',user.id)
     ]);
     const isOscManager=isHeadAdmin||Boolean(oscResult.data?.id);
     const isOhcManager=isHeadAdmin||ohcResult.data===true;
     const isCashManager=isHeadAdmin||(!cashResult.error&&cashResult.data?.user_id===user.id);
-    // De afzonderlijke OSC-beheerder kan het voorstel inzien en zelf akkoord geven.
-    const mayReviewSeasons=isHeadAdmin||oscResult.data?.role==='admin';
+    // Per competitie aangewezen goedkeurders, onafhankelijk van technische adminrollen.
+    // Ranking: Barry/Jordi, OSC: Daniël, Supercup: Barry/Jordi/Daniël.
+    const mayReviewSeasons=!seasonApprovers.error&&Boolean(seasonApprovers.data?.length);
     get('season-management-shortcut').hidden=!mayReviewSeasons;
     get('ohc-management-shortcut').hidden=!isOhcManager;
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
