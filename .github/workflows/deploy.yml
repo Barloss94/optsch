@@ -28,7 +28,7 @@ jobs:
         run: |
           node --check app.js
           node --check optsch-nav.js
-          node --check supercup/supercup.js
+          test -s supercup/supercup.js
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
         env:
@@ -105,6 +105,14 @@ jobs:
           for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js'):
               assert Path(path).exists(), path
           PY
+      - name: Bundel Supercup inclusief lokale Supabase-client
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/supercup/supercup.js" "$GITHUB_WORKSPACE/sources/ranking/supercup-entry.js"
+          cd "$GITHUB_WORKSPACE/sources/ranking"
+          ./node_modules/.bin/esbuild supercup-entry.js --bundle --platform=browser --format=iife --target=es2020 --outfile="$GITHUB_WORKSPACE/dist/supercup/supercup.js"
+          test -s "$GITHUB_WORKSPACE/dist/supercup/supercup.js"
       - name: Bewaar complete site als buildartifact
         uses: actions/upload-artifact@v4
         with:
