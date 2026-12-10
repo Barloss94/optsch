@@ -103,6 +103,12 @@ jobs:
           for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif'):
               assert Path(path).exists(), path
           PY
+      - name: Bewaar complete site als buildartifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: optsch-website
+          path: ./dist
+          if-no-files-found: error
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
