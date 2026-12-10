@@ -111,7 +111,24 @@ jobs:
           set -euo pipefail
           cp "$GITHUB_WORKSPACE/supercup/supercup.js" "$GITHUB_WORKSPACE/sources/ranking/supercup-entry.js"
           cd "$GITHUB_WORKSPACE/sources/ranking"
-          ./node_modules/.bin/esbuild supercup-entry.js --bundle --platform=browser --format=iife --target=es2020 --outfile="$GITHUB_WORKSPACE/dist/supercup/supercup.js"
+          cat > vite.supercup.config.mjs <<'VITE_CONFIG'
+          import { defineConfig } from 'vite'
+          import { resolve } from 'node:path'
+          export default defineConfig({
+            build: {
+              outDir: resolve(process.env.GITHUB_WORKSPACE, 'dist/supercup'),
+              emptyOutDir: false,
+              lib: {
+                entry: resolve('supercup-entry.js'),
+                name: 'OPTSCHSupercup',
+                formats: ['iife'],
+                fileName: () => 'supercup.js'
+              }
+            }
+          })
+          VITE_CONFIG
+          ./node_modules/.bin/vite build --config vite.supercup.config.mjs
+          node --check "$GITHUB_WORKSPACE/dist/supercup/supercup.js"
           test -s "$GITHUB_WORKSPACE/dist/supercup/supercup.js"
       - name: Bewaar complete site als buildartifact
         uses: actions/upload-artifact@v4
