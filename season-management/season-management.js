@@ -37,7 +37,7 @@ function loadValues(){
  $('display-year').textContent=current.year;
  $('ranking-summary').textContent=(cfg.ranking.round_count??34)+' voorrondes · beste '+cfg.ranking.best_results_count+' resultaten · '+(cfg.ranking.periods?.length??0)+' periodes';
  $('osc-summary').textContent=cfg.osc.qualifiers+' kwalificatie-SNG’s · maximaal '+cfg.osc.max_players+' deelnemers';
- $('cup-summary').textContent=cfg.supercup.event_date?'Voorgestelde datum: '+new Date(cfg.supercup.event_date+'T12:00:00').toLocaleDateString('nl-NL'):'Speeldatum nog niet voorgesteld';
+ $('cup-summary').textContent='Voorsteldatum: 7 dagen na de Rankingfinale. De gekwalificeerde spelers bepalen de speeldag via de Supercup-app.';
  $('cycle-start').value=cfg.calendar.cycle_start;
  $('summer-start').value=cfg.calendar.summer_start;
  $('summer-end').value=cfg.calendar.summer_end;
@@ -80,11 +80,6 @@ function validation(){
  if(!Number.isFinite(current.settings.osc.costs)||current.settings.osc.costs<0||current.settings.osc.costs>10000)extra.push('OSC-organisatiekosten moeten tussen 0 en 10.000 euro liggen.');
  if(current.settings.osc.max_players<9||current.settings.osc.max_players>100)
    extra.push('Het OSC-deelnemersmaximum moet tussen 9 en 100 liggen.');
- if(current.settings.supercup.event_date){
-   const f=current.calendar.find(e=>e.type==='ranking_final')?.date;
-   if(f&&current.settings.supercup.event_date<=f)
-     extra.push('Supercup-speeldatum moet na de Rankingfinale liggen.');
- }
  return {errors:[...result.errors,...extra],notes:result.notes};
 }
 function approvalOperation(){return current?.status==='active'?'archive':settingsStatus?.all_approved&&current.calendar.length?'start':'settings';}
