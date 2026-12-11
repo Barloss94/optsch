@@ -42,6 +42,7 @@ function loadValues(){
  $('qualifiers').value=String(cfg.osc.qualifiers);
  $('osc-buy-in').value=cfg.osc.buy_in;
  $('osc-max').value=cfg.osc.max_players;
+ $('osc-costs').value=cfg.osc.costs??0;
  $('cup-date').value=cfg.supercup.event_date||'';
  $('cycle-start').value=cfg.calendar.cycle_start;
  $('summer-start').value=cfg.calendar.summer_start;
@@ -49,18 +50,23 @@ function loadValues(){
 }
 function readValues(){
  return {
+   ...current.settings,
    ranking:{
+     ...current.settings.ranking,
      buy_in:Number($('ranking-buy-in').value),
      best_results_count:Number($('best-results').value),
      copy_players:$('copy-players').checked
    },
    osc:{
+     ...current.settings.osc,
+     costs:Number($('osc-costs').value),
      qualifiers:Number($('qualifiers').value),
      buy_in:Number($('osc-buy-in').value),
      max_players:Number($('osc-max').value)
    },
-   supercup:{event_date:$('cup-date').value},
+   supercup:{...current.settings.supercup,event_date:$('cup-date').value},
    calendar:{
+     ...current.settings.calendar,
      cycle_start:$('cycle-start').value,
      summer_start:$('summer-start').value,
      summer_end:$('summer-end').value
@@ -90,6 +96,7 @@ function validation(){
    extra.push('Ranking buy-in moet groter dan nul zijn.');
  if(!Number.isFinite(current.settings.osc.buy_in)||current.settings.osc.buy_in<=0)
    extra.push('OSC buy-in moet groter dan nul zijn.');
+ if(!Number.isFinite(current.settings.osc.costs)||current.settings.osc.costs<0||current.settings.osc.costs>10000)extra.push('OSC-organisatiekosten moeten tussen 0 en 10.000 euro liggen.');
  if(current.settings.osc.max_players<9||current.settings.osc.max_players>100)
    extra.push('Het OSC-deelnemersmaximum moet tussen 9 en 100 liggen.');
  if(current.settings.supercup.event_date){
@@ -257,7 +264,7 @@ function render(){
 function selectYear(year){
  const existing=plans.find(p=>p.year===year);
  current=existing?
-   {year,status:existing.status,settings:structuredClone(existing.settings),calendar:structuredClone(existing.calendar)}:
+   {year,status:existing.status,revision:existing.revision,settings:structuredClone(existing.settings),calendar:structuredClone(existing.calendar)}:
    newPlan(year);
  lastGeneratedIssues=[];
  dirty=false;
@@ -283,8 +290,8 @@ async function save(){
  busy=true;
  $('save-plan').disabled=true;$('activate').disabled=true;
  try{
-   const {data,error}=await timeout(sb.rpc('optsch_save_joint_plan',{
-     p_year:current.year,p_settings:current.settings,p_calendar:current.calendar
+   const {data,error}=await timeout(sb.rpc('optsch_save_joint_plan_checked',{
+     p_year:current.year,p_settings:current.settings,p_calendar:current.calendar,p_revision:current.revision??null
    }));
    if(error)throw error;
    current.status='concept';
@@ -370,7 +377,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $('status').textContent='';
  }catch(error){$('status').textContent='Fout tijdens laden: '+(error.message||error);return;}
 
- const settingsFields=['ranking-buy-in','best-results','copy-players','qualifiers','osc-buy-in','osc-max',
+ const settingsFields=['ranking-buy-in','best-results','copy-players','qualifiers','osc-buy-in','osc-max','osc-costs',
    'cup-date','cycle-start','summer-start','summer-end'];
  for(const field of settingsFields){
    $(field).addEventListener('change',()=>{
