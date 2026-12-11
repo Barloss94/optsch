@@ -16,17 +16,16 @@ function niceDate(value){
  if(!value)return 'Datum nog niet vastgesteld';
  return new Date(value+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 }
-function sortedEntries(){return qualifiers.slice().sort((a,b)=>{
- const priority=['ranking','osc','ranking_finale'];
- return priority.indexOf(a.qualification)-priority.indexOf(b.qualification);
-});}
-const COMPETITION_NAMES={ranking:'Rankingseizoen',osc:'OSC',ranking_finale:'Rankingfinale'};
+const DEFAULT_SOURCES=[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},{key:'ranking_finale',label:'Rankingfinale'}];
+function currentEdition(){return editions.find(e=>e.id===activeEditionId);}
+function sources(){return currentEdition()?.qualification_sources||DEFAULT_SOURCES;}
+function sortedEntries(){const priority=sources().map(s=>s.key);return qualifiers.filter(q=>q.player_id&&priority.includes(q.qualification)).sort((a,b)=>priority.indexOf(a.qualification)-priority.indexOf(b.qualification));}
+function competitionName(key){return sources().find(s=>s.key===key)?.label||key;}
 function qualificationLabel(q){
- const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
- return Number(q.source_position)>1?COMPETITION_NAMES[q.qualification]+' · doorgeschoven':cat.label;
+ return Number(q.source_position)>1?competitionName(q.qualification)+' · doorgeschoven':(TYPES[q.qualification]?.label||competitionName(q.qualification));
 }
 function qualificationDescription(q){
- return Number(q.source_position)>1?'Geplaatst via de '+q.source_position+'e plaats in '+COMPETITION_NAMES[q.qualification]+' (doorschuifregel)':(TYPES[q.qualification]?.description||'');
+ return Number(q.source_position)>1?'Geplaatst via de '+q.source_position+'e plaats in '+competitionName(q.qualification)+' (doorschuifregel)':(TYPES[q.qualification]?.description||'Winnaar van '+competitionName(q.qualification));
 }
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
@@ -34,7 +33,7 @@ function render(){
    (e.archived_at?' · Archief':' · Actief')+'</option>').join('');
  $('edition-select').value=activeEditionId||'';
  $('edition-selector').hidden=editions.length<2;
- if(!edition){$('competition').hidden=true;$('empty').hidden=false;$('date-panel').hidden=true;$('admin-panel').hidden=true;return;}
+ if(!edition){$('competition').hidden=true;$('empty').hidden=false;$('date-panel').hidden=true;$('admin-panel').hidden=true;$('extra-panel').hidden=true;$('reschedule-panel').hidden=true;return;}
  $('empty').hidden=true;$('competition').hidden=false;
  $('year').textContent=edition.year;
  $('event-date').textContent=edition.archived_at||edition.date_confirmed_at?niceDate(edition.event_date)+(edition.start_time?' · '+edition.start_time.slice(0,5)+' uur':''):'Datum nog in overleg';
@@ -44,7 +43,8 @@ function render(){
  const entries=sortedEntries();
  $('date-panel').hidden=Boolean(edition.archived_at)||done;
  renderDates();
- $('competitors').innerHTML=['ranking','osc','ranking_finale'].map(kind=>{const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(COMPETITION_NAMES[kind])+'</span><h3>Nog niet bekend</h3><p>Deze competitie levert één deelnemer.</p></article>';
+ $('qualification-order').textContent=sources().map((s,i)=>(i+1)+'. '+s.label).join(' · ');
+ $('competitors').innerHTML=sources().map(source=>{const kind=source.key;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label)+'</span><h3>Nog niet bekend</h3><p>Deze competitie levert één deelnemer.</p></article>';
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
    const medal=done&&place===1?'🏆 ':done&&place===2?'🥈 ':done&&place===3?'🥉 ':'';
@@ -60,11 +60,13 @@ function render(){
  $('pending-result').textContent=edition.archived_at
    ? 'De Supercup is afgesloten en gearchiveerd. De historische einduitslag is nog niet geregistreerd.'
    : 'De einduitslag is nog niet vastgelegd. Kwalificaties kunnen doorschuiven zolang de deelnemerslijst nog niet definitief is.';
- $('admin-panel').hidden=!isAdmin||entries.length!==3;
- if(isAdmin&&entries.length===3){
+ const total=sources().length;
+ $('admin-panel').hidden=!isAdmin||entries.length!==total;
+ $('extra-panel').hidden=!isAdmin||Boolean(edition.archived_at)||done||Boolean(edition.date_confirmed_at)||!sources().some(s=>s.key.startsWith('extra_'));
+ if(isAdmin&&entries.length===total){
    $('admin-results').innerHTML=entries.map(q=>{
      const cat=TYPES[q.qualification]||{label:q.qualification};
-     const options=['','1','2','3'].map(pos=>
+     const options=['',...Array.from({length:total},(_,i)=>String(i+1))].map(pos=>
        '<option value="'+pos+'"'+(String(q.finish_position||'')===pos?' selected':'')+'>'+
        (pos?pos+'e plaats':'Selecteer positie')+'</option>').join('');
      return '<label class="result-row"><span>'+escapeHTML(qualificationLabel(q))+' · '+escapeHTML(q.player_name_snapshot)+
@@ -74,7 +76,7 @@ function render(){
 }
 async function loadCompetitions(){
  const {data:editionRows,error:edError}=await withTimeout(
-  sb.from('supercup_editions').select('id,year,event_date,start_time,date_confirmed_at,status,archived_at').order('year',{ascending:false}),
+  sb.from('supercup_editions').select('id,year,event_date,start_time,date_confirmed_at,status,archived_at,qualification_sources').order('year',{ascending:false}),
   'De Supercup-edities konden niet tijdig worden opgehaald.'
  );
  if(edError)throw edError;
@@ -96,7 +98,7 @@ async function loadQualifiers(){
  if(error)throw error;
  qualifiers=data||[];
  dateState=null;render();
- await loadDates();
+ await Promise.all([loadDates(),loadExtraResults()]);
 }
 const reasons={proposal_unanimous:'Iedere speler is beschikbaar op de voorsteldatum.',common_availability:'Deze datum is voor alle spelers beschikbaar.',fallback_no_common:'Geen gezamenlijke beschikbare datum; de voorsteldatum geldt.',fallback_deadline:'De reactietermijn is verstreken; de voorsteldatum geldt.',fallback_no_responses:'Niemand heeft gereageerd; de voorsteldatum geldt.',respondents_availability:'De datum is bepaald op basis van de spelers die tijdig hebben gereageerd.',rescheduled_by_manager:'De datum is op verzoek van de spelers verplaatst.'};
 function renderDates(){
@@ -106,12 +108,12 @@ function renderDates(){
  if(!s.finale_date){$('date-status').textContent='De datum van de Rankingfinale is nog niet bekend.';return;}
  $('date-details').hidden=false;
  $('proposal-date').textContent=niceDate(s.proposal_date);
- $('date-responses').textContent=s.submitted+' / 3 · '+s.qualified+' geplaatst';
+ $('date-responses').textContent=s.submitted+' / '+(s.target||sources().length)+' · '+s.qualified+' geplaatst';
  $('date-window').textContent='Beschikbare periode: '+niceDate(s.first_date)+' t/m '+niceDate(s.last_date)+'. Invullen uiterlijk '+niceDate(s.deadline)+' om 23:59.';
  if(s.confirmed_date){$('date-status').textContent='Definitieve speeldatum: '+niceDate(s.confirmed_date)+(s.start_time?' om '+s.start_time.slice(0,5)+' uur':'')+'. '+(reasons[s.reason]||'');$('reschedule-panel').hidden=!s.can_reschedule;if(s.can_reschedule){$('reschedule-date').min=s.today;$('reschedule-date').value=s.confirmed_date;}return;}
  if(s.late){$('date-status').textContent='De voorsteldatum is verstreken zonder datumvaststelling. Neem contact op met de organisatie.';return;}
- if(!s.mine&&s.qualified!==3){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
- if(!s.can_submit){$('date-status').textContent=s.mine?'De reactietermijn is verstreken. De datum wordt automatisch vastgesteld.':'De drie geplaatste spelers bepalen de speeldatum.';return;}
+ if(!s.mine&&s.qualified!==(s.target||sources().length)){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
+ if(!s.can_submit){$('date-status').textContent=s.mine?'De reactietermijn is verstreken. De datum wordt automatisch vastgesteld.':'De geplaatste spelers bepalen de speeldatum.';return;}
  $('date-status').textContent=s.my_dates!==null?'Je beschikbaarheid is opgeslagen. Je kunt deze aanpassen zolang de datumkeuze openstaat.':'Geef je beschikbaarheid door.';
  const start=new Date(s.first_date+'T12:00:00Z');const dates=Array.from({length:14},(_,i)=>{const dt=new Date(start);dt.setUTCDate(dt.getUTCDate()+i);return dt.toISOString().slice(0,10)});
  $('available-dates').innerHTML=dates.map(date=>{
@@ -130,6 +132,48 @@ async function loadDates(){
  if(data.confirmed_date)$('event-date').textContent=niceDate(data.confirmed_date)+(data.start_time?' · '+data.start_time.slice(0,5)+' uur':'');
  }catch(error){if(request===dateRequest&&id===activeEditionId)$('date-status').textContent='Datumkeuze laden mislukt: '+(error.message||error);}
 }
+let extraData=null;
+function extraRow(value=''){
+ const row=document.createElement('div');row.className='extra-result-row';
+ const select=document.createElement('select');select.required=true;select.setAttribute('aria-label','Speler');
+ select.innerHTML='<option value="">Selecteer speler</option>'+extraData.players.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.name)+'</option>').join('');
+ select.value=value;
+ const remove=document.createElement('button');remove.type='button';remove.textContent='Verwijder';remove.addEventListener('click',()=>{row.remove();renumberExtra();});
+ const pos=document.createElement('span');pos.className='extra-position';row.append(pos,select,remove);$('extra-rows').append(row);renumberExtra();
+}
+function renumberExtra(){[...$('extra-rows').children].forEach((row,i)=>{row.querySelector('.extra-position').textContent=(i+1)+'.';row.querySelector('select').setAttribute('aria-label','Speler op plaats '+(i+1));});}
+function renderExtra(){
+ $('extra-rows').replaceChildren();if(!extraData)return;
+ const key=$('extra-competition').value;
+ const list=extraData.results.filter(x=>x.competition_key===key).sort((a,b)=>a.position-b.position);
+ if(list.length)list.forEach(x=>extraRow(x.player_id));else extraRow();
+}
+async function loadExtraResults(){
+ extraData=null;
+ if($('extra-panel').hidden)return;
+ const id=activeEditionId;
+ $('extra-form').hidden=true;$('extra-status').textContent='Einduitslagen laden…';
+ try{
+  const {data,error}=await withTimeout(sb.rpc('optsch_supercup_extra_results',{p_edition_id:id}),'Einduitslagen laden duurt te lang.');
+  if(error)throw error;if(id!==activeEditionId)return;
+  extraData=data;
+  $('extra-competition').innerHTML=sources().filter(x=>x.key.startsWith('extra_')).map(x=>'<option value="'+escapeHTML(x.key)+'">'+escapeHTML(x.label)+'</option>').join('');
+  $('extra-status').textContent='Vul de einduitslag op volgorde in, vanaf de winnaar. Neem ook de volgende plaatsen mee voor eventuele doorschuiving.';
+  renderExtra();$('extra-form').hidden=false;
+ }catch(error){if(id===activeEditionId)$('extra-status').textContent='Laden mislukt: '+(error.message||error);}
+}
+$('extra-competition').addEventListener('change',renderExtra);
+$('extra-add').addEventListener('click',()=>{if(extraData)extraRow();});
+$('extra-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isAdmin||!extraData)return;
+ const players=[...$('extra-rows').querySelectorAll('select')].map(x=>x.value);
+ if(!players.length||players.some(x=>!x)||new Set(players).size!==players.length){alert('Selecteer iedere speler maximaal één keer en vul de uitslag volledig in.',true);return;}
+ const key=$('extra-competition').value,id=activeEditionId,button=$('extra-save');
+ if(!window.confirm('Einduitslag van '+competitionName(key)+' opslaan? De kwalificaties worden opnieuw berekend.'))return;
+ button.disabled=true;
+ try{const {error}=await withTimeout(sb.rpc('optsch_supercup_save_extra_results',{p_edition_id:id,p_key:key,p_players:players}),'Opslaan duurt te lang.');if(error)throw error;if(id!==activeEditionId)return;await loadCompetitions();alert('Einduitslag opgeslagen en kwalificaties bijgewerkt.');}
+ catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
+});
 async function init(){
  try{
   sb=createClient(PROJECT_URL,PUBLISHABLE_KEY);
@@ -189,15 +233,16 @@ $('reschedule-form').addEventListener('submit',async e=>{
  if(!window.confirm('De definitieve speeldatum verplaatsen naar '+niceDate(date)+' op verzoek van de spelers?'))return;
  button.disabled=true;try{const {error}=await withTimeout(sb.rpc('optsch_supercup_reschedule',{p_edition_id:activeEditionId,p_date:date,p_reason:reason}),'Opslaan duurt te lang.');if(error)throw error;$('reschedule-reason').value='';await loadCompetitions();alert('De Supercupdatum is verplaatst.');}catch(error){alert('Verplaatsen mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
 });
-$('refresh-dates').addEventListener('click',()=>void loadDates());
+$('refresh-dates').addEventListener('click',()=>{void loadCompetitions().catch(error=>alert(error.message,true));});
 $('result-form').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!isAdmin||!approved)return;
  const selects=[...$('admin-results').querySelectorAll('select[data-qualifier]')];
- if(selects.length!==3){alert('Er zijn niet precies drie deelnemers.',true);return;}
+ const total=sources().length;
+ if(selects.length!==total){alert('Nog niet alle deelnemers zijn bekend.',true);return;}
  const values=selects.map(s=>({id:s.dataset.qualifier,position:Number(s.value)}));
- if(new Set(values.map(v=>v.position)).size!==3||values.some(v=>![1,2,3].includes(v.position))){
-   alert('Geef iedere deelnemer een unieke positie: 1, 2 of 3.',true);return;
+ if(new Set(values.map(v=>v.position)).size!==total||values.some(v=>!Number.isInteger(v.position)||v.position<1||v.position>total)){
+   alert('Geef iedere deelnemer een unieke eindpositie.',true);return;
  }
  const button=$('save-results');button.disabled=true;
  try{
