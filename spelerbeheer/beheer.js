@@ -3,7 +3,7 @@ const API='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-let sb,canGeneral=false,canOhc=false,canCash=false,canAlias=false,choices=[],busy=false;
+let sb,canGeneral=false,canOhc=false,canAlias=false,choices=[],busy=false;
 function status(message,error=false){
  const el=$('message');el.hidden=!message;el.textContent=message||'';
  el.classList.toggle('error',error);
@@ -21,13 +21,13 @@ async function rpc(name,args={}){
  return data;
 }
 function optionList(selected='',allowAccounts=false){
- let results=choices.filter(p=>allowAccounts||!p.has_account);
+ let results=choices.filter(p=>p.name!=='Cashgame-deelnemer'&&(allowAccounts||!p.has_account));
  return '<option value="">Selecteer het gecontroleerde spelersprofiel…</option>'+
    results.map(p=>{
-     const cash=p.cash_ids?', Cashgame-ID: '+p.cash_ids:'';
-     const sources=(p.sources||[]).length?' · '+p.sources.join(', '):'';
+
+     const sources=(p.sources||[]).length?' · '+p.sources.filter(s=>s!=='cashgame').join(', '):'';
      return '<option value="'+esc(p.id)+'"'+(selected===p.id?' selected':'')+'>'+
-       esc(p.name+sources+cash)+'</option>';
+       esc(p.name+sources)+'</option>';
    }).join('');
 }
 async function loadChoices(){
@@ -49,18 +49,18 @@ async function loadAccounts(){
  ).join(''):'<p class="empty">Er zijn geen websiteaccounts zonder centraal spelersprofiel.</p>';
 }
 async function loadExternal(source){
- const el=$(source==='ohc'?'ohc-rows':'cashgame-rows');
+ const el=$('ohc-rows');
  const entries=await rpc('optsch_external_identity_candidates',{p_source:source});
  el.innerHTML=entries.length?entries.map(e=>
    '<article class="request-row" data-external="'+esc(e.source_ref)+'" data-source="'+source+'">'+
    '<strong>'+esc(e.name)+'</strong>'+
    '<p class="muted tiny">Automatische registratie: '+esc(e.method)+' · controleer vóór bevestiging.</p>'+
    '<label>Juiste centrale OPTSCH-speler<select class="player-select">'+
-    optionList(source==='ohc'?e.suggested_player_id:'',true)+
+    optionList(e.suggested_player_id,true)+
    '</select></label><div class="actions">'+
    '<button type="button" class="secondary" data-verify="'+source+'">Identiteit bevestigen</button>'+
    '</div></article>'
- ).join(''):'<p class="empty">Alle huidige '+(source==='ohc'?'OHC':'Cashgame')+'-identiteiten zijn gecontroleerd.</p>';
+ ).join(''):'<p class="empty">Alle huidige '+'OHC'+'-identiteiten zijn gecontroleerd.</p>';
 }
 const aliasLabels={ranking:'Ranking',osc:'OSC',ohc:'OHC'};
 function installAliasPanel(){
@@ -98,10 +98,10 @@ async function loadAliases(){
 }
 async function loadAll(){
  await loadAliases();
- if(canGeneral||canOhc||canCash)await loadChoices();
+ if(canGeneral||canOhc)await loadChoices();
  if(canGeneral)await loadAccounts();
  if(canOhc)await loadExternal('ohc');
- if(canCash)await loadExternal('cashgame');
+
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  if(!window.supabase?.createClient){$('status').textContent='Supabase kon niet worden geladen.';return;}
@@ -110,20 +110,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:{session},error}=await timeout(sb.auth.getSession());
   if(error)throw error;
   if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('denied').hidden=false;return;}
-  const [g,o,c,r,s]=await Promise.all([
-    rpc('optsch_is_general_manager'),
-    rpc('optsch_is_module_manager',{p_module:'ohc'}),
-    rpc('optsch_is_module_manager',{p_module:'cashgame'}),
-    rpc('optsch_is_module_manager',{p_module:'ranking'}),
-    rpc('optsch_is_module_manager',{p_module:'osc'})
-  ]);
-  canGeneral=g===true;canOhc=false;canCash=c===true;canAlias=false;
-  if(!canGeneral&&!canOhc&&!canCash&&!canAlias){
+  const g=await rpc('optsch_is_general_manager');
+  canGeneral=g===true;canOhc=false;canAlias=false;
+  if(!canGeneral&&!canOhc&&!canAlias){
    $('status').textContent='';$('denied').hidden=false;return;
   }
   $('workspace').hidden=false;$('accounts').hidden=!canGeneral;
   $('external-ohc').hidden=!canOhc;
-  $('external-cashgame').hidden=!canCash;
+
   await loadAll();
   $('status').textContent='';
  }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
@@ -156,8 +150,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
   }catch(error){status('Koppelen mislukt: '+(error.message||error),true);}
   finally{busy=false;button.disabled=false;}
  });
- for(const source of ['ohc','cashgame']){
-  $(source==='ohc'?'ohc-rows':'cashgame-rows').addEventListener('click',async event=>{
+ for(const source of ['ohc']){
+  $('ohc-rows').addEventListener('click',async event=>{
    const button=event.target.closest('button[data-verify]');
    if(!button||button.disabled||busy)return;
    const row=button.closest('[data-external]');
