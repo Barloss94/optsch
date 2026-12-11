@@ -104,7 +104,7 @@ function renderHistory(){
  const qualificationLabel=r=>{
   if(!completed(r)||!(Number(r.position)>0))return '—';
   if(r.round==='finale')return Number(r.position)===1?'Kampioen':'Finalist';
-  return r.qualified===true?'Door naar volgende ronde':r.qualified===false?'Niet geplaatst':'—';
+  return r.qualified===true?'Door':r.qualified===false?'Uitgeschakeld':'—';
  };
  body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>Number(r.position)===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.round!=='finale'&&r.qualified===true).length)]]);
  body+=table(['Ronde / tafel','Datum','Plaats','Status','Kwalificatie','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),qualificationLabel(r),euro(r.prize)]));
