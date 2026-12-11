@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12251a"><title>OPTSCH | OSC</title><link rel="manifest" href="../manifest.webmanifest"><link rel="stylesheet" href="../profiel/profiel.css?v=5"><link rel="stylesheet" href="./osc.css?v=1"><script defer src="../optsch-supabase.js?v=3"></script><script defer src="./osc.js?v=1"></script></head><body><main class="shell">
+<header class="topbar"><a href="../">← Terug naar OPTSCH</a><a href="../profiel/#mijn-competities">Mijn spelersprofiel</a></header>
+<section class="hero"><p class="eyebrow">OPTSCH · SIT &amp; GO FOR IT!</p><h1>OSC</h1><p>Volg de deelnemers, definitieve lotingen, speeldata, kwalificaties en uitslagen van iedere editie.</p></section>
+<p id="status" role="status">Toegang controleren…</p><button class="secondary" id="retry" hidden type="button">Opnieuw proberen</button>
+<div id="workspace" hidden>
+<section class="panel"><div class="row heading"><div><p class="eyebrow">COMPETITIEOVERZICHT</p><h2 id="season-title">OSC</h2></div><div class="osc-actions"><a id="manage" hidden href="../osc/">OSC-beheer</a><button type="button" class="secondary" id="refresh">Vernieuwen</button></div></div>
+<label>Seizoen / editie<select id="season"></select></label>
+<div class="osc-tabs" role="group" aria-label="OSC onderdelen"><button type="button" data-tab="overview" aria-pressed="true">Overzicht</button><button type="button" data-tab="players" aria-pressed="false">Deelnemers</button><button type="button" data-tab="draw" aria-pressed="false">Indelingen</button><button type="button" data-tab="results" aria-pressed="false">Uitslagen</button><button type="button" data-tab="final" aria-pressed="false">Finale</button></div>
+<div class="osc-filters"><label id="round-filter" hidden>Ronde<select id="round"><option value="all">Alle rondes</option></select></label><label id="search-filter" hidden>Zoek een speler<input id="search" type="search" placeholder="Naam"></label></div>
+<div id="content" aria-live="polite"></div></section>
+<p class="muted tiny">Deze omgeving is alleen-lezen. Conceptlotingen, persoonlijke beschikbaarheid en interne beheergegevens zijn niet zichtbaar. De tafelplaats is geen eindklassering; alleen in de finale wordt een algemene eindpositie bepaald.</p></div></main></body></html>
