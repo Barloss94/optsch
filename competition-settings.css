@@ -13,3 +13,5 @@
 #optsch-competition-settings .opt-season-fields small{font-weight:400;color:#a8bbae}
 #optsch-competition-settings .opt-season-fields label:has([data-periods]){grid-column:1/-1}
 @media(max-width:600px){#optsch-competition-settings .opt-season-group{padding:12px}#optsch-competition-settings .opt-season-fields{grid-template-columns:1fr}}
+
+#optsch-competition-settings .opt-approval-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #415d49}#optsch-competition-settings .opt-approval-row strong{flex:1;min-width:120px}#optsch-competition-settings .opt-approval-row span{color:#d8e1d1}
