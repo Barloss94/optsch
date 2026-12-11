@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./optsch-icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./app.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
+<script defer src="./optsch-supabase.js?v=3"></script>
 <script defer src="./app.js"></script>
 </head><body>
 <div class="site"><header class="header">
@@ -37,7 +37,7 @@
  <p>Je eigen gegevens, persoonlijke indelingen en komende wedstrijden uit Ranking, OSC, OHC en Supercup op één plek.</p></div>
  <a class="admin-link" href="./profiel/">Open mijn profiel</a>
 </div>
-<section class="admin-tools" id="notification-shortcut"><div><p class="eyebrow">JOUW OPTSCH</p><h2>Meldingen <span id="notification-count" class="tag" hidden></span></h2><p id="notification-summary">Bekijk je meldingen en stel browserpushmeldingen in.</p></div><a class="admin-link" href="./meldingen/">Open meldingencentrum</a></section>
+<section class="admin-tools" id="notification-shortcut"><div><p class="eyebrow">JOUW OPTSCH</p><h2>Meldingen <span id="notification-count" class="tag" hidden></span></h2><p id="notification-summary">Bekijk alle ontvangen meldingen en algemene browserinstellingen.</p></div><a class="admin-link" href="./meldingen/">Open meldingencentrum</a></section>
 <div id="competition-cards" class="cards"></div>
 <section id="general-management-shortcut" class="admin-tools" hidden>
   <div><p class="eyebrow">Algemeen OPTSCH-beheer</p><h2>Gastaccounts goedkeuren</h2>
@@ -48,7 +48,7 @@
 </section>
 <section id="identity-management-shortcut" class="admin-tools" hidden>
   <div><p class="eyebrow">Identiteiten en imports</p><h2>Centraal spelersregister</h2>
-  <p>Nieuwe CSV-deelnemers krijgen automatisch een spelersprofiel. Controleer en koppel OHC- of Cashgame-ID's zonder de anonimiseringsregels van Cashgame te wijzigen.</p></div>
+  <p>Nieuwe CSV-deelnemers krijgen automatisch een spelersprofiel. Koppel websiteaccounts aan centrale spelersprofielen. Competitiegebonden controles staan bij de betreffende competitie.</p></div>
   <a class="admin-link" href="./spelerbeheer/">Open spelersbeheer</a>
 </section>
 <section id="season-management-shortcut" class="admin-tools" hidden>
@@ -56,11 +56,7 @@
   <p>Ranking, OSC en Supercup in één keer voorbereiden, speelkalender afstemmen en pas daarna officieel starten.</p></div>
   <a class="admin-link" href="./season-management/">Open seizoensbeheer</a>
 </section>
-<section id="ohc-management-shortcut" class="admin-tools" hidden>
-  <div><p class="eyebrow">OHC-beheer</p><h2>Nieuwe Heads-Up Cup</h2>
-  <p>OHC heeft zijn eigen toernooiarchief en kan onafhankelijk opnieuw worden gestart.</p></div>
-  <a class="admin-link" href="./ohc/#beheer-bestanden">Open OHC-toernooibeheer</a>
-</section>
+
 <section class="archive-panel"><div class="section-header"><div><p class="eyebrow">Historie</p><h2>Seizoensarchief</h2></div></div>
 <p>De resultaten van 2026 blijven beschikbaar na de seizoenafsluiting. Kies een competitie om alle uitslagen, deelnemers en finales terug te bekijken.</p>
 <div id="archives" class="archive-links"></div></section>
