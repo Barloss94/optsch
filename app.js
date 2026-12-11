@@ -2,7 +2,7 @@
 const PROJECT_URL = 'https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY = "sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 const get = (id) => document.getElementById(id);
-let sb, refreshing = false, currentId = null, mayReviewAliases=false;
+let sb, refreshing = false, currentId = null;
 const modules = [
   {id:'ranking', title:'OPTSCH Ranking',symbol:'♠',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
   {id:'osc',title:'OSC',symbol:'♣',description:'Sit & Go-competitie, deelnemers, lotingen, speeldata, kwalificaties en uitslagen.',url:'./osc/'},
@@ -19,7 +19,7 @@ async function load(){
     const {data:{session},error:sessionError}=await sb.auth.getSession();
     if(sessionError)throw sessionError;
     const user=session?.user;
-    if(!user){mayReviewAliases=false;currentId=null;get('logout').hidden=true;get('session-name').textContent='';status('');show('login-panel');return;}
+    if(!user){currentId=null;get('logout').hidden=true;get('session-name').textContent='';status('');show('login-panel');return;}
     currentId=user.id;
     get('session-name').textContent=user.email||'Ingelogd';
     get('logout').hidden=false;
@@ -27,7 +27,7 @@ async function load(){
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
     const allowed=['admin','player'];
-    if(!profile||!allowed.includes(profile.role)){mayReviewAliases=false;status('');show('pending');return;}
+    if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     const isHeadAdmin=profile.role==='admin';
     // Functierechten staan per onderdeel in een eigen tabel en veranderen de
     // basisrol Speler niet. Alleen technische admin krijgt een globale override.
@@ -41,15 +41,11 @@ async function load(){
     if(generalResult.error)throw generalResult.error;
     const assigned=new Set((modulesResult.data||[]).map(entry=>entry.module));
     const hasModule=id=>isHeadAdmin||assigned.has(id);
-    const isRankingManager=hasModule('ranking');
-    const isOscManager=hasModule('osc');
-    const isOhcManager=hasModule('ohc');
     const isCashManager=hasModule('cashgame');
     const isGeneralManager=isHeadAdmin||Boolean(generalResult.data?.user_id);
     const mayReviewSeasons=!seasonApprovers.error&&Boolean(seasonApprovers.data?.length);
     get('season-management-shortcut').hidden=!mayReviewSeasons;
     get('general-management-shortcut').hidden=!isGeneralManager;
-    mayReviewAliases=isRankingManager||isOscManager||isOhcManager;
     get('identity-management-shortcut').hidden=!(isGeneralManager||isCashManager);
     await loadNotificationNotice();
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
@@ -78,27 +74,6 @@ async function load(){
     status(''); show('dashboard');
   }catch(error){status('Toegang kon niet worden gecontroleerd. '+(error?.message||'Probeer opnieuw.'));show('login-panel');}
   finally{refreshing=false;}
-}
-async function loadAliasNotice(){
-  const section=get('identity-management-shortcut');
-  if(!section)return;
-  let notice=get('alias-notice');
-  if(!notice){
-    notice=document.createElement('a');notice.id='alias-notice';notice.href='./spelerbeheer/#alias-controle';
-    notice.className='admin-link';notice.setAttribute('role','status');notice.style.cssText='display:block;margin-top:8px;font-weight:700;color:#e4c27a;';
-    section.append(notice);
-  }
-  notice.hidden=true;
-  if(!mayReviewAliases)return;
-  const {data,error}=await sb.rpc('optsch_pending_alias_reviews');
-  if(error){notice.textContent='Aliasmeldingen konden niet worden geladen · open spelersbeheer';notice.hidden=false;return;}
-  const rows=Array.isArray(data)?data:[];
-  if(rows.length){
-    const pending=rows.filter(r=>r.status==='pending').length;
-    const local=rows.length-pending;
-    notice.textContent=(pending?pending+(pending===1?' mogelijke alias':' mogelijke aliassen')+' ter beoordeling':'')+(pending&&local?' · ':'')+(local?local+' lokale correctie(s) nodig':'')+' — bekijken';
-    notice.hidden=false;
-  }
 }
 async function loadNotificationNotice(){
   const badge=get('notification-count'),summary=get('notification-summary');
@@ -163,6 +138,5 @@ async function start(){
   });
   await load();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentId&&!get('dashboard').hidden)void loadNotificationNotice();});
-  window.setInterval(()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>{void start();});
