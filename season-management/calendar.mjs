@@ -36,7 +36,7 @@ export function prohibitedDates(year){
 export function defaultSettings(year){
  const start=summerSaturday(year);
  return {
-   ranking:{copy_players:true,buy_in:7.5,best_results_count:22},
+   ranking:{copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:22},
    osc:{qualifiers:5,buy_in:15,max_players:63,costs:0},
    supercup:{event_date:''},
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
