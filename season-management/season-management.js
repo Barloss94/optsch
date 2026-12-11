@@ -38,6 +38,7 @@ function loadValues(){
  $('display-year').textContent=current.year;
  $('ranking-buy-in').value=cfg.ranking.buy_in;
  $('ranking-final-contribution').value=cfg.ranking.final_pot_contribution??2.5;
+ $('best-results').max=cfg.ranking.round_count??34;
  $('best-results').value=cfg.ranking.best_results_count;
  $('copy-players').checked=cfg.ranking.copy_players!==false;
  $('qualifiers').value=String(cfg.osc.qualifiers);
@@ -92,8 +93,8 @@ function eventFilter(event){
 function validation(){
  const result=validateSchedule(current.year,current.settings,current.calendar);
  const extra=[];
- if(current.settings.ranking.best_results_count<1||current.settings.ranking.best_results_count>34)
-   extra.push('Aantal meetellende Rankingresultaten moet tussen 1 en 34 liggen.');
+ if(current.settings.ranking.best_results_count<1||current.settings.ranking.best_results_count>Number(current.settings.ranking.round_count??34))
+   extra.push('Aantal meetellende Rankingresultaten moet tussen 1 en het aantal voorrondes liggen.');
  if(!Number.isFinite(current.settings.ranking.buy_in)||current.settings.ranking.buy_in<=0)
    extra.push('Ranking buy-in moet groter dan nul zijn.');
  if(!Number.isFinite(current.settings.ranking.final_pot_contribution)||current.settings.ranking.final_pot_contribution<0||current.settings.ranking.final_pot_contribution>=current.settings.ranking.buy_in||!Number.isInteger(current.settings.ranking.final_pot_contribution*4)||!Number.isInteger(current.settings.ranking.buy_in*4))extra.push('De Ranking-finalepotbijdrage moet lager zijn dan de buy-in; gebruik stappen van €0,25.');
@@ -194,7 +195,7 @@ function markDirty(){
 }
 function renderStats(){
  const data=[
-  [`${count('ranking')+count('team_event')}/34`,'Rankingrondes'],
+  [`${count('ranking')+count('team_event')}/${current.settings.ranking.round_count??34}`,'Rankingrondes'],
   [String(count('team_event')),'Team Event'],
   [String(count('osc_qual')),'OSC-kwalificaties'],
   [String(count('osc_quarter')),'Kwartfinales'],
@@ -224,7 +225,7 @@ function renderCalendar(){
      '<td>'+esc(label)+'</td><td>'+esc(round)+'</td><td>'+double+'</td>'+
      '<td class="source-'+(event.source==='extra'?'extra':'cycle')+'">'+
        esc(event.source==='extra'?'Extra speeldag':event.source==='cycle-shift'?'Feestdagcorrectie':
-         event.source==='manual'?'Handmatig':event.source==='final'?'Vaste finale':'6-daagse cyclus')+'</td></tr>';
+         event.source==='manual'?'Handmatig':event.source==='final'?'Vaste finale':'Speelcyclus')+'</td></tr>';
   }).join('');
 }
 function renderHistory(){
@@ -321,7 +322,7 @@ async function activate(){
  const year=current.year;
  const confirmed=window.confirm(
    'OPTSCH '+year+' OFFICIEEL STARTEN?\n\n'+
-   'Dit maakt in één database-transactie een actief Rankingseizoen met 34 rondes, '+
+   'Dit maakt in één database-transactie een actief Rankingseizoen met '+(current.settings.ranking.round_count??34)+' rondes, '+
    'een OSC-seizoen met vier fasen en een nieuwe Supercupeditie aan.\n\n'+
    'Daarna is dit geen concept meer. Het archief van voorgaande jaren blijft behouden.'
  );
