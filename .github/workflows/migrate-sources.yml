@@ -1,0 +1,85 @@
+name: Eenmalige broncodemigratie naar OPTSCH
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/migrate-sources.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: optsch-source-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Neem de volledige werkende broncode over
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = main
+          test ! -e sources/ranking
+          test ! -e sources/osc
+          test ! -e sources/ohc
+          mkdir -p sources
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          import_source() {
+            local name="$1" repo="$2" ref="$3"
+            git init -q "$temp/$name"
+            git -C "$temp/$name" fetch --quiet --depth=1 "https://github.com/Barloss94/$repo.git" "$ref"
+            test "$(git -C "$temp/$name" rev-parse FETCH_HEAD)" = "$ref"
+            mkdir -p "sources/$name"
+            git -C "$temp/$name" archive FETCH_HEAD | tar -x -C "sources/$name"
+            git add -f "sources/$name"
+            local expected actual
+            expected="$(git -C "$temp/$name" rev-parse 'FETCH_HEAD^{tree}')"
+            actual="$(git rev-parse "$(git write-tree):sources/$name")"
+            test "$actual" = "$expected"
+            echo "$name: volledige bronboom gecontroleerd ($actual)"
+          }
+          import_source ranking optschranking ba90605e9df0445fba5cb1357f599dc1a45f7dfb
+          import_source osc osc 3a4b5dbc859d752f3621e0023e6a2cd515433b58
+          import_source ohc optschheadsupcup 6b2419e41e4f63e94e2d40367e8b459f05fb7326
+          test -s sources/ranking/src/utils/reportExport.js
+          test -s sources/osc/src/App.jsx
+          test -s sources/ohc/assets/ohc-logo.avif
+      - name: Maak de centrale build onafhankelijk van oude repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('.github/workflows/deploy.yml')
+          s=p.read_text()
+          start=s.index('      - name: Kopieer vastgepinde competitierevisies')
+          end=s.index('      - name: Bouw Ranking en OSC onder OPTSCH',start)
+          s=s[:start]+ '\\n'.join(['      - name: Controleer lokale competitiebroncode','        shell: bash','        run: |','          set -euo pipefail','          test -s sources/ranking/package-lock.json','          test -s sources/ranking/src/utils/reportExport.js','          test -s sources/osc/package-lock.json','          test -s sources/ohc/index.html','']) +s[end:]
+          p.write_text(s)
+          assert 'git clone' not in s and 'RANKING_REF:' not in s
+          readme=Path('README.md')
+          r=readme.read_text()
+          r=r.replace('De bestaande repositories en websites blijven ongemoeid; het nieuwe platform bouwt vastgepinde versies van hun broncode.', 'De bestaande repositories zijn uitsluitend historische back-ups. De volledige broncode staat in deze centrale repository.')
+          r=r.replace('GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de bestaande bronrepos en kopieert de originele OHC-webapp.', 'GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de lokale mappen sources/ranking en sources/osc en kopieert sources/ohc.')
+          r=r.replace('Zie `.github/workflows/deploy.yml` voor de vastgepinde bronrevisies en bouwcontroles.', 'Zie `.github/workflows/deploy.yml` voor de lokale bouwcontroles. Pas competitiecode uitsluitend aan in deze centrale repository.')
+          r += '\n## Centrale broncode\n\n- `sources/ranking/`: volledige Ranking-broncode inclusief JSON-export en evaluatie.\n- `sources/osc/`: volledige OSC-broncode.\n- `sources/ohc/`: volledige OHC-broncode inclusief assets en tests.\n- De portal, Supercup, profiel, meldingen, seizoensbeheer en overige centrale onderdelen blijven in hun bestaande mappen.\n- De oude repositories zijn geen build-afhankelijkheden; hun workflows binnen sources zijn niet actief.\n'
+          readme.write_text(r)
+          PY
+          git add .github/workflows/deploy.yml README.md
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Centralize complete Ranking, OSC and OHC sources in OPTSCH"
+          git push origin HEAD:main
+      - name: Start centrale publicatie vanuit gemigreerde broncode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main --repo "${{ github.repository }}"
