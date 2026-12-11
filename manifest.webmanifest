@@ -1,0 +1,19 @@
+{
+  "name": "OPTSCH Pokercompetities",
+  "short_name": "OPTSCH",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#12251a",
+  "background_color": "#0e1b14",
+  "lang": "nl",
+  "icons": [
+    {
+      "src": "optsch-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
