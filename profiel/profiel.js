@@ -53,32 +53,70 @@ function renderEvents(data){
    '<article class="event"><div><span class="type">'+esc(labels[e.source]||e.source)+'</span>'+
    '<h3>'+esc(e.title)+'</h3><p>'+esc(e.detail||e.status||'')+
    (e.provisional?' · Onder voorbehoud':'')+'</p>'+
-   '<a href="'+links[e.source]+'" style="color:#e4c27a;font-size:12px">Bekijk competitie</a></div>'+
+   '</div>'+
    '<div class="date">'+esc(asDate(e.date))+'</div></article>'
  ).join(''):'<p class="empty">Er zijn op dit moment geen aankomende wedstrijden aan je profiel gekoppeld. Bekijk de algemene speelschema’s bij de competities of vraag een ontbrekende spelerskoppeling aan.</p>';
 }
+let history=null,historyModule='ranking',historyLoading=false;
+const editions={ranking:0,osc:0,ohc:0,supercup:0};
+const euro=v=>v==null?'—':new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(v));
+const number=v=>v==null?'—':Number(v).toLocaleString('nl-NL');
+const position=v=>Number(v)>0?number(v)+'e':'—';
+const shortDate=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam'});};
+const stats=items=>'<div class="history-stats">'+items.map(([label,value])=>'<div><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('')+'</div>';
+const table=(heads,rows)=>rows.length?'<div class="history-scroll"><table class="history-table"><thead><tr>'+heads.map(x=>'<th scope="col">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p class="empty">Nog geen resultaten beschikbaar.</p>';
 function renderConnections(data){
- const list=[
-   {source:'ranking',linked:Boolean(data.profile?.ranking_player_id)},
-   {source:'osc',linked:(data.links||[]).some(link=>link.source==='osc')},
-   {source:'ohc',linked:(data.links||[]).some(link=>link.source==='ohc')}
- ];
+ const list=[{source:'ranking',linked:history?.linked?.ranking??Boolean(data.profile?.ranking_player_id)},{source:'osc',linked:history?.linked?.osc??(data.links||[]).some(l=>l.source==='osc')},{source:'ohc',linked:history?.linked?.ohc??(data.links||[]).some(l=>l.source==='ohc')}];
  $('connections').innerHTML=list.map(entry=>{
-   const request=(data.requests||[]).find(req=>req.source===entry.source);
-   const text=entry.linked?'Spelersaccount gekoppeld':request?.status==='pending'?
-     'Koppeling aangevraagd; beheerder controleert je identiteit':
-     'Nog geen gecontroleerde spelerskoppeling';
-   const button=entry.source==='ranking'?
-     '<a style="color:#e4c27a" href="../ranking/">Open mijn Rankingprofiel</a>':
-     entry.source==='osc'&&entry.linked?
-     '<a style="color:#e4c27a" href="../osc/">Open mijn OSC-overzicht</a>':
-     '<button type="button" class="secondary" data-request="'+entry.source+'"'+
-       (request?.status==='pending'?' disabled':'')+'>'+
-       (request?.status==='pending'?'In behandeling':entry.linked?'Nog een OHC-editie koppelen':'Koppeling aanvragen')+
-     '</button>';
-   return '<div class="connection"><strong>'+esc(labels[entry.source])+'</strong><p>'+
-     esc(text)+'</p>'+button+'</div>';
+ const pending=(data.requests||[]).some(r=>r.source===entry.source&&r.status==='pending');
+ const text=entry.linked?'Spelersaccount gekoppeld':pending?'Koppelverzoek in behandeling':'Nog geen gecontroleerde spelerskoppeling';
+ const button=entry.source==='ranking'?'':entry.linked&&entry.source==='osc'?'':pending?'<p class="tiny">Aanvullend verzoek in behandeling</p>':'<button type="button" class="secondary" data-request="'+entry.source+'">'+(entry.linked?'Ontbrekende editie koppelen':'Koppeling aanvragen')+'</button>';
+ return '<div class="connection"><strong>'+esc(labels[entry.source])+'</strong><p>'+esc(text)+'</p>'+button+'</div>';
  }).join('');
+}
+function renderHistory(){
+ if(!history)return;
+ const module=historyModule,all=history[module]||[];
+ document.querySelectorAll('[data-history]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.history===module)));
+ const label=$('history-edition-label'),select=$('history-edition');
+ label.hidden=all.length===0;
+ if(editions[module]>=all.length)editions[module]=0;
+ select.innerHTML=all.map((r,i)=>'<option value="'+i+'" '+(i===editions[module]?'selected':'')+'>'+esc(module==='ohc'?r.title+(r.archived?' · archief':''):String(r.year??'Onbekend seizoen')+(module==='ranking'?(r.active?' · actief':' · archief'):module==='supercup'?(r.archived?' · archief':''):' · '+(r.status||'')))+'</option>').join('');
+ const x=all[editions[module]];
+ if(!x){$('history-content').innerHTML='<p class="empty">'+esc(history.linked?.[module]?'Nog geen resultaten in dit onderdeel.':'Er zijn nog geen persoonlijke resultaten gekoppeld voor dit onderdeel.')+'</p>';return;}
+ let body='';
+ if(module==='ranking'){
+ const rows=x.results||[],unique=new Set(rows.map(r=>r.round)),duplicate=unique.size!==rows.length;
+ const limit=Number(x.best_results_count)||20;
+ const counted=[...rows].sort((a,b)=>Number(b.points)-Number(a.points)||a.round-b.round).slice(0,limit);
+ const countedRounds=new Set(counted.map(r=>r.round));
+ const money=history.financial_stats_enabled;
+ body=stats([['Gespeelde voorrondes',number(unique.size)],['Meetellende punten',duplicate?'—':number(counted.reduce((sum,r)=>sum+Number(r.points||0),0))],['ITM',number(rows.filter(r=>r.itm).length)],['Overwinningen',number(rows.filter(r=>(r.kind==='team_event'?r.team_position:r.position)===1).length)]]);
+ body+='<p class="muted tiny">Beste '+esc(limit)+' resultaten tellen mee. Team Event telt één keer mee, op basis van de teampunten.</p>';
+ if(duplicate)body+='<p class="feedback error">Er zijn meerdere uitslagen voor dezelfde ronde gekoppeld. Laat de beheerder dit controleren voordat je het puntentotaal gebruikt.</p>';
+ if(x.snapshot_position!=null)body+='<p>Ranglijstpositie bij kwalificatie: <strong>'+esc(position(x.snapshot_position))+'</strong></p>';
+ if(x.finale?.length)body+='<h3>Rankingfinale</h3>'+table(['Eindpositie',...(money?['Prijs']:[])],x.finale.map(r=>[position(r.position),...(money?[euro(r.prize)]:[])]));
+ body+='<h3>Alle voorrondes</h3>'+table(['Ronde','Datum','Plaats','Punten','Meetellend',...(money?['Prijs']:['ITM'])],rows.map(r=>['Ronde '+r.round+(r.kind==='team_event'?' · Team Event':r.double_points?' · Dubbel':''),shortDate(r.date),r.kind==='team_event'?'Team '+position(r.team_position)+' · individueel '+position(r.position)+(r.field_size?' / '+r.field_size:''):position(r.position)+(r.field_size?' / '+r.field_size:''),number(r.points),duplicate?'—':countedRounds.has(r.round)?'Ja':'Nee',...(money?[euro(r.prize)]:[r.itm?'Ja':'Nee'])]));
+ }else if(module==='osc'){
+ const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0);
+ body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>r.position===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.qualified===true).length)]]);
+ body+=table(['Ronde / tafel','Datum','Plaats','Status','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),Number(r.position)>0?(r.qualified?'Geplaatst':'Uitslag verwerkt'):(r.status||'Ingepland'),euro(r.prize)]));
+ }else if(module==='ohc'){
+ const rows=x.results||[],wins=rows.filter(r=>r.outcome==='Gewonnen').length,losses=rows.filter(r=>r.outcome==='Verloren').length;
+ body=stats([['Gespeelde duels',number(wins+losses)],['Gewonnen',number(wins)],['Verloren',number(losses)]]);
+ body+=table(['Ronde','Tegenstander','Speeldatum','Resultaat','Score'],rows.map(r=>[r.round,r.opponent||'Nog onbekend',shortDate(r.date)+(r.time?' · '+r.time.slice(0,5):'')+(r.provisional?' (voorlopig)':''),r.outcome,r.score||'—']));
+ }else{
+ const qualification={ranking:'Ranking',ranking_finale:'Rankingfinale',osc:'OSC'};
+ body=stats([['Editie',String(x.year??'—')],['Eindpositie',position(x.position)],['Status',x.status||'—']]);
+ body+=table(['Kwalificatie','Datum','Eindpositie'],[[qualification[x.qualification]||x.qualification||'—',x.date?shortDate(x.date):'Datum nog in overleg',position(x.position)]]);
+ }
+ $('history-content').innerHTML=body;
+}
+async function loadHistory(){
+ if(historyLoading)return;historyLoading=true;$('refresh-history').disabled=true;$('history-status').textContent='Resultaten laden…';
+ try{history=await rpc('optsch_my_competition_history');renderHistory();renderConnections(viewer);$('history-status').textContent='';}
+ catch(err){$('history-status').textContent='Resultaten laden mislukt: '+(err.message||err);}
+ finally{historyLoading=false;$('refresh-history').disabled=false;}
 }
 const endpointMarker='optsch-push-account';
 let notificationState={},notificationUserId,reg,supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -141,7 +179,7 @@ async function enable(){
  let subscription=await timeout(reg.pushManager.getSubscription());
  if(!subscription)subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(notificationState.public_key)});
  await rpc('optsch_notification_subscribe',{p_subscription:subscription.toJSON()});
- localStorage.setItem(endpointMarker,notificationUserId);await updateDevice();notificationFeedback('Pushmeldingen zijn ingeschakeld op dit apparaat.');
+ rememberDevice();await updateDevice();notificationFeedback('Pushmeldingen zijn ingeschakeld op dit apparaat.');
 }
 async function disable(){
  const subscription=await timeout(reg?.pushManager.getSubscription());
@@ -180,9 +218,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
    }
    await load();
    $('workspace').hidden=false;
+   void loadHistory();
    void initNotifications(session.user.id).catch(err=>notificationFeedback(err.message||String(err),true));
  }catch(error){$('status').textContent='Toegang controleren mislukt: '+(error.message||error);$('retry-profile').hidden=false;return;}
- $('refresh').addEventListener('click',()=>void load());
+ $('refresh').addEventListener('click',()=>{void load();void loadHistory();});
+ $('refresh-history').addEventListener('click',()=>void loadHistory());
+ $('history-edition').addEventListener('change',ev=>{editions[historyModule]=Number(ev.target.value);renderHistory();});
+ document.querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>{historyModule=b.dataset.history;renderHistory();}));
  $('profile-form').addEventListener('submit',async e=>{
    e.preventDefault();
    const button=$('save-profile');button.disabled=true;feedback('');
