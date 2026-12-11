@@ -1,11 +1,12 @@
+(function(){
 'use strict';
-const URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
+const SUPABASE_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={osc:'OSC',ohc:'Heads-Up Cup',ranking:'Ranking',supercup:'Supercup'};
 const links={ranking:'../ranking/',osc:'../osc/',ohc:'../ohc/',supercup:'../supercup/'};
-let sb,viewer={},managerSources=[],loading=false;
+let sb,viewer={},loading=false;
 const timeout=p=>{let timer;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),17000);})]).finally(()=>clearTimeout(timer));};
 const asDate=d=>{if(!d)return 'Datum nog niet bekend';const x=new Date(d);return Number.isNaN(x.getTime())?d:x.toLocaleString('nl-NL',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'});};
 function feedback(message,error=false){$('feedback').hidden=!message;$('feedback').textContent=message||'';$('feedback').classList.toggle('error',error);}
@@ -79,35 +80,6 @@ function renderConnections(data){
      esc(text)+'</p>'+button+'</div>';
  }).join('');
 }
-async function loadManagerRequests(){
- const container=$('manager-links');
- container.hidden=!managerSources.length;
- if(!managerSources.length)return;
- const html=[];
- for(const source of managerSources){
-   const [q,c]=await Promise.all([
-     timeout(sb.rpc('optsch_profile_link_queue',{p_source:source})),
-     timeout(sb.rpc('optsch_profile_link_candidates',{p_source:source}))
-   ]);
-   if(q.error||c.error){
-     html.push('<p>Kon '+esc(labels[source])+'-verzoeken niet laden.</p>');
-     continue;
-   }
-   const candidates=c.data||[];
-   html.push('<h3>'+esc(labels[source])+'</h3>');
-   if(!q.data?.length)html.push('<p class="muted">Geen openstaande koppelverzoeken.</p>');
-   for(const req of q.data||[]){
-     html.push('<div class="request-row" data-link-request="'+esc(req.id)+'" data-source="'+source+'">'+
-       '<strong>'+esc(req.name||req.email)+'</strong><span class="muted tiny">'+esc(req.email||'')+'</span>'+
-       '<label>Geverifieerde deelnemer<select class="candidate"><option value="">Selecteer na controle…</option>'+
-       candidates.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.event)+'</option>').join('')+
-       '</select></label><div class="actions">'+
-       '<button type="button" class="secondary" data-action="approve">Koppeling goedkeuren</button>'+
-       '<button type="button" class="secondary" data-action="reject">Afwijzen</button></div></div>');
-   }
- }
- $('manager-requests').innerHTML=html.join('');
-}
 async function load(){
  if(loading)return;loading=true;
  try{
@@ -120,15 +92,14 @@ async function load(){
    $('first-name').value=data.profile?.first_name||'';
    $('last-name').value=data.profile?.last_name||'';
    renderEvents(data);renderConnections(data);
-   await loadManagerRequests();
    $('status').textContent='';
- }catch(error){$('status').textContent='Profiel laden mislukt: '+(error.message||error);}
+ }catch(error){$('status').textContent='Profiel laden mislukt: '+(error.message||error);$('retry-profile').hidden=false;}
  finally{loading=false;}
 }
 document.addEventListener('DOMContentLoaded',async()=>{
  if(!window.supabase?.createClient){$('status').textContent='Inloggen is niet beschikbaar. Controleer je verbinding.';return;}
- sb=window.supabase.createClient(URL,KEY);
  try{
+   sb=window.supabase.createClient(SUPABASE_URL,KEY);
    const {data:{session},error:sessionError}=await timeout(sb.auth.getSession());
    if(sessionError)throw sessionError;
    if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('not-allowed').hidden=false;return;}
@@ -137,15 +108,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!profile||!['admin','player'].includes(profile.role)){
       $('status').textContent='';$('not-allowed').hidden=false;return;
    }
-   const [osc,ohc]=await Promise.all([
-     timeout(sb.rpc('optsch_is_module_manager',{p_module:'osc'})),
-     timeout(sb.rpc('optsch_is_module_manager',{p_module:'ohc'}))
-   ]);
-   if(osc.data===true)managerSources.push('osc');
-   if(ohc.data===true)managerSources.push('ohc');
-   $('workspace').hidden=false;
    await load();
- }catch(error){$('status').textContent='Toegang controleren mislukt: '+(error.message||error);}
+   $('workspace').hidden=false;
+ }catch(error){$('status').textContent='Toegang controleren mislukt: '+(error.message||error);$('retry-profile').hidden=false;return;}
  $('refresh').addEventListener('click',()=>void load());
  $('profile-form').addEventListener('submit',async e=>{
    e.preventDefault();
@@ -166,20 +131,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
    feedback('Koppelverzoek verstuurd naar de beheerder van '+labels[button.dataset.request]+'.');
    await load();
  });
- $('manager-requests').addEventListener('click',async e=>{
-   const button=e.target.closest('button[data-action]');
-   if(!button||button.disabled)return;
-   const entry=button.closest('[data-link-request]');
-   const approved=button.dataset.action==='approve';
-   const playerId=entry.querySelector('select.candidate').value;
-   if(approved&&!playerId){feedback('Kies eerst de juiste deelnemer.',true);return;}
-   if(!window.confirm((approved?'Identiteit gecontroleerd en koppeling goedkeuren?':'Koppelverzoek afwijzen?')+
-     ' Deze actie geldt uitsluitend voor de geselecteerde speler.'))return;
-   button.disabled=true;
-   const {error}=await sb.rpc('optsch_decide_profile_link',{
-     p_request_id:entry.dataset.linkRequest,p_source_player_id:approved?playerId:null,p_approve:approved
-   });
-   if(error){feedback(error.message,true);button.disabled=false;return;}
-   feedback('Verzoek verwerkt.');await load();
- });
 });
+
+})();
