@@ -14,21 +14,23 @@ function render(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  $('year-label').hidden=mode!=='season';
  $('board-title').textContent=mode==='all'?'All-Time XP Ranking':'XP Ranking '+year;
- $('description').textContent=mode==='all'?'Gewogen XP uit alle seizoenen. Referentieseizoen '+state.reference_year+'. Oudere seizoenen blijven minimaal 10% meetellen.':'Alle behaalde XP van seizoen '+year+' telt voor 100% mee.';
+ $('description').textContent=mode==='all'?'Gewogen XP uit alle verstreken en huidige kalenderjaren. Referentiejaar '+state.reference_year+'. Oudere jaren blijven minimaal 10% meetellen.':(year>state.reference_year?'Voorlopig jaarklassement '+year+'. De XP telt pas vanaf dat kalenderjaar mee voor All-Time.':'Alle XP van competities die in '+year+' eindigen telt voor 100% mee in dit jaarklassement.');
  const base=mode==='all'?state.all_time:state.seasonal.filter(r=>r.season_year===year);
  const score=r=>Number(module==='all'?r.xp:r[module])||0;
  const sorted=base.filter(r=>score(r)>0).slice().sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name,'nl-NL'));
  let last=null,rank=0;
  const ranked=sorted.map((r,i)=>{const s=score(r);if(s!==last){last=s;rank=i+1;}return {...r,score:s,shownRank:rank};});
  const own=ranked.find(r=>r.mine);
- $('mine').innerHTML=own?'<div class="xp-my"><span>Jouw positie <strong>#'+own.shownRank+'</strong></span><span><strong>'+n(own.score)+' XP</strong>'+(mode==='all'&&module==='all'?' · '+n(own.raw_xp)+' levenslang verdiend':'')+'</span></div>':'';
+ const personal=state.all_time.find(r=>r.mine);
+ const future=mode==='all'&&module==='all'&&personal?.future_xp?'<p class="muted tiny">'+n(personal.future_xp)+' XP is al verdiend voor een toekomstig XP-jaar en telt nog niet mee in All-Time.</p>':'';
+ $('mine').innerHTML=own?'<div class="xp-my"><span>Jouw positie <strong>#'+own.shownRank+'</strong></span><span><strong>'+n(own.score)+' XP</strong>'+(mode==='all'&&module==='all'?' · '+n(own.raw_xp)+' levenslang verdiend':'')+'</span></div>'+future:future;
  const cols=module==='all'?modules:[];
  $('board-head').innerHTML='<tr><th>Positie</th><th>Speler</th>'+cols.map(m=>'<th>'+labels[m]+'</th>').join('')+(mode==='all'&&module==='all'?'<th>Verdiend</th>':'')+'<th>XP</th></tr>';
  const visible=ranked.filter(r=>r.name.toLocaleLowerCase('nl-NL').includes(search));
  $('board-body').innerHTML=visible.map(r=>'<tr class="'+(r.mine?'my-row':'')+'"><td class="'+(r.shownRank<=3?'top-rank':'')+'">'+r.shownRank+'</td><td>'+esc(r.name)+(r.mine?' · jij':'')+'</td>'+cols.map(m=>'<td>'+n(r[m])+'</td>').join('')+(mode==='all'&&module==='all'?'<td>'+n(r.raw_xp)+'</td>':'')+'<td>'+n(r.score)+'</td></tr>').join('');
  $('empty').hidden=visible.length>0;
  $('row-count').textContent=visible.length+' van '+ranked.length+' spelers · '+labels[module];
- $('coverage').textContent=state.unverified_ohc_matches?state.unverified_ohc_matches+' persoonlijke OHC-duelresultaten wachten nog op identiteitscontrole en tellen nog niet mee.':'';
+ $('coverage').textContent=[mode==='season'&&year>state.reference_year?'De indeling is voorlopig totdat de finale of laatste ronde gespeeld is.':'',state.unverified_ohc_matches?state.unverified_ohc_matches+' persoonlijke OHC-duelresultaten wachten nog op identiteitscontrole en tellen nog niet mee.':''].filter(Boolean).join(' ');
  $('weights').innerHTML=[100,75,60,50,40,10].map((w,i)=>'<div class="xp-weight"><span>'+esc(i===5?(state.reference_year-5)+' en ouder':state.reference_year-i)+'</span><div class="xp-track"><b style="width:'+w+'%"></b></div><span>'+w+'%</span></div>').join('');
 }
 async function load(){
@@ -37,8 +39,8 @@ async function load(){
  const {data,error}=await timeout(db.rpc('optsch_xp_rankings'));if(error)throw error;
  state=data;
  const prev=$('year').value;const years=[...new Set([state.reference_year,...state.seasons])].sort((a,b)=>b-a);
- $('year').innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');
- if(years.includes(Number(prev)))$('year').value=prev;
+ $('year').innerHTML=years.map(y=>'<option value="'+y+'">'+y+(y>state.reference_year?' (voorlopig)':'')+'</option>').join('');
+ $('year').value=years.includes(Number(prev))?prev:String(state.reference_year);
  $('workspace').hidden=false;render();$('status').textContent='';
  }catch(err){$('status').textContent='XP laden mislukt: '+(err.message||err);}
  finally{loading=false;$('refresh').disabled=false;}
