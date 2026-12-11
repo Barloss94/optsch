@@ -53,6 +53,7 @@ async function load(){
     mayReviewAliases=isRankingManager||isOscManager||isOhcManager;
     get('identity-management-shortcut').hidden=!(isGeneralManager||isOhcManager||isCashManager||mayReviewAliases);
     await loadAliasNotice();
+    await loadNotificationNotice();
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
@@ -102,6 +103,26 @@ async function loadAliasNotice(){
     notice.hidden=false;
   }
 }
+async function loadNotificationNotice(){
+  const badge=get('notification-count'),summary=get('notification-summary');
+  if(!badge||!summary)return;
+  badge.hidden=true;
+  const {data,error}=await sb.rpc('optsch_notifications_state');
+  if(error){summary.textContent='Open het meldingencentrum om je instellingen te bekijken.';return;}
+  const count=Number(data?.unread||0);
+  badge.hidden=count===0;badge.textContent=String(count);
+  summary.textContent=count?count+' ongelezen melding'+(count===1?'':'en')+'. Bekijk je berichten en openstaande acties.':'Bekijk je meldingen en stel browserpushmeldingen in.';
+}
+async function stopThisBrowserPush(){
+  try{
+    if(!('serviceWorker' in navigator)||localStorage.getItem('optsch-push-account')!==currentId)return;
+    const reg=await navigator.serviceWorker.getRegistration(new URL('./',location.href).href);
+    if(!reg||reg.scope!==new URL('./',location.href).href)return;
+    const sub=await reg.pushManager.getSubscription();
+    if(sub){try{await sb.rpc('optsch_notification_unsubscribe',{p_endpoint:sub.endpoint});}finally{await sub.unsubscribe();}}
+    localStorage.removeItem('optsch-push-account');
+  }catch(e){console.warn('Browserpush afmelden mislukt',e.message);}
+}
 async function loadGuests(){
   const target=get('pending-guests');
   target.textContent='Gasten laden…';
@@ -128,7 +149,7 @@ async function start(){
       if(response.error)throw response.error;await load();
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
-  get('logout').addEventListener('click',async()=>{await sb.auth.signOut();await load();});
+  get('logout').addEventListener('click',async()=>{await stopThisBrowserPush();await sb.auth.signOut();await load();});
   get('pending-guests').addEventListener('click',async(event)=>{
     const button=event.target.closest('button[data-approve-guest]');
     if(!button||button.disabled)return;
@@ -144,7 +165,7 @@ async function start(){
     if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&uid!==currentId))setTimeout(()=>{void load();},0);
   });
   await load();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();if(!document.hidden&&currentId&&!get('dashboard').hidden)void loadNotificationNotice();});
   window.setInterval(()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>{void start();});
