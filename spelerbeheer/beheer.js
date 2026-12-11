@@ -3,7 +3,7 @@ const API='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-let sb,canGeneral=false,canOhc=false,canCash=false,choices=[],busy=false;
+let sb,canGeneral=false,canOhc=false,canCash=false,canAlias=false,choices=[],busy=false;
 function status(message,error=false){
  const el=$('message');el.hidden=!message;el.textContent=message||'';
  el.classList.toggle('error',error);
@@ -62,8 +62,43 @@ async function loadExternal(source){
    '</div></article>'
  ).join(''):'<p class="empty">Alle huidige '+(source==='ohc'?'OHC':'Cashgame')+'-identiteiten zijn gecontroleerd.</p>';
 }
+const aliasLabels={ranking:'Ranking',osc:'OSC',ohc:'OHC'};
+function installAliasPanel(){
+ const panel=document.createElement('section');
+ panel.id='alias-controle';panel.className='panel';panel.hidden=!canAlias;
+ panel.innerHTML='<div class="row heading"><div><p class="eyebrow">Meldingen bij nieuwe spelers</p><h2>Mogelijke aliassen <span id="alias-count"></span></h2></div><button id="refresh-aliases" class="secondary" type="button">Vernieuwen</button></div><p class="muted">Een onbekende naam lijkt op een bestaande speler. Bevestig de identiteit of houd de speler apart. De voorgestelde overeenkomsten zijn geen bewijs van identiteit.</p><div id="alias-rows" class="events" aria-live="polite"></div>';
+ $('workspace').prepend(panel);
+ $('refresh-aliases').addEventListener('click',()=>loadAliases().catch(e=>status(e.message,true)));
+ $('alias-rows').addEventListener('click',async event=>{
+  const button=event.target.closest('button[data-alias-decision]');
+  if(!button||busy)return;
+  const row=button.closest('[data-review]');
+  const isNew=button.dataset.aliasDecision==='new';
+  const target=row.querySelector('select')?.value||null;
+  if(!isNew&&!target){status('Selecteer eerst de juiste speler.',true);return;}
+  if(!window.confirm(isNew?'Bevestig dat dit een andere, nieuwe speler is?':'Bevestig dat beide namen bij dezelfde persoon horen? Uitslagen worden niet verwijderd.'))return;
+  busy=true;button.disabled=true;
+  try{
+   const result=await rpc('optsch_decide_alias_review',{p_review_id:row.dataset.review,p_target_id:isNew?null:target,p_is_new:isNew});
+   await loadAll();
+   status(result.status==='confirmed_local_review'?'Alias bevestigd. Controleer ook de dubbele lokale spelersrecords voordat je de ranglijst gebruikt.':isNew?'Als nieuwe speler bevestigd.':'Alias bevestigd en centraal gekoppeld aan '+result.name+'.');
+  }catch(e){status('Beoordelen mislukt: '+(e.message||e),true);}
+  finally{busy=false;button.disabled=false;}
+ });
+}
+async function loadAliases(){
+ if(!canAlias)return;
+ const rows=await rpc('optsch_pending_alias_reviews');
+ $('alias-count').textContent='('+rows.length+')';
+ $('alias-rows').innerHTML=rows.length?rows.map(r=>{
+  const header='<article class="request-row" data-review="'+esc(r.id)+'"><strong>'+esc(r.name)+'</strong><p class="muted tiny">'+esc(aliasLabels[r.source]||r.source)+' · '+esc(new Date(r.created_at).toLocaleDateString('nl-NL'))+'</p>';
+  if(r.status==='confirmed_local_review')return header+'<p class="feedback">Alias bevestigd voor '+esc(r.target_name||'bestaande speler')+'. Er staan nog afzonderlijke spelersrecords in dezelfde competitie. Laat technisch beheer de uitslagen controleren.</p></article>';
+  return header+'<label>Mogelijk bestaand spelersprofiel<select><option value="">Selecteer na controle…</option>'+ (r.suggestions||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></label><div class="actions"><button type="button" class="secondary" data-alias-decision="confirm">Alias bevestigen</button><button type="button" class="secondary" data-alias-decision="new">Nieuwe speler</button></div></article>';
+ }).join(''):'<p class="empty">Geen openstaande aliasmeldingen.</p>';
+}
 async function loadAll(){
- await loadChoices();
+ await loadAliases();
+ if(canGeneral||canOhc||canCash)await loadChoices();
  if(canGeneral)await loadAccounts();
  if(canOhc)await loadExternal('ohc');
  if(canCash)await loadExternal('cashgame');
@@ -75,18 +110,21 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:{session},error}=await timeout(sb.auth.getSession());
   if(error)throw error;
   if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('denied').hidden=false;return;}
-  const [g,o,c]=await Promise.all([
+  const [g,o,c,r,s]=await Promise.all([
     rpc('optsch_is_general_manager'),
     rpc('optsch_is_module_manager',{p_module:'ohc'}),
-    rpc('optsch_is_module_manager',{p_module:'cashgame'})
+    rpc('optsch_is_module_manager',{p_module:'cashgame'}),
+    rpc('optsch_is_module_manager',{p_module:'ranking'}),
+    rpc('optsch_is_module_manager',{p_module:'osc'})
   ]);
-  canGeneral=g===true;canOhc=o===true;canCash=c===true;
-  if(!canGeneral&&!canOhc&&!canCash){
+  canGeneral=g===true;canOhc=o===true;canCash=c===true;canAlias=canOhc||r===true||s===true;
+  if(!canGeneral&&!canOhc&&!canCash&&!canAlias){
    $('status').textContent='';$('denied').hidden=false;return;
   }
   $('workspace').hidden=false;$('accounts').hidden=!canGeneral;
   $('external-ohc').hidden=!canOhc;
   $('external-cashgame').hidden=!canCash;
+  installAliasPanel();
   await loadAll();
   $('status').textContent='';
  }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
