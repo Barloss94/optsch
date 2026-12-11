@@ -55,9 +55,9 @@ jobs:
       - name: Kopieer vastgepinde competitierevisies
         shell: bash
         env:
-          RANKING_REF: 012d352eb5df2fbab67e563d88ebfde4d5f225e7
-          OSC_REF: 27b53c41f57a9b36130da26445c2d3d8c4609dc7
-          OHC_REF: 97ea432269b32adb61baae347376b2d4f49c1007
+          RANKING_REF: 79ab26ac5fdf49534f95d7aece5d5f372f51f26c
+          OSC_REF: a5ccc4cd6346ada82352312f718e9ca8366b8f49
+          OHC_REF: eb8dbc3d3992a6f92c9b76e6a6da9d03e0a1548a
         run: |
           set -euo pipefail
           mkdir -p sources
@@ -130,7 +130,7 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=7" data-competition="' + module + '"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=8" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
