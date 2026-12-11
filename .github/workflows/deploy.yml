@@ -38,6 +38,7 @@ jobs:
         run: |
           node --check app.js
           node --check optsch-nav.js
+          node --check competition-settings.js
           test -s supercup/supercup.js
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
@@ -110,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp index.html app.css app.js optsch-nav.js sw.js manifest.webmanifest optsch-icon.svg dist/
+          cp index.html app.css app.js optsch-nav.js competition-settings.js competition-settings.css sw.js manifest.webmanifest optsch-icon.svg dist/
           cp -R meldingen dist/meldingen
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
@@ -124,11 +125,36 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=3" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest'):
               assert Path(path).exists(), path
           PY
+      - name: Bundel lokale Supabase-client
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/optsch-client-entry.js" "$GITHUB_WORKSPACE/sources/ranking/optsch-client-entry.js"
+          cd "$GITHUB_WORKSPACE/sources/ranking"
+          cat > vite.optsch-client.config.mjs <<'VITE_CONFIG'
+          import { defineConfig } from 'vite'
+          import { resolve } from 'node:path'
+          export default defineConfig({
+            build: {
+              outDir: resolve(process.env.GITHUB_WORKSPACE, 'dist'),
+              emptyOutDir: false,
+              lib: {
+                entry: resolve('optsch-client-entry.js'),
+                name: 'OPTSCHClient',
+                formats: ['iife'],
+                fileName: () => 'optsch-supabase.js'
+              }
+            }
+          })
+          VITE_CONFIG
+          ./node_modules/.bin/vite build --config vite.optsch-client.config.mjs
+          node --check "$GITHUB_WORKSPACE/dist/optsch-supabase.js"
+          test -s "$GITHUB_WORKSPACE/dist/optsch-supabase.js"
       - name: Bundel Supercup inclusief lokale Supabase-client
         shell: bash
         run: |
