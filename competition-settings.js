@@ -14,10 +14,9 @@ async function rpc(name,args={}){const {data,error}=await timeout(sb.rpc(name,ar
 function message(v,error=false){status.textContent=v;status.classList.toggle('error',error);}
 function options(rows,selected=''){return '<option value="">Selecteer na controle…</option>'+rows.map(r=>'<option value="'+e(r.id)+'" '+(r.id===selected?'selected':'')+'>'+e(r.name+(r.event?' · '+r.event:''))+'</option>').join('');}
 function section(title,html){return '<section class="opt-settings-section"><h3>'+e(title)+'</h3>'+html+'</section>';}
-function prefs(state){const entries=state.categories.filter(c=>belongs(c.code));
+function prefs(state){const entries=state.categories.filter(c=>belongs(c.code)&&c.scope!=='player');
 const row=c=>'<label class="opt-setting"><span>'+e(c.label)+'</span><input type="checkbox" data-pref="'+e(c.code)+'" '+(c.enabled?'checked':'')+'></label>';
-return section('Persoonlijke pushmeldingen',entries.filter(c=>c.scope==='player').map(row).join('')||'<p>Geen spelersmeldingen.</p>')+
-(entries.some(c=>c.scope!=='player')?section('Beheerdersmeldingen',entries.filter(c=>c.scope!=='player').map(row).join('')):'');}
+return entries.length?section('Beheerdersmeldingen',entries.map(row).join('')):'';}
 function rules(state){const rows=state.reminders.filter(r=>belongs(r.code));return rows.length?section('Herinneringstermijnen (gedeeld beheer)',rows.map(r=>'<div class="opt-rule" data-rule="'+e(r.code)+'"><strong>'+e(r.label)+'</strong><label>'+e(hints[r.code]||'uur')+'<input type="number" min="0" max="720" step="1" value="'+e(r.hours)+'"></label><label><input type="checkbox" '+(r.enabled?'checked':'')+'> Actief</label><button type="button" data-save>Opslaan</button></div>').join('')):'';}
 async function aliases(){if(!['ranking','osc','ohc'].includes(module))return '';
 const rows=(await rpc('optsch_pending_alias_reviews')).filter(r=>r.source===module);
@@ -40,13 +39,13 @@ async function load(){
   const {data,error}=await timeout(sb.auth.getSession());if(error)throw error;
   if(!data.session){content.innerHTML='<p>Log eerst in bij <a href="'+e(base.href)+'">OPTSCH</a> om je meldingsvoorkeuren te beheren.</p>';message('');return;}
   const [state,manager]=await Promise.all([rpc('optsch_notifications_state'),rpc('optsch_is_module_manager',{p_module:module})]);
-  content.innerHTML=prefs(state)+rules(state);
+  content.innerHTML=manager?prefs(state)+rules(state):'<p>Er zijn geen beheerinstellingen voor jouw account in deze competitie.</p>';
   if(manager){
    if(module==='ohc')content.insertAdjacentHTML('beforeend',section('Toernooibeheer','<a href="#beheer-bestanden" data-close>Open OHC-toernooibeheer</a>'));
    const results=await Promise.allSettled([aliases(),requests(),external()]);
    for(const result of results)content.insertAdjacentHTML('beforeend',result.status==='fulfilled'?result.value:section('Spelersbeheer','<p>Kon dit onderdeel niet laden: '+e(result.reason?.message||result.reason)+'</p>'));
   }
-  content.insertAdjacentHTML('beforeend','<p class="opt-muted">Browsermeldingen inschakelen op dit apparaat? <a href="'+e(new URL('meldingen/',base).href)+'">Open het OPTSCH-meldingencentrum.</a></p>');
+  content.insertAdjacentHTML('beforeend','<p class="opt-muted">Persoonlijke spelersmeldingen en browserpush beheer je via <a href="'+e(new URL('profiel/#meldingsinstellingen',base).href)+'">Mijn spelersprofiel</a>.</p>');
   loaded=true;message('');
  }catch(err){message('Instellingen laden mislukt: '+(err.message||err),true);}
 }
@@ -54,7 +53,7 @@ function mount(){
  if(document.getElementById('optsch-competition-settings'))return;
  const nav=document.getElementById('optsch-global-nav');
  panel=document.createElement('section');panel.id='optsch-competition-settings';panel.hidden=true;
- panel.innerHTML='<div class="opt-heading"><h2>'+e(names[module])+' · Instellingen</h2><button type="button" data-close>Sluiten</button></div><p class="opt-muted">Alleen instellingen en beheeracties voor '+e(names[module])+'.</p><p id="optsch-settings-status" role="status"></p><button type="button" data-refresh>Vernieuwen</button><div id="optsch-settings-content"></div>';
+ panel.innerHTML='<div class="opt-heading"><h2>'+e(names[module])+' · Instellingen</h2><button type="button" data-close>Sluiten</button></div><p class="opt-muted">Gedeelde competitie-instellingen en beheeracties voor '+e(names[module])+'.</p><p id="optsch-settings-status" role="status"></p><button type="button" data-refresh>Vernieuwen</button><div id="optsch-settings-content"></div>';
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('competition-settings.css',base).href;document.head.append(css);
  if(nav)nav.after(panel);else document.body.prepend(panel);
  content=panel.querySelector('#optsch-settings-content');status=panel.querySelector('#optsch-settings-status');
