@@ -257,3 +257,11 @@ $('result-form').addEventListener('submit',async e=>{
 });
 $('retry-load').addEventListener('click',()=>window.location.reload());
 void init();
+function syncSectionNav(){
+ const nav=$('cup-section-nav');if(!nav)return;
+ nav.hidden=$('competition').hidden;
+ for(const link of nav.querySelectorAll('a')){const target=$(link.getAttribute('href').slice(1));link.hidden=!target||target.hidden;}
+}
+const cupNavigationObserver=new MutationObserver(syncSectionNav);
+for(const id of ['competition','date-panel','qualification-rules','reschedule-panel','extra-panel','admin-panel']){const el=$(id);if(el)cupNavigationObserver.observe(el,{attributes:true,attributeFilter:['hidden']});}
+syncSectionNav();
