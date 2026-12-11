@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seizoensbeheer | OPTSCH</title><meta name="theme-color" content="#102019">
 <link rel="stylesheet" href="./season-management.css">
-<script defer src="./season-management.js?v=2"></script>
+<script defer src="./season-management.js?v=3"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../" class="back">← Terug naar OPTSCH</a><strong>OPTSCH · BEHEER</strong></header>
@@ -24,8 +24,8 @@
 <div id="editing">
 <section class="grid-three">
 <article class="panel"><div class="symbol">♠</div><h2>Ranking</h2><p class="muted">34 rondes, inclusief Team Event. Oude uitslagen en betalingen gaan nooit mee.</p>
-<label>Buy-in (€)<input id="ranking-buy-in" type="number" min="0.5" max="1000" step="0.5" value="7.5"></label>
-<label>Meetellende resultaten<input id="best-results" type="number" min="1" max="34" value="22"></label>
+<label>Buy-in (€)<input id="ranking-buy-in" type="number" min="0.5" max="1000" step="0.25" value="7.5"></label>
+<label>Bijdrage finalepot per buy-in (€)<input id="ranking-final-contribution" type="number" min="0" max="999.75" step="0.25" value="2.5"></label><label>Meetellende resultaten<input id="best-results" type="number" min="1" max="34" value="22"></label>
 <label class="check"><input id="copy-players" type="checkbox" checked> Bestaande spelers en aliassen meenemen</label></article>
 <article class="panel"><div class="symbol">♣</div><h2>OSC</h2><p class="muted">Kwalificatie in maart/april, kwartfinales juni, halve finales september.</p>
 <label>Aantal kwalificatie-SNG's<select id="qualifiers">
