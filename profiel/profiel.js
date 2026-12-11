@@ -46,7 +46,7 @@ function renderEvents(data){
       detail:'Je bent ingeschreven · '+(e.type==='team_event'?'Team Event':'Reguliere voorronde')})),
    ...(data.osc||[]).map(e=>({...e,source:'osc',detail:'Je staat ingedeeld voor deze OSC-SNG'})),
    ...(data.supercup||[]).map(e=>({...e,source:'supercup',
-      detail:'Gekwalificeerd via '+(e.qualification==='ranking_finale'?'Rankingfinale':e.qualification==='ranking'?'Ranking':'OSC')})),
+      detail:'Gekwalificeerd via '+(e.qualification_label||(e.qualification==='ranking_finale'?'Rankingfinale':e.qualification==='ranking'?'Ranking':e.qualification==='osc'?'OSC':e.qualification))})),
    ...ohcMatches(data,data.links||[])
  ].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
  $('events').innerHTML=rows.length?rows.map(e=>
@@ -116,7 +116,7 @@ function renderHistory(){
  }else{
  const qualification={ranking:'Ranking',ranking_finale:'Rankingfinale',osc:'OSC'};
  body=stats([['Editie',String(x.year??'—')],['Eindpositie',position(x.position)],['Status',x.status||'—']]);
- body+=table(['Kwalificatie','Datum','Eindpositie'],[[qualification[x.qualification]||x.qualification||'—',x.date?shortDate(x.date):'Datum nog in overleg',position(x.position)]]);
+ body+=table(['Kwalificatie','Datum','Eindpositie'],[[x.qualification_label||qualification[x.qualification]||x.qualification||'—',x.date?shortDate(x.date):'Datum nog in overleg',position(x.position)]]);
  }
  $('history-content').innerHTML=body;
 }
