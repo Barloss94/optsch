@@ -37,6 +37,7 @@ function loadValues(){
  $('year').value=current.year;
  $('display-year').textContent=current.year;
  $('ranking-buy-in').value=cfg.ranking.buy_in;
+ $('ranking-final-contribution').value=cfg.ranking.final_pot_contribution??2.5;
  $('best-results').value=cfg.ranking.best_results_count;
  $('copy-players').checked=cfg.ranking.copy_players!==false;
  $('qualifiers').value=String(cfg.osc.qualifiers);
@@ -54,6 +55,7 @@ function readValues(){
    ranking:{
      ...current.settings.ranking,
      buy_in:Number($('ranking-buy-in').value),
+     final_pot_contribution:Number($('ranking-final-contribution').value),
      best_results_count:Number($('best-results').value),
      copy_players:$('copy-players').checked
    },
@@ -94,6 +96,7 @@ function validation(){
    extra.push('Aantal meetellende Rankingresultaten moet tussen 1 en 34 liggen.');
  if(!Number.isFinite(current.settings.ranking.buy_in)||current.settings.ranking.buy_in<=0)
    extra.push('Ranking buy-in moet groter dan nul zijn.');
+ if(!Number.isFinite(current.settings.ranking.final_pot_contribution)||current.settings.ranking.final_pot_contribution<0||current.settings.ranking.final_pot_contribution>=current.settings.ranking.buy_in||!Number.isInteger(current.settings.ranking.final_pot_contribution*4)||!Number.isInteger(current.settings.ranking.buy_in*4))extra.push('De Ranking-finalepotbijdrage moet lager zijn dan de buy-in; gebruik stappen van €0,25.');
  if(!Number.isFinite(current.settings.osc.buy_in)||current.settings.osc.buy_in<=0)
    extra.push('OSC buy-in moet groter dan nul zijn.');
  if(!Number.isFinite(current.settings.osc.costs)||current.settings.osc.costs<0||current.settings.osc.costs>10000)extra.push('OSC-organisatiekosten moeten tussen 0 en 10.000 euro liggen.');
@@ -377,7 +380,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $('status').textContent='';
  }catch(error){$('status').textContent='Fout tijdens laden: '+(error.message||error);return;}
 
- const settingsFields=['ranking-buy-in','best-results','copy-players','qualifiers','osc-buy-in','osc-max','osc-costs',
+ const settingsFields=['ranking-buy-in','ranking-final-contribution','best-results','copy-players','qualifiers','osc-buy-in','osc-max','osc-costs',
    'cup-date','cycle-start','summer-start','summer-end'];
  for(const field of settingsFields){
    $(field).addEventListener('change',()=>{
