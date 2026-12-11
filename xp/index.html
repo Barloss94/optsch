@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12251a"><title>OPTSCH | XP Ranking</title><link rel="manifest" href="../manifest.webmanifest"><link rel="stylesheet" href="../profiel/profiel.css?v=5"><link rel="stylesheet" href="./xp.css"><script defer src="../optsch-supabase.js?v=3"></script><script defer src="./xp.js"></script></head><body><main class="shell">
+<header class="topbar"><a href="../">← Terug naar OPTSCH</a><a href="../profiel/#mijn-xp">Mijn spelersprofiel</a></header>
+<section class="hero"><p class="eyebrow">ALLE OPTSCH-COMPETITIES</p><h1>OPTSCH XP Ranking</h1><p>Elke prestatie telt. Ranking, OSC, Heads-Up Cup en Supercup komen samen in één klassement.</p></section>
+<p id="status" role="status">Toegang controleren…</p>
+<div id="workspace" hidden>
+<section class="panel"><div class="row heading"><div><p class="eyebrow">KLASSEMENT</p><h2 id="board-title">All-Time XP Ranking</h2></div><button class="secondary" id="refresh" type="button">Vernieuwen</button></div>
+<div class="history-tabs" role="group" aria-label="Klassement"><button type="button" data-mode="all" aria-pressed="true">All-Time</button><button type="button" data-mode="season" aria-pressed="false">Per seizoen</button></div>
+<div class="xp-filters"><label id="year-label" hidden>Seizoen<select id="year"></select></label><label>Competitie<select id="competition"><option value="all">Alle competities</option><option value="ranking">Ranking</option><option value="osc">OSC</option><option value="ohc">OHC</option><option value="supercup">Supercup</option></select></label><label>Zoek een speler<input type="search" id="search" placeholder="Naam"></label></div>
+<p class="muted" id="description"></p><div id="mine"></div><p id="coverage" class="muted tiny"></p>
+<div class="history-scroll"><table class="history-table xp-table"><thead id="board-head"></thead><tbody id="board-body"></tbody></table></div><p class="empty" id="empty" hidden>Geen resultaten gevonden.</p><p id="row-count" class="muted tiny"></p></section>
+<details class="panel xp-rules"><summary>Hoe wordt XP berekend?</summary>
+<p>Per seizoen telt iedere gespeelde voorronde en iedere behaalde prestatie mee. XP staat los van de gewone Rankingpunten en wordt niet verdubbeld bij dubbele Rankingpunten. Team Event telt één keer als Rankingvoorronde; de eerste teamplek is een overwinning, ITM volgt de persoonlijke dagprijs. Een OHC-vrijloting levert geen XP op. Finale- en bronsfinale-XP vervangen de normale duel-XP.</p>
+<h3>All-Time weging</h3><div id="weights"></div>
+<h3>Ranking</h3><p>Voorronde: deelname 5, ITM 15, winnaar 30. Finale: deelname 20, ITM 45, winnaar 85.</p>
+<h3>OSC</h3><p>Voorronde: uitgeschakeld 5, door 15. Kwartfinale: uitgeschakeld 10, door 25. Halve finale: uitgeschakeld 15, door 35. Finale: 4e–9e 40, 3e 55, 2e 70, 1e 100.</p>
+<h3>OHC</h3><p>Duel: verloren 5, gewonnen 15. Eindklassering: 4e 25, 3e 40, 2e 60, 1e 100. Een editie over twee kalenderjaren telt bij het startjaar.</p>
+<h3>Supercup</h3><p>3e 30, 2e 50, 1e 75.</p><p class="muted tiny">XP wordt rechtstreeks berekend uit de beschikbare uitslagen en gecontroleerde spelerskoppelingen. Gelijke XP betekent een gedeelde positie. Cashgame is uitgesloten.</p></details>
+</div></main></body></html>
