@@ -129,9 +129,10 @@ async function loadPersonalXP(){
  if(!all){$('xp-personal').innerHTML='<p class="empty">Nog geen XP aan je spelersprofiel gekoppeld.</p>';$('xp-status').textContent='';return;}
  const current=years.find(r=>r.season_year===data.reference_year);
  const fmt=v=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(Number(v)||0);
- let body=stats([['All-Time positie','#'+all.position],['Gewogen XP',fmt(all.xp)],['Levenslang verdiend',fmt(all.raw_xp)],['Seizoen '+data.reference_year,current?'#'+current.position+' · '+fmt(current.xp)+' XP':'Nog geen XP']]);
- body+='<h3>XP per seizoen</h3>'+table(['Seizoen','Positie','Ranking','OSC','OHC','Supercup','XP','Weging'],years.map(r=>[r.season_year,'#'+r.position,fmt(r.ranking),fmt(r.osc),fmt(r.ohc),fmt(r.supercup),fmt(r.xp),([100,75,60,50,40][data.reference_year-r.season_year]??10)+'%']));
- $('xp-personal').innerHTML=body;$('xp-status').textContent='De seizoenspositie gebruikt 100% van de XP. De All-Time positie is gewogen.';
+ let body=stats([['All-Time positie',all.position==null?'—':'#'+all.position],['Gewogen XP',fmt(all.xp)],['Levenslang verdiend',fmt(all.raw_xp)],['Jaar '+data.reference_year,current?'#'+current.position+' · '+fmt(current.xp)+' XP':'Nog geen XP']]);
+ if(all.future_xp>0)body+='<p class="muted">'+fmt(all.future_xp)+' XP verdiend voor een toekomstig kalenderjaar; telt nog niet mee in All-Time.</p>';
+ body+='<h3>XP per jaar</h3>'+table(['Jaar','Positie','Ranking','OSC','OHC','Supercup','XP','Weging'],years.map(r=>[String(r.season_year)+(r.season_year>data.reference_year?' (voorlopig)':''),'#'+r.position,fmt(r.ranking),fmt(r.osc),fmt(r.ohc),fmt(r.supercup),fmt(r.xp),(r.season_year>data.reference_year?0:([100,75,60,50,40][data.reference_year-r.season_year]??10))+'%']));
+ $('xp-personal').innerHTML=body;$('xp-status').textContent='De jaarpositie gebruikt 100% van de XP. De All-Time positie is gewogen; toekomstige jaren tellen nog niet mee.';
  }catch(err){$('xp-status').textContent='XP laden mislukt: '+(err.message||err);}
  finally{xpLoading=false;$('refresh-xp').disabled=false;}
 }
