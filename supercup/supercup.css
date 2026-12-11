@@ -26,3 +26,5 @@ a{color:var(--gold)}[hidden]{display:none!important}
 @media(max-width:420px){.date-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.date-option{padding:9px;gap:6px;font-size:13px}}
 
 .extra-result-row{display:flex;align-items:center;gap:8px;margin:9px 0}.extra-result-row select{flex:1;min-width:0}.extra-position{min-width:25px;font-weight:700;color:#e5ca85}.extra-result-row button{font-size:12px;padding:8px}#extra-rows{margin:12px 0}#extra-form[hidden]{display:none!important}
+
+.cup-section-nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.cup-section-nav a{display:flex;align-items:center;padding:11px 14px;min-height:44px;text-decoration:none;background:#20382a;border:1px solid var(--line);border-radius:11px;font-size:13px;font-weight:700;color:var(--gold)}.cup-section-nav a:hover,.cup-section-nav a:focus-visible{border-color:var(--gold)}#competition,#date-panel,#qualification-rules,#reschedule-panel,#extra-panel,#admin-panel{scroll-margin-top:16px}@media(max-width:620px){.cup-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cup-section-nav a{padding:10px;font-size:12px;overflow-wrap:anywhere}}
