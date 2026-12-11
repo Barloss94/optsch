@@ -117,14 +117,13 @@ document.addEventListener('DOMContentLoaded',async()=>{
     rpc('optsch_is_module_manager',{p_module:'ranking'}),
     rpc('optsch_is_module_manager',{p_module:'osc'})
   ]);
-  canGeneral=g===true;canOhc=o===true;canCash=c===true;canAlias=canOhc||r===true||s===true;
+  canGeneral=g===true;canOhc=false;canCash=c===true;canAlias=false;
   if(!canGeneral&&!canOhc&&!canCash&&!canAlias){
    $('status').textContent='';$('denied').hidden=false;return;
   }
   $('workspace').hidden=false;$('accounts').hidden=!canGeneral;
   $('external-ohc').hidden=!canOhc;
   $('external-cashgame').hidden=!canCash;
-  installAliasPanel();
   await loadAll();
   $('status').textContent='';
  }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
