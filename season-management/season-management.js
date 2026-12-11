@@ -1,6 +1,6 @@
 'use strict';
 import {createClient} from '@supabase/supabase-js';
-import {defaultSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules} from './calendar.mjs';
+import {draftSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules} from './calendar.mjs';
 
 const sb=createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI');
 const $=id=>document.getElementById(id);
@@ -15,6 +15,7 @@ let current=null;
 let isHeadAdmin=false;
 let allowedManager=false;
 let approvalStatus=null;
+let settingsStatus=null;
 let approvalRequest=0;
 let dirty=false;
 let filter='all';
@@ -27,10 +28,8 @@ function tell(message,error=false){
  if(message)el.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function newPlan(year){
- const settings=defaultSettings(year);
- const generated=generateSchedule(year,settings);
- lastGeneratedIssues=generated.issues;
- return {year,status:'nieuw',settings,calendar:generated.events};
+ const settings=draftSettings(year);
+ return {year,status:'nieuw',settings,calendar:[]};
 }
 function loadValues(){
  const cfg=current.settings;
@@ -88,9 +87,15 @@ function validation(){
  }
  return {errors:[...result.errors,...extra],notes:result.notes};
 }
-function approvalOperation(){return current?.status==='active'?'archive':'start';}
+function approvalOperation(){return current?.status==='active'?'archive':settingsStatus?.all_approved&&current.calendar.length?'start':'settings';}
 function hasPlan(){return current?.status==='concept'||current?.status==='active';}
 function renderApprovals(){
+ const ready=current?.status==='concept'&&settingsStatus?.all_approved===true;
+ $('calendar-panel').hidden=!ready;
+ $('calendar-locked').hidden=ready;
+ $('calendar-lock-text').textContent=current?.status==='nieuw'?'Sla eerst het concept op. Daarna kunnen de beheerders hun eigen competitie-instellingen goedkeuren.':'De gezamenlijke kalender is geblokkeerd totdat alle competitie-instellingen zijn goedgekeurd.';
+ $('regenerate').disabled=!ready||busy;
+ if(ready&&!current.calendar.length)$('validation').innerHTML='<p class="warning">Alle instellingen zijn goedgekeurd. Genereer nu de gezamenlijke conceptkalender.</p>';
  const container=$('approval-panel');
  if(!current||!hasPlan()){
    container.hidden=true;
@@ -100,7 +105,7 @@ function renderApprovals(){
  const operation=approvalOperation();
  $('approval-heading').textContent=operation==='archive'
    ? 'Akkoord voor gezamenlijke archivering'
-   : 'Akkoord voor officiële seizoenstart';
+   : operation==='settings'?'Stap 1 · Akkoord competitie-instellingen':'Stap 2 · Akkoord gezamenlijke kalender';
  const required=approvalStatus?.operation===operation
    && approvalStatus?.year===current.year
    ? approvalStatus.required||[]:[];
@@ -110,7 +115,7 @@ function renderApprovals(){
    return '<div class="approval-group"><h3>'+labels[competition]+'</h3>'+
      (approvers.length?approvers.map(person=>{
        const status=person.approved?'Akkoord':'Nog geen akkoord';
-       const button=person.my_approval?
+       const button=person.my_approval&&operation!=='settings'?
          '<button data-competition="'+competition+'" data-approve="'+(!person.approved)+'"'+
          (busy||dirty?' disabled':'')+' type="button" class="secondary">'+
            (person.approved?'Akkoord intrekken':'Akkoord geven')+'</button>':'';
@@ -126,28 +131,36 @@ function renderApprovals(){
  $('approval-summary').textContent=dirty
    ? 'Voorstel gewijzigd: sla het concept opnieuw op. Alle beheerders moeten de nieuwe versie opnieuw goedkeuren.'
    : required.length===0?'Goedkeuringsstatus ophalen…':
-     complete?'Alle '+approved+' vereiste goedkeuringen zijn aanwezig.':
+     complete?(operation==='settings'?'Alle competitie-instellingen zijn goedgekeurd. Genereer de kalender.':'Alle '+approved+' vereiste goedkeuringen zijn aanwezig.'):
        approved+' van '+required.length+' vereiste goedkeuringen ontvangen. De actie blijft geblokkeerd.';
  if(current.status==='concept'){
-   $('activate').disabled=!isHeadAdmin||!complete||busy||validation().errors.length>0;
+   $('activate').disabled=!isHeadAdmin||operation!=='start'||!ready||!complete||busy||validation().errors.length>0;
  }else if(current.status==='active'){
    $('archive-joint').disabled=!isHeadAdmin||!complete||busy;
  }
 }
 async function refreshApprovals(){
  const token=++approvalRequest;
- if(!hasPlan()){approvalStatus=null;renderApprovals();return;}
+ if(!hasPlan()){approvalStatus=null;settingsStatus=null;renderApprovals();return;}
  try{
-   const {data,error}=await timeout(sb.rpc('optsch_joint_approval_status',{
-      p_year:current.year,p_operation:approvalOperation()
-   }));
+   const year=current.year;
+   if(current.status==='concept'){
+     const first=await timeout(sb.rpc('optsch_joint_approval_status',{p_year:year,p_operation:'settings'}));
+     if(first.error)throw first.error;
+     if(token!==approvalRequest)return;
+     settingsStatus=first.data;
+     // A change elsewhere must not permit approval of a stale local calendar.
+     if(settingsStatus.revision!==current.revision&&!dirty){await loadPlans(year);return;}
+   }else settingsStatus=null;
+   const operation=approvalOperation();
+   const {data,error}=await timeout(sb.rpc('optsch_joint_approval_status',{p_year:year,p_operation:operation}));
    if(error)throw error;
    if(token!==approvalRequest)return;
    approvalStatus=data;
    renderApprovals();
  }catch(error){
    if(token!==approvalRequest)return;
-   approvalStatus=null;
+   approvalStatus=null;settingsStatus=null;
    renderApprovals();
    tell('Goedkeuringen ophalen mislukt: '+(error.message||error),true);
  }
@@ -156,9 +169,9 @@ async function decideApproval(competition,approve){
  if(busy||dirty||!hasPlan())return;
  busy=true;
  try{
-   const {error}=await timeout(sb.rpc('optsch_decide_joint_season',{
+   const {error}=await timeout(sb.rpc('optsch_decide_joint_season_checked',{
      p_year:current.year,p_operation:approvalOperation(),
-     p_competition:competition,p_approve:approve
+     p_competition:competition,p_approve:approve,p_revision:current.revision
    }));
    if(error)throw error;
    await refreshApprovals();
@@ -187,7 +200,7 @@ function renderStats(){
     '<p class="ok">✓ De aantallen, fasevolgorde en datumbeperkingen zijn in de conceptplanning geldig.</p>')+
   v.notes.map(x=>'<p class="warning">ⓘ '+esc(x)+'</p>').join('')+
   lastGeneratedIssues.map(x=>'<p class="warning">ⓘ '+esc(x)+'</p>').join('');
- $('activate').disabled=v.errors.length>0||busy||dirty||!isHeadAdmin||approvalStatus?.all_approved!==true;
+ $('activate').disabled=v.errors.length>0||busy||dirty||!isHeadAdmin||approvalOperation()!=='start'||settingsStatus?.all_approved!==true||approvalStatus?.all_approved!==true;
 }
 function renderCalendar(){
  $('calendar-rows').innerHTML=current.calendar.map((event,index)=>({event,index}))
@@ -249,7 +262,7 @@ function selectYear(year){
    newPlan(year);
  lastGeneratedIssues=[];
  dirty=false;
- approvalStatus=null;
+ approvalStatus=null;settingsStatus=null;
  approvalRequest++;
  filter='all';
  document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('chosen',button.dataset.filter==='all'));
@@ -292,6 +305,7 @@ async function save(){
 async function activate(){
  if(busy||!isHeadAdmin||current.status!=='concept')return;
  if(dirty){tell('Sla de wijzigingen eerst op en vraag daarna opnieuw alle akkoorden.',true);return;}
+ if(settingsStatus?.all_approved!==true||approvalOperation()!=='start'){tell('Beide goedkeuringsfasen zijn verplicht.',true);return;}
  if(approvalStatus?.all_approved!==true){tell('Alle Ranking-, OSC- en Supercupbeheerders moeten eerst akkoord geven.',true);return;}
  current.settings=readValues();
  const v=validation();
@@ -363,7 +377,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $(field).addEventListener('change',()=>{
      if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
      current.settings=readValues();
-     applyRankingRoundRules(current.calendar,current.settings);
+     if(current.calendar.length)applyRankingRoundRules(current.calendar,current.settings);
      markDirty();
      renderStats();renderCalendar();
    });
@@ -387,9 +401,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
  });
  $('regenerate').addEventListener('click',()=>{
    if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
-   if(current.status==='concept'&&!window.confirm('De bestaande handmatig aangepaste speeldata vervangen door een nieuw voorstel?'))return;
+   if(settingsStatus?.all_approved!==true){tell('Keur eerst alle competitie-instellingen goed.',true);return;}
+   if(current.calendar.length&&!window.confirm('De bestaande handmatig aangepaste speeldata vervangen door een nieuw voorstel?'))return;
    current.settings=readValues();
-   const generated=generateSchedule(current.year,current.settings);
+   const approvedSettings=structuredClone(current.settings);
+   const generated=generateSchedule(current.year,approvedSettings);
+   if(JSON.stringify(approvedSettings.ranking)!==JSON.stringify(current.settings.ranking)){tell('De periode-indeling moet eerst in de Ranking worden vastgelegd en goedgekeurd.',true);return;}
    current.calendar=generated.events;
    lastGeneratedIssues=generated.issues;
    markDirty();
@@ -419,10 +436,10 @@ document.addEventListener('DOMContentLoaded',async()=>{
    document.querySelectorAll('button[data-filter]').forEach(b=>b.classList.toggle('chosen',b===button));
    renderCalendar();
  }));
- $('save-plan').addEventListener('click',()=>{current.settings=readValues();applyRankingRoundRules(current.calendar,current.settings);void save();});
+ $('save-plan').addEventListener('click',()=>{current.settings=readValues();if(current.calendar.length){if(settingsStatus?.all_approved!==true){tell('Keur eerst alle competitie-instellingen goed.',true);return;}applyRankingRoundRules(current.calendar,current.settings);}void save();});
  $('activate').addEventListener('click',()=>{void activate();});
  $('archive-joint').addEventListener('click',()=>{void archive();});
- $('refresh-approvals').addEventListener('click',()=>{void refreshApprovals();});
+ $('refresh-approvals').addEventListener('click',()=>{if(dirty){tell('Sla eerst de lokale kalenderwijzigingen op of vernieuw de pagina.',true);return;}void loadPlans(current.year);});
  $('approval-rows').addEventListener('click',event=>{
    const button=event.target.closest('button[data-competition]');
    if(!button||button.disabled)return;
