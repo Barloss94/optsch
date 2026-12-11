@@ -62,3 +62,10 @@ test('Nov einde is laatste zaterdag',()=>{
  assert.equal(lastSaturdayNovember(2027),'2027-11-27');
  assert.equal(lastSaturdayNovember(2028),'2028-11-25');
 });
+
+test('Oude extra zaterdag vóór de zomerstop wordt afgekeurd',()=>{
+ const settings=defaultSettings(2027);
+ const {events}=generateSchedule(2027,settings);
+ events.find(e=>e.special_slot==='before').date='2027-07-24';
+ assert.ok(validateSchedule(2027,settings,events).errors.some(e=>e.includes('cyclusdag 2027-07-20')));
+});
