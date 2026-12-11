@@ -7,14 +7,14 @@ Een gezamenlijke ingang voor **OPTSCH Ranking**, **OSC** en de **OPTSCH Heads-Up
 - Eén OPTSCH-site met centrale aanmelding, rolgebaseerd overzicht en seizoensarchieven.
 - Alle bestaande functies van Ranking, OSC en OHC worden binnen dezelfde GitHub Pages-site ondergebracht.
 - De apps delen hetzelfde domein en dezelfde Supabase-authenticatie.
-- De bestaande repositories en websites blijven ongemoeid; het nieuwe platform bouwt vastgepinde versies van hun broncode.
+- De bestaande repositories zijn historische back-ups. De volledige broncode staat in deze centrale repository.
 - Rollen en RLS blijven in Supabase gescheiden. Nieuwe bezoekers krijgen geen beheer- of spelersfuncties zonder goedkeuring.
 - De geïntegreerde modules zijn nog zelfstandige frontends; gedeelde kalender, volledig centraal rollenbeheer en één React-navigatie blijven vervolgstappen. Dit is dus bewust een veilige eerste integratiefase.
 
 ## Lokale bronopzet
-De portal is statische HTML/JS/CSS. GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de bestaande bronrepos en kopieert de originele OHC-webapp. De release wordt gepubliceerd via GitHub Pages. De modules gebruiken relatieve assetpaden en werken daardoor zowel op `/optsch/` als op een eigen hoofddomein.
+De portal is statische HTML/JS/CSS. GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de lokale mappen sources/ranking en sources/osc en kopieert sources/ohc. De release wordt gepubliceerd via GitHub Pages. De modules gebruiken relatieve assetpaden en werken daardoor zowel op `/optsch/` als op een eigen hoofddomein.
 
-Zie `.github/workflows/deploy.yml` voor de vastgepinde bronrevisies en bouwcontroles.
+Zie `.github/workflows/deploy.yml` voor de lokale bouwcontroles. Pas competitiecode uitsluitend aan in deze centrale repository.
 
 ## GitHub Pages en gezamenlijke publicatie
 
@@ -51,3 +51,12 @@ De website is voorbereid voor het hoofddomein `https://optsch.eu/`. In tegenstel
 5. Als DNS en het GitHub-certificaat klaar zijn: `Enforce HTTPS` activeren, testen met `https://optsch.eu/`, `/ranking/`, `/osc/`, `/ohc/`, `/supercup/?jaar=2026`.
 
 De GitHub Pages-website is een GitHub Actions-deployment: alleen het aanmaken van een `CNAME`-bestand zet het aangepaste domein **niet** automatisch in GitHub Pages.
+
+## Centrale broncode
+
+- `sources/ranking/`: volledige Ranking-broncode inclusief JSON-export en evaluatie.
+- `sources/osc/`: volledige OSC-broncode.
+- `sources/ohc/`: volledige OHC-broncode inclusief assets en tests.
+- De portal, Supercup, profiel, meldingen, seizoensbeheer en overige centrale onderdelen blijven in hun bestaande mappen.
+- De oude repositories zijn geen build-afhankelijkheden; de oude workflows in `sources/` zijn niet actief.
+- Alle verdere ontwikkeling en publicatie gebeurt uitsluitend vanuit `Barloss94/optsch`.
