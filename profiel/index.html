@@ -2,15 +2,15 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mijn OPTSCH | Spelersprofiel</title><meta name="theme-color" content="#12251a">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="./profiel.css?v=4">
+<link rel="stylesheet" href="./profiel.css?v=5">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./profiel.js?v=4"></script>
+<script defer src="./profiel.js?v=5"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../">← Terug naar OPTSCH</a><strong>OPTSCH · MIJN PROFIEL</strong></header>
 <section class="hero"><p class="eyebrow">JOUW OPTSCH</p>
 <h1>Mijn spelersprofiel</h1>
-<p>Al je persoonlijke indelingen, aankomende toernooien en accountgegevens op één plek. Ranking, OSC, Heads-Up Cup en Supercup — Cashgame blijft apart.</p></section>
+<p>Al je persoonlijke indelingen, resultaten, aankomende toernooien en accountgegevens op één plek. Ranking, OSC, Heads-Up Cup en Supercup — Cashgame blijft apart.</p></section>
 <p id="status" role="status">Profiel controleren…</p><button id="retry-profile" class="secondary" type="button" onclick="location.reload()" hidden>Opnieuw proberen</button><script>window.setTimeout(function(){var s=document.getElementById("status");if(s.textContent==="Profiel controleren…"){s.textContent="Het profiel kon niet worden geladen. Probeer opnieuw.";document.getElementById("retry-profile").hidden=false;}},20000);</script>
 <section class="panel" id="not-allowed" hidden><h2>Account in behandeling</h2>
 <p>Je kunt deze pagina gebruiken zodra Barry, Jordi of Daniël je OPTSCH-account heeft goedgekeurd.</p>
@@ -33,14 +33,17 @@
   <button type="button" class="secondary" id="refresh">Vernieuwen</button></div>
   <p class="muted">Hier staan wedstrijden waarvoor je bent ingeschreven of ingedeeld. Voorlopige OHC-wedstrijden worden als zodanig gemarkeerd. Algemene speelschema’s vind je bij de competities zelf.</p>
   <div id="events" class="events"></div>
-  <div class="links"><a href="../ranking/">Ranking</a><a href="../osc/">OSC</a><a href="../ohc/">OHC</a><a href="../supercup/">Supercup</a></div>
+  
 </section>
-<section class="panel">
-  <p class="eyebrow">Spelerskoppeling</p><h2>Mijn competities</h2>
-  <p class="muted">Je Rankingprofiel is gekoppeld via je bestaande OPTSCH-account. Voor OSC en OHC gebruiken we aparte speler-ID's. Een beheerder controleert deze koppelingen zodat je nooit bij het verkeerde profiel terechtkomt.</p>
-  <div class="connections" id="connections"></div>
+<section class="panel" id="mijn-competities">
+<div class="row heading"><div><p class="eyebrow">PERSOONLIJKE COMPETITIEHISTORIE</p><h2>Mijn competities</h2></div><button class="secondary" type="button" id="refresh-history">Vernieuwen</button></div>
+<p class="muted">Bekijk je eigen uitslagen en eerdere seizoenen direct in dit profiel. Het Team Event behoort tot de Ranking. Cashgame blijft buiten het profiel.</p>
+<div class="history-tabs" role="group" aria-label="Kies competitie"><button type="button" data-history="ranking" aria-pressed="true">Ranking</button><button type="button" data-history="osc" aria-pressed="false">OSC</button><button type="button" data-history="ohc" aria-pressed="false">OHC</button><button type="button" data-history="supercup" aria-pressed="false">Supercup</button></div>
+<p id="history-status" role="status" class="muted">Resultaten laden…</p>
+<label id="history-edition-label" hidden>Seizoen / editie<select id="history-edition"></select></label>
+<div id="history-content"></div>
+<details class="history-connections"><summary>Mijn spelerskoppelingen</summary><p class="muted">Een gecontroleerde koppeling is nodig om je persoonlijke historie te tonen. Vraag alleen een koppeling aan als er gegevens ontbreken.</p><div class="connections" id="connections"></div></details>
 </section>
-
 <section class="panel" id="meldingsinstellingen"><div class="row heading"><div><p class="eyebrow">Persoonlijke voorkeuren</p><h2>Mijn meldingsinstellingen</h2></div><a style="color:var(--gold);font-weight:700" href="../meldingen/">Open meldingencentrum</a></div>
 <p class="muted">Kies per competitie welke persoonlijke pushmeldingen je wilt ontvangen. Je keuzes gelden voor je account op alle aangemelde apparaten. Ontvangen websiteberichten blijven beschikbaar.</p>
 <p id="notification-status" role="status" class="muted">Voorkeuren laden…</p><div id="player-preferences"></div><button id="refresh-preferences" class="secondary" type="button">Voorkeuren vernieuwen</button>
