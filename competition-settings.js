@@ -10,6 +10,8 @@ const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const belongs=c=>c.startsWith(module+'_')||c.startsWith('admin_'+module+'_')||c==='admin_alias_'+module||c==='admin_link_'+module||(module==='ranking'&&c.startsWith('admin_finale_'));
 const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),12000);})]).finally(()=>clearTimeout(t));};
 let sb,panel,content,status,loaded=false,busy=false,authorized=false,settingsMode='general';
+let savedSeasonInputs=null;
+function seasonInputsChanged(){try{return savedSeasonInputs!==JSON.stringify(readSeasonFields(panel));}catch{return true;}}
 function applySettingsMode(){if(!content)return;for(const part of content.querySelectorAll('[data-settings-part]'))part.hidden=part.dataset.settingsPart!==settingsMode;}
 async function rpc(name,args={}){const {data,error}=await timeout(sb.rpc(name,args));if(error)throw error;return data;}
 function message(v,error=false){status.textContent=v;status.classList.toggle('error',error);}
@@ -33,9 +35,8 @@ let seasonDraft=null;
 async function seasonEditor(){
  if(module==='ohc')return section('Nieuwe editie','<p>In het OHC-beheer vind je alle editie-instellingen: toernooinaam, inschrijving, speelweken, uitgesloten dagen, buy-in, kosten en prijspercentages.</p><a href="#beheer-instellingen" data-close>Open OHC-editie-instellingen</a>');
  const v=await rpc('optsch_competition_season_draft',{p_competition:module});
- const {defaultSettings,generateSchedule}=await import(new URL('season-management/calendar.mjs?v=20261211-2',base).href);
- const initial=defaultSettings(v.draft?.year??v.next_year);
- if(!v.draft)generateSchedule(v.next_year,initial);
+ const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=20261211-3',base).href);
+ const initial=draftSettings(v.draft?.year??v.next_year);
  const d=v.draft||{year:v.next_year,revision:null,settings:initial[module]};
  seasonDraft=v.draft;
  const s=d.settings||{};
@@ -61,9 +62,17 @@ async function seasonEditor(){
  }else{
   fields+=group('Voorlopige speeldatum','<label>Voorgestelde speeldatum (optioneel)<input data-season-key="event_date" type="date" value="'+e(s.event_date||'')+'"></label>','De definitieve speeldatum wordt pas vastgesteld na overleg met de geplaatste spelers.');
  }
- const info=v.draft?'Revisie '+d.revision+' · Bij gewijzigde instellingen vervallen eerdere akkoorden.':'Nog geen opgeslagen concept. Dit zijn voorstelwaarden; er wordt nog geen seizoen gestart.';
+ const info=v.draft?'Revisie '+d.revision+' · Bij gewijzigde instellingen vervallen de akkoorden voor deze competitie en de gezamenlijke kalender.':'Nog geen opgeslagen concept. Dit zijn voorstelwaarden; de kalender wordt pas na alle goedkeuringen gegenereerd.';
  const action=v.draft?'<button type="button" data-save-season>Seizoensinstellingen opslaan</button>':v.can_create?'<label>Seizoenjaar<input type="number" id="opt-draft-year" min="2027" max="2100" value="'+e(d.year)+'"></label><button type="button" data-create-season>Concept aanmaken en instellingen opslaan</button>':'<p class="opt-muted">De hoofdbeheerder moet eerst een gezamenlijk concept aanmaken. Daarna kun je deze instellingen opslaan.</p>';
- return section('Seizoensinstellingen · '+d.year,'<p class="opt-muted">'+e(info)+'</p><div id="opt-season-editor">'+fields+'</div>'+action+'<p><a href="'+e(new URL('season-management/',base).href)+'">Gezamenlijke kalender en goedkeuringen</a></p>');
+ let approval='';
+ if(v.draft){
+   try{
+    const state=await rpc('optsch_joint_approval_status',{p_year:d.year,p_operation:'settings'});
+    const people=(state.required||[]).filter(p=>p.competition===module);
+    approval='<section class="opt-settings-section"><h3>Stap 1 · Goedkeuring competitie-instellingen</h3><p class="opt-muted">Beoordeel de opgeslagen instellingen. Alle aangewezen beheerders moeten persoonlijk akkoord geven. Pas na akkoord van alle drie de competities kan de gezamenlijke kalender worden gegenereerd.</p>'+people.map(p=>'<div class="opt-approval-row"><strong>'+e(p.name)+'</strong><span>'+ (p.approved?'✓ Akkoord':'Nog geen akkoord')+'</span>'+(p.my_approval?'<button type="button" data-season-approval="'+(!p.approved)+'">'+(p.approved?'Akkoord intrekken':'Instellingen goedkeuren')+'</button>':'')+'</div>').join('')+'<p class="opt-muted">'+(state.all_approved?'Alle competitie-instellingen goedgekeurd. De gezamenlijke kalender kan worden gegenereerd.':'De gezamenlijke kalender is nog geblokkeerd.')+'</p></section>';
+   }catch(err){approval=section('Goedkeuringsstatus','<p>'+e(err.message)+'</p>');}
+ }
+ return section('Seizoensinstellingen · '+d.year,'<p class="opt-muted">'+e(info)+'</p><div id="opt-season-editor">'+fields+'</div>'+action+approval+'<p><a href="'+e(new URL('season-management/',base).href)+'">Gezamenlijke kalender en goedkeuringen</a></p>');
 }
 function readSeasonFields(root){
     const values={};
@@ -105,6 +114,7 @@ async function load(){
     const result=results[i];
     content.insertAdjacentHTML('beforeend','<div class="opt-settings-part" data-settings-part="'+(i===0?'season':'general')+'">'+(result.status==='fulfilled'?result.value:section(jobs[i][0],'<p>Kon dit onderdeel niet laden: '+e(result.reason?.message||result.reason)+'</p>'))+'</div>');
    }
+   try{savedSeasonInputs=JSON.stringify(readSeasonFields(panel));}catch{savedSeasonInputs=null;}
    applySettingsMode();
   }
   content.insertAdjacentHTML('beforeend','<p class="opt-muted">Persoonlijke spelersmeldingen en browserpush beheer je via <a href="'+e(new URL('profiel/#meldingsinstellingen',base).href)+'">Mijn spelersprofiel</a>.</p>');
@@ -128,24 +138,29 @@ function mount(){
  seasonToggle.addEventListener('click',()=>panel.hidden||settingsMode!=='season'?open('season'):close());
  panel.addEventListener('change',async ev=>{const input=ev.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});message('Voorkeur opgeslagen.');}catch(err){input.checked=!input.checked;message(err.message,true);}finally{input.disabled=false;}});
  panel.addEventListener('click',async ev=>{
-  const button=ev.target.closest('[data-close],[data-refresh],[data-save],[data-alias],[data-link],[data-verify],[data-save-season],[data-create-season]');if(!button)return;
+  const button=ev.target.closest('[data-close],[data-refresh],[data-save],[data-alias],[data-link],[data-verify],[data-save-season],[data-create-season],[data-season-approval]');if(!button)return;
   if(button.hasAttribute('data-close')){close();return;}if(button.hasAttribute('data-refresh')){await load();return;}if(busy)return;
   busy=true;button.disabled=true;
   let refresh=false;
   try{
-   if(button.hasAttribute('data-create-season')){
+   if(button.hasAttribute('data-season-approval')){
+    if(!seasonDraft)throw new Error('Geen opgeslagen concept.');
+    const approve=button.dataset.seasonApproval==='true';
+    if(approve&&seasonInputsChanged())throw new Error('Sla de gewijzigde instellingen eerst op voordat je akkoord geeft.');
+    await rpc('optsch_decide_joint_season_checked',{p_year:seasonDraft.year,p_operation:'settings',p_competition:module,p_approve:approve,p_revision:seasonDraft.revision});refresh=true;
+   }else if(button.hasAttribute('data-create-season')){
     const field=panel.querySelector('#opt-draft-year'),year=Number(field?.value);
     if(!field?.checkValidity()||!Number.isInteger(year))throw new Error('Kies een geldig jaar.');
     if(!confirm('Een nieuw gezamenlijk concept voor '+year+' aanmaken? Er worden nog geen competities gestart.'))return;
     const values=readSeasonFields(panel);
-    const {defaultSettings,generateSchedule}=await import(new URL('season-management/calendar.mjs?v=20261211-2',base).href);
-    const settings=defaultSettings(year),calendar=generateSchedule(year,settings).events;
+    const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=20261211-3',base).href);
+    const settings=draftSettings(year),calendar=[];
     const created=await rpc('optsch_save_joint_plan_checked',{p_year:year,p_settings:settings,p_calendar:calendar,p_revision:null});
     seasonDraft={year,revision:created.revision,settings:settings[module]};
     try{
       const result=await rpc('optsch_save_competition_season_draft',{p_year:year,p_competition:module,p_revision:created.revision,p_settings:values});
       refresh=true;
-      if(result.calendar_needs_review)alert('Concept en instellingen opgeslagen. Controleer de gezamenlijke kalender.');
+      if(result.calendar_needs_review)alert('Concept en instellingen opgeslagen. Laat eerst de gewijzigde competitie-instellingen goedkeuren.');
     }catch(err){
       const create=panel.querySelector('[data-create-season]');if(create){create.removeAttribute('data-create-season');create.setAttribute('data-save-season','');create.textContent='Seizoensinstellingen opslaan';}
       const yearField=panel.querySelector('#opt-draft-year');if(yearField)yearField.disabled=true;
@@ -155,8 +170,8 @@ function mount(){
     if(!seasonDraft)throw new Error('Geen open conceptseizoen.');
     const values=readSeasonFields(panel);
     const result=await rpc('optsch_save_competition_season_draft',{p_year:seasonDraft.year,p_competition:module,p_revision:seasonDraft.revision,p_settings:values});
-    refresh=true;message(result.calendar_needs_review?'Opgeslagen. Controleer en genereer zo nodig de gezamenlijke kalender opnieuw.':'Seizoensinstellingen opgeslagen.');
-    if(result.calendar_needs_review)alert('Instellingen opgeslagen. Controleer de gezamenlijke kalender en genereer deze zo nodig opnieuw.');
+    refresh=true;message(result.calendar_needs_review?'Opgeslagen. Laat de competitie-instellingen opnieuw goedkeuren.':'Seizoensinstellingen opgeslagen.');
+    if(result.calendar_needs_review)alert('Instellingen opgeslagen. Laat de gewijzigde instellingen eerst goedkeuren.');
    }else if(button.hasAttribute('data-save')){
     const row=button.closest('[data-rule]'),hours=row.querySelector('input[type=number]');if(hours.value===''||!hours.checkValidity())throw new Error('Kies 0–720 hele uren.');
     await rpc('optsch_notification_reminder',{p_code:row.dataset.rule,p_hours:Number(hours.value),p_enabled:row.querySelector('input[type=checkbox]').checked});message('Herinneringstermijn opgeslagen.');
