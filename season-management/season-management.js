@@ -95,6 +95,7 @@ function renderApprovals(){
  $('calendar-locked').hidden=ready;
  $('calendar-lock-text').textContent=current?.status==='nieuw'?'Sla eerst het concept op. Daarna kunnen de beheerders hun eigen competitie-instellingen goedkeuren.':'De gezamenlijke kalender is geblokkeerd totdat alle competitie-instellingen zijn goedgekeurd.';
  $('regenerate').disabled=!ready||busy;
+ $('save-plan').textContent=current?.status==='nieuw'?'Conceptseizoen aanmaken':ready?'Conceptkalender opslaan':'Concept opslaan';
  if(ready&&!current.calendar.length)$('validation').innerHTML='<p class="warning">Alle instellingen zijn goedgekeurd. Genereer nu de gezamenlijke conceptkalender.</p>';
  const container=$('approval-panel');
  if(!current||!hasPlan()){
@@ -106,6 +107,7 @@ function renderApprovals(){
  $('approval-heading').textContent=operation==='archive'
    ? 'Akkoord voor gezamenlijke archivering'
    : operation==='settings'?'Stap 1 · Akkoord competitie-instellingen':'Stap 2 · Akkoord gezamenlijke kalender';
+ if(operation==='start'&&dirty){$('approval-rows').innerHTML='';$('approval-summary').textContent='Sla eerst de conceptkalender op. Daarna kunnen alle beheerders de nieuwe kalender bevestigen.';$('activate').disabled=true;return;}
  const required=approvalStatus?.operation===operation
    && approvalStatus?.year===current.year
    ? approvalStatus.required||[]:[];
@@ -117,8 +119,8 @@ function renderApprovals(){
        const status=person.approved?'Akkoord':'Nog geen akkoord';
        const button=person.my_approval&&operation!=='settings'?
          '<button data-competition="'+competition+'" data-approve="'+(!person.approved)+'"'+
-         (busy||dirty?' disabled':'')+' type="button" class="secondary">'+
-           (person.approved?'Akkoord intrekken':'Akkoord geven')+'</button>':'';
+         (busy||dirty||(!person.approved&&operation==='start'&&validation().errors.length)?' disabled':'')+' type="button" class="secondary">'+
+           (person.approved?'Akkoord intrekken':operation==='start'?'Kalender bevestigen':'Akkoord geven')+'</button>':'';
        return '<div class="approval-person"><div class="identity"><strong>'+
          esc(person.name)+'</strong><span class="'+(person.approved?'approved':'pending')+'">'+
          status+'</span></div>'+button+'</div>';
@@ -167,6 +169,7 @@ async function refreshApprovals(){
 }
 async function decideApproval(competition,approve){
  if(busy||dirty||!hasPlan())return;
+ if(approve&&approvalOperation()==='start'&&validation().errors.length){tell('Corrigeer eerst de fouten in de gezamenlijke kalender.',true);return;}
  busy=true;
  try{
    const {error}=await timeout(sb.rpc('optsch_decide_joint_season_checked',{
@@ -297,7 +300,7 @@ async function save(){
    if(found)Object.assign(found,updated);else plans.unshift(updated);
    render();
    await refreshApprovals();
-   tell('Het gezamenlijke conceptseizoen '+current.year+' is opgeslagen. Ranking, OSC en Supercup zijn nog niet actief.');
+   tell(current.calendar.length?'De conceptkalender is opgeslagen. Alle aangewezen beheerders kunnen deze nu bevestigen.':'Het conceptseizoen '+current.year+' is opgeslagen. Keur eerst de instellingen in iedere competitie-app goed.');
    return true;
  }catch(error){tell('Concept opslaan mislukt: '+(error.message||error),true);return false;}
  finally{busy=false;$('save-plan').disabled=false;renderStats();}
