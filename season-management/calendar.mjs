@@ -71,7 +71,6 @@ export function generateSchedule(year,settings){
  const target=Number(cfg.ranking.round_count??34),cycle=Number(cfg.ranking.cycle_days??6);
  if(!Number.isInteger(target)||target<1||target>70||!Number.isInteger(cycle)||cycle<1||cycle>14)return {events:[],issues:['Ongeldige Rankingkalenderinstellingen.']};
  const summerStart=cfg.calendar.summer_start,summerEnd=cfg.calendar.summer_end;
- const teamDate=addDays(summerStart,-1);
  const oscFinal=addDays(lastSaturdayNovember(year),-7);
  const lastPreFinal=addDays(oscFinal,-3); // minimaal twee geheel vrije dagen
  const blocked=prohibitedDates(year);
@@ -90,9 +89,13 @@ export function generateSchedule(year,settings){
    }
    events.push({date,type:'ranking',source:date===d?'cycle':'cycle-shift'});
  }
+ const reservedBefore=events.filter(e=>e.date<summerStart).at(-1)?.date;
+ const reservedAfter=events.find(e=>e.date>summerEnd)?.date;
+ const reserved=new Set([reservedBefore,reservedAfter].filter(Boolean));
+ if(!reservedBefore||!reservedAfter)issues.push('Geen cyclusdag vóór of na de zomerstop beschikbaar.');
  const phaseConfig=[{month:3,n:4,type:'osc_qual'},{month:6,n:4,type:'osc_quarter'},{month:9,n:2,type:'osc_semi'}];
  for(const p of phaseConfig){
-   const selected=assignDates(events,p.month,p.n);
+   const selected=assignDates(events.filter(e=>!reserved.has(e.date)),p.month,p.n);
    selected.forEach(e=>{e.type=p.type;});
    for(let i=selected.length;i<p.n;i++){
      const targetDay=Math.round((i+1)*28/(p.n+1));
@@ -102,10 +105,6 @@ export function generateSchedule(year,settings){
      events.push({date,type:p.type,source:'extra'});
    }
  }
- const teamExisting=events.find(e=>e.date===teamDate);
- if(teamExisting){
-   if(teamExisting.type!=='ranking')issues.push('Speciale ronde vóór de zomerstop overlapt een OSC-datum.');
- }else events.push({date:teamDate,type:'ranking',source:'extra'});
  const q=Number(cfg.osc.qualifiers)||5;
  if(q<4||q>7)issues.push('Kies tussen vier en zeven OSC-kwalificaties.');
  for(let n=4;n<Math.max(4,Math.min(q,7));n++){
@@ -117,7 +116,7 @@ export function generateSchedule(year,settings){
    events.push({date:candidate,type:'osc_qual',source:'extra'});
  }
  // Bij latere seizoenstart of een feestdag zijn mogelijk aanvullende Rankingdagen nodig.
- // Die worden expliciet als extra gemarkeerd; 34 blijft een harde grens.
+ // Die worden expliciet als extra gemarkeerd; het ingestelde aantal blijft leidend.
  let rankingCount=events.filter(e=>rankingTypes.has(e.type)).length;
  const wants=target-rankingCount;
  if(wants>0){
@@ -128,6 +127,7 @@ export function generateSchedule(year,settings){
        for(let d=1;d<=31;d++){
          const date=`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
          if(day(date).getUTCMonth()!==month-1||date<first||date>lastPreFinal)continue;
+         if(reservedBefore&&date>reservedBefore&&date<summerStart||reservedAfter&&date>summerEnd&&date<reservedAfter)continue;
          if(available(date,events,blocked,summerStart,summerEnd,3)){
            const monthCount=events.filter(e=>e.date.startsWith(`${year}-${String(month).padStart(2,'0')}`)).length;
            candidates.push({date,weight:monthCount*100+Math.abs(d-15)});
@@ -138,10 +138,10 @@ export function generateSchedule(year,settings){
      if(!candidates.length){issues.push('Onvoldoende ruimte voor '+target+' Rankingrondes.');break;}
      events.push({date:candidates[0].date,type:'ranking',source:'extra'});
    }
-   if(wants>0)issues.push(wants+' extra Rankingdatum(s) nodig buiten de zesdaagse cyclus; controleer de verdeling.');
+   if(wants>0)issues.push(wants+' extra Rankingdatum(s) nodig buiten de ingestelde speelcyclus; controleer de verdeling.');
  }else if(wants<0){
    for(let i=0;i<-wants;i++){
-     const candidates=events.filter(e=>e.type==='ranking'&&e.date!==teamDate).map(e=>({e,density:events.filter(x=>x.type==='ranking'&&x.date.slice(0,7)===e.date.slice(0,7)).length})).sort((a,b)=>b.density-a.density||b.e.date.localeCompare(a.e.date));
+     const candidates=events.filter(e=>e.type==='ranking'&&!reserved.has(e.date)).map(e=>({e,density:events.filter(x=>x.type==='ranking'&&x.date.slice(0,7)===e.date.slice(0,7)).length})).sort((a,b)=>b.density-a.density||b.e.date.localeCompare(a.e.date));
      if(!candidates.length)break;events.splice(events.indexOf(candidates[0].e),1);
    }
    issues.push((-wants)+' Rankingcyclusdagen weggelaten om het ingestelde aantal te bereiken.');
