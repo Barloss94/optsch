@@ -99,8 +99,15 @@ function renderHistory(){
  body+='<h3>Alle voorrondes</h3>'+table(['Ronde','Datum','Plaats','Punten','Meetellend',...(money?['Prijs']:['ITM'])],rows.map(r=>['Ronde '+r.round+(r.kind==='team_event'?' · Team Event':r.double_points?' · Dubbel':''),shortDate(r.date),r.kind==='team_event'?'Team '+position(r.team_position)+' · individueel '+position(r.position)+(r.field_size?' / '+r.field_size:''):position(r.position)+(r.field_size?' / '+r.field_size:''),number(r.points),duplicate?'—':countedRounds.has(r.round)?'Ja':'Nee',...(money?[euro(r.prize)]:[r.itm?'Ja':'Nee'])]));
  }else if(module==='osc'){
  const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0);
- body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>r.position===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.qualified===true).length)]]);
- body+=table(['Ronde / tafel','Datum','Plaats','Status','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),Number(r.position)>0?(r.qualified?'Geplaatst':'Uitslag verwerkt'):(r.status||'Ingepland'),euro(r.prize)]));
+ const completed=r=>String(r.status||'').toLowerCase()==='afgerond';
+ const statusLabel=r=>completed(r)?'Afgerond':Number(r.position)>0?'Uitslag verwerkt':(r.status||'Ingepland');
+ const qualificationLabel=r=>{
+  if(!completed(r)||!(Number(r.position)>0))return '—';
+  if(r.round==='finale')return Number(r.position)===1?'Kampioen':'Finalist';
+  return r.qualified===true?'Door naar volgende ronde':r.qualified===false?'Niet geplaatst':'—';
+ };
+ body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>Number(r.position)===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.round!=='finale'&&r.qualified===true).length)]]);
+ body+=table(['Ronde / tafel','Datum','Plaats','Status','Kwalificatie','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),qualificationLabel(r),euro(r.prize)]));
  }else if(module==='ohc'){
  const rows=x.results||[],wins=rows.filter(r=>r.outcome==='Gewonnen').length,losses=rows.filter(r=>r.outcome==='Verloren').length;
  body=stats([['Gespeelde duels',number(wins+losses)],['Gewonnen',number(wins)],['Verloren',number(losses)]]);
