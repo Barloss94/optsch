@@ -48,11 +48,9 @@ async function load(){
     const isGeneralManager=isHeadAdmin||Boolean(generalResult.data?.user_id);
     const mayReviewSeasons=!seasonApprovers.error&&Boolean(seasonApprovers.data?.length);
     get('season-management-shortcut').hidden=!mayReviewSeasons;
-    get('ohc-management-shortcut').hidden=!isOhcManager;
     get('general-management-shortcut').hidden=!isGeneralManager;
     mayReviewAliases=isRankingManager||isOscManager||isOhcManager;
-    get('identity-management-shortcut').hidden=!(isGeneralManager||isOhcManager||isCashManager||mayReviewAliases);
-    await loadAliasNotice();
+    get('identity-management-shortcut').hidden=!(isGeneralManager||isCashManager);
     await loadNotificationNotice();
     // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
     // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
@@ -111,7 +109,7 @@ async function loadNotificationNotice(){
   if(error){summary.textContent='Open het meldingencentrum om je instellingen te bekijken.';return;}
   const count=Number(data?.unread||0);
   badge.hidden=count===0;badge.textContent=String(count);
-  summary.textContent=count?count+' ongelezen melding'+(count===1?'':'en')+'. Bekijk je berichten en openstaande acties.':'Bekijk je meldingen en stel browserpushmeldingen in.';
+  summary.textContent=count?count+' ongelezen melding'+(count===1?'':'en')+'. Bekijk je berichten en openstaande acties.':'Bekijk je meldingen en algemene browserinstellingen.';
 }
 async function stopThisBrowserPush(){
   try{
@@ -165,7 +163,7 @@ async function start(){
     if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&uid!==currentId))setTimeout(()=>{void load();},0);
   });
   await load();
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();if(!document.hidden&&currentId&&!get('dashboard').hidden)void loadNotificationNotice();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentId&&!get('dashboard').hidden)void loadNotificationNotice();});
   window.setInterval(()=>{if(!document.hidden&&mayReviewAliases)void loadAliasNotice();},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>{void start();});
