@@ -36,7 +36,7 @@ export function prohibitedDates(year){
 export function defaultSettings(year){
  const start=summerSaturday(year);
  return {
-   ranking:{copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:22,round_count:34,cycle_days:6,double_every:5,max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
+   ranking:{copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:22,round_count:34,cycle_days:6,special_multiplier:2,summer_before_format:'pending',summer_after_format:'pending',max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
    osc:{qualifiers:5,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
    supercup:{event_date:''},
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
@@ -46,7 +46,7 @@ const rankingTypes=new Set(['ranking','team_event']);
 const label={ranking:'Ranking',team_event:'Team Event',osc_qual:'OSC-kwalificatie',
   osc_quarter:'OSC-kwartfinale',osc_semi:'OSC-halve finale',
   osc_final:'OSC-finale',ranking_final:'Rankingfinale'};
-export function eventLabel(event){return label[event.type]||event.type;}
+export function eventLabel(event){if(event.special_slot)return (event.special_name||'Speciale ronde (nog in te vullen)')+' · '+(event.special_slot==='before'?'vóór':'na')+' zomerstop';if(event.period_end)return 'Ranking · Periodeafsluiting '+event.period_end+' (×2)';return label[event.type]||event.type;}
 function available(date,events,blocked,summerStart,summerEnd,minimumGap=2){
  if(blocked.has(date)||date>=summerStart&&date<=summerEnd)return false;
  return events.every(e=>Math.abs(diffDays(date,e.date))>=minimumGap);
@@ -68,8 +68,8 @@ function assignDates(slots,month,count){
 }
 export function generateSchedule(year,settings){
  const cfg=settings||defaultSettings(year);
- const target=Number(cfg.ranking.round_count??34),cycle=Number(cfg.ranking.cycle_days??6),doubleEvery=Number(cfg.ranking.double_every??5);
- if(!Number.isInteger(target)||target<1||target>70||!Number.isInteger(cycle)||cycle<1||cycle>14||!Number.isInteger(doubleEvery)||doubleEvery<1||doubleEvery>70)return {events:[],issues:['Ongeldige Rankingkalenderinstellingen.']};
+ const target=Number(cfg.ranking.round_count??34),cycle=Number(cfg.ranking.cycle_days??6);
+ if(!Number.isInteger(target)||target<1||target>70||!Number.isInteger(cycle)||cycle<1||cycle>14)return {events:[],issues:['Ongeldige Rankingkalenderinstellingen.']};
  const summerStart=cfg.calendar.summer_start,summerEnd=cfg.calendar.summer_end;
  const teamDate=addDays(summerStart,-1);
  const oscFinal=addDays(lastSaturdayNovember(year),-7);
@@ -104,9 +104,8 @@ export function generateSchedule(year,settings){
  }
  const teamExisting=events.find(e=>e.date===teamDate);
  if(teamExisting){
-   if(teamExisting.type!=='ranking')issues.push('Team Event overlapt een OSC-datum.');
-   teamExisting.type='team_event';teamExisting.source='cycle';
- }else events.push({date:teamDate,type:'team_event',source:'extra',double_points:true});
+   if(teamExisting.type!=='ranking')issues.push('Speciale ronde vóór de zomerstop overlapt een OSC-datum.');
+ }else events.push({date:teamDate,type:'ranking',source:'extra'});
  const q=Number(cfg.osc.qualifiers)||5;
  if(q<4||q>7)issues.push('Kies tussen vier en zeven OSC-kwalificaties.');
  for(let n=4;n<Math.max(4,Math.min(q,7));n++){
@@ -142,7 +141,7 @@ export function generateSchedule(year,settings){
    if(wants>0)issues.push(wants+' extra Rankingdatum(s) nodig buiten de zesdaagse cyclus; controleer de verdeling.');
  }else if(wants<0){
    for(let i=0;i<-wants;i++){
-     const candidates=events.filter(e=>e.type==='ranking').map(e=>({e,density:events.filter(x=>x.type==='ranking'&&x.date.slice(0,7)===e.date.slice(0,7)).length})).sort((a,b)=>b.density-a.density||b.e.date.localeCompare(a.e.date));
+     const candidates=events.filter(e=>e.type==='ranking'&&e.date!==teamDate).map(e=>({e,density:events.filter(x=>x.type==='ranking'&&x.date.slice(0,7)===e.date.slice(0,7)).length})).sort((a,b)=>b.density-a.density||b.e.date.localeCompare(a.e.date));
      if(!candidates.length)break;events.splice(events.indexOf(candidates[0].e),1);
    }
    issues.push((-wants)+' Rankingcyclusdagen weggelaten om het ingestelde aantal te bereiken.');
@@ -150,18 +149,38 @@ export function generateSchedule(year,settings){
  events.push({date:oscFinal,type:'osc_final',source:'final'});
  events.push({date:lastSaturdayNovember(year),type:'ranking_final',source:'final'});
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type));
- let number=0;
- for(const e of events)if(rankingTypes.has(e.type)){
-   e.round=++number;
-   e.double_points=e.type==='team_event'||number%doubleEvery===0;
- }
- const team=events.find(e=>e.type==='team_event');
- if(team){
-   const nearest=events.filter(e=>e.type==='ranking'&&e.double_points)
-     .sort((a,b)=>Math.abs(a.round-team.round)-Math.abs(b.round-team.round))[0];
-   if(nearest)nearest.double_points=false;
- }
+ applyRankingRoundRules(events,cfg);
  return {events,issues};
+}
+export function applyRankingRoundRules(events,cfg){
+ const ranks=events.filter(e=>rankingTypes.has(e.type)).sort((a,b)=>a.date.localeCompare(b.date));
+ const before=ranks.filter(e=>e.date<cfg.calendar.summer_start).at(-1);
+ const after=ranks.find(e=>e.date>cfg.calendar.summer_end);
+ ranks.forEach((e,i)=>{e.round=i+1;e.type='ranking';e.double_points=false;delete e.special_slot;delete e.special_name;delete e.period_end;});
+ const rules=cfg.ranking;
+ for(const [slot,event] of [['before',before],['after',after]]){
+   if(!event)continue;
+   event.special_slot=slot;
+   const name=String(rules['summer_'+slot+'_name']||'').trim();
+   if(name)event.special_name=name;
+   if(rules['summer_'+slot+'_format']==='team_event')event.type='team_event';
+   event.double_points=rules['summer_'+slot+'_double']===true;
+ }
+ if(!Array.isArray(rules.periods)){
+   const remaining=ranks.filter(e=>!e.special_slot).map(e=>e.round);
+   const count=Math.min(4,remaining.length);
+   rules.periods=Array.from({length:count},(_,i)=>{
+     const rounds=remaining.slice(Math.floor(i*remaining.length/count),Math.floor((i+1)*remaining.length/count));
+     return {rounds,best:Math.min(rounds.length,6)};
+   });
+ }
+ rules.special_multiplier=2;
+ delete rules.double_every;
+ (rules.periods||[]).forEach((p,i)=>{
+   const e=ranks.find(x=>x.round===Math.max(...p.rounds.map(Number)));
+   if(e&&!e.special_slot){e.period_end=i+1;e.double_points=true;}
+ });
+ return events;
 }
 export function validateSchedule(year,settings,events){
  const errors=[],notes=[],group={};
@@ -182,14 +201,28 @@ export function validateSchedule(year,settings,events){
  const target=Number(settings.ranking.round_count??34);
  const ranks=events.filter(e=>rankingTypes.has(e.type)),qual=events.filter(e=>e.type==='osc_qual');
  if(ranks.length!==target)errors.push('Er moeten precies '+target+' Rankingrondes zijn ('+ranks.length+' gevonden).');
- if((group.team_event||0)!==1)errors.push('Er moet precies één Team Event zijn.');
+
  if((group.osc_quarter||0)!==4||(group.osc_semi||0)!==2)errors.push('OSC vereist 4 kwartfinales en 2 halve finales.');
  if(qual.length!==Number(settings.osc.qualifiers))errors.push('Het aantal OSC-kwalificaties komt niet overeen met de instellingen.');
  if((group.osc_final||0)!==1||(group.ranking_final||0)!==1)errors.push('De beide finales moeten voorkomen.');
  const ids=ranks.map(e=>Number(e.round));
  if(new Set(ids).size!==target||ids.some(x=>x<1||x>target||!Number.isInteger(x)))errors.push('Rankingronde-nummers zijn niet uniek 1–'+target+'.');
- const team=ranks.find(e=>e.type==='team_event');
- if(team&&(day(team.date).getUTCDay()!==6||!team.double_points||team.date!==addDays(summerStart,-1)))errors.push('Team Event moet de eerste zaterdag van de zomerstop zijn, met dubbele punten.');
+ const expected=JSON.parse(JSON.stringify(events)),cfg=JSON.parse(JSON.stringify(settings));
+ applyRankingRoundRules(expected,cfg);
+ const expectedRanks=expected.filter(e=>rankingTypes.has(e.type));
+ const before=expectedRanks.find(e=>e.special_slot==='before'),after=expectedRanks.find(e=>e.special_slot==='after');
+ if(!before||!after)errors.push('Er moet een Rankingronde vóór en na de zomerstop zijn.');
+ const specialRounds=new Set([before?.round,after?.round]);
+ const periodRounds=new Set();
+ for(const p of cfg.ranking.periods||[]){
+   if(!Array.isArray(p.rounds)||!p.rounds.length){errors.push('Een periode moet rondes bevatten.');continue;}
+   for(const r of p.rounds){if(specialRounds.has(Number(r)))errors.push('De speciale zomerrondes vallen buiten de periodes.');if(periodRounds.has(Number(r))||!ids.includes(Number(r)))errors.push('Ongeldige of dubbele ronde in een periode.');periodRounds.add(Number(r));}
+ }
+ for(const e of ranks){
+   const x=expectedRanks.find(r=>r.round===e.round);
+   if(!x||x.date!==e.date||x.type!==e.type||x.double_points!==Boolean(e.double_points)||x.special_slot!==e.special_slot||x.special_name!==e.special_name||x.period_end!==e.period_end)errors.push('Ronde '+e.round+': pas de periode- en zomerregels opnieuw toe.');
+ }
+ if(before&&after)notes.push('De twee speciale rondes rond de zomerstop tellen niet mee voor een periode; hun invulling kan later worden bepaald.');
  for(const e of qual)if(!['03','04'].includes(e.date.slice(5,7)))errors.push('OSC-kwalificatie buiten maart/april: '+e.date);
  const march=qual.filter(e=>e.date.slice(5,7)==='03').length;
  if(march>5)errors.push('Maximaal 5 kwalificaties in maart.');
