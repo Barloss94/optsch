@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
 <meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
 <link rel="stylesheet" href="./supercup.css?v=4">
-<script defer src="./supercup.js?v=4"></script>
+<script defer src="./supercup.js?v=5"></script>
 </head><body><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
 <section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
@@ -38,7 +38,7 @@ window.setTimeout(function(){
 <section class="panel" id="date-panel" hidden>
 <h2>Speeldatum bepalen</h2><p id="date-status" class="note" role="status"></p><div id="date-details" hidden><div class="date-summary"><div><span>Voorsteldatum</span><strong id="proposal-date"></strong></div><div><span>Reacties</span><strong id="date-responses"></strong></div></div><p id="date-window" class="note"></p></div>
 <form id="date-form" hidden><p>Vink alle dagen aan waarop je kunt spelen. Kun je geen enkele dag? Laat alle vakjes leeg en sla je keuze op.</p><div class="date-grid" id="available-dates"></div><button type="submit" id="save-date">Beschikbaarheid opslaan</button></form>
-<p id="date-rules" class="note">De voorsteldatum (7 dagen na de Rankingfinale) heeft voorrang. Anders wordt een gezamenlijke beschikbare datum gekozen die het dichtst bij het voorstel ligt; bij gelijke afstand de vroegste. Zonder gemeenschappelijke datum of bij het verstrijken van de reactietermijn geldt de voorsteldatum.</p><button id="refresh-dates" type="button" class="secondary">Status vernieuwen</button></section>
+<p id="date-rules" class="note">De voorsteldatum (7 dagen na de Rankingfinale) heeft voorrang. Anders wordt een gezamenlijke beschikbare datum gekozen die het dichtst bij het voorstel ligt; bij gelijke afstand de vroegste. Iedere speler kan direct na kwalificatie reageren. De deadline is 23:59 op de derde dag na de Rankingfinale. Als niet iedereen reageert, tellen alleen de ingediende beschikbaarheden mee. Zonder reacties of zonder gezamenlijke beschikbare datum geldt de voorsteldatum.</p><button id="refresh-dates" type="button" class="secondary">Status vernieuwen</button></section>
 <section class="panel" id="admin-panel" hidden><h2>Supercup-einduitslag registreren of corrigeren</h2>
 <p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle drie de posities zijn ingevuld.</p>
 <form id="result-form"><div id="admin-results"></div><button id="save-results" type="submit">Einduitslag opslaan</button></form></section>
