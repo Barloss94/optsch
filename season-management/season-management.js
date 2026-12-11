@@ -1,6 +1,6 @@
 'use strict';
 import {createClient} from '@supabase/supabase-js';
-import {defaultSettings,generateSchedule,validateSchedule,eventLabel,diffDays} from './calendar.mjs';
+import {defaultSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules} from './calendar.mjs';
 
 const sb=createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI');
 const $=id=>document.getElementById(id);
@@ -82,7 +82,7 @@ function renumber(){
  current.calendar.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type));
  let number=0;
  for(const e of current.calendar)if(isRanking(e))e.round=++number;
- // De puntenfactor van andere rondes blijft bij handmatig bewerken behouden.
+ applyRankingRoundRules(current.calendar,current.settings);
 }
 function eventFilter(event){
  if(filter==='ranking')return isRanking(event);
@@ -196,7 +196,7 @@ function markDirty(){
 function renderStats(){
  const data=[
   [`${count('ranking')+count('team_event')}/${current.settings.ranking.round_count??34}`,'Rankingrondes'],
-  [String(count('team_event')),'Team Event'],
+  [String(current.calendar.filter(e=>e.special_slot).length),'Speciale zomerrondes'],
   [String(count('osc_qual')),'OSC-kwalificaties'],
   [String(count('osc_quarter')),'Kwartfinales'],
   [String(count('osc_semi')),'Halve finales']
@@ -218,9 +218,8 @@ function renderCalendar(){
    const round=isRanking(event)?'Ronde '+event.round:'—';
    const editable=isRanking(event);
    const disabled=(!isHeadAdmin||current.status==='active'||current.status==='archived')?' disabled':'';
-   const double=editable?'<input type="checkbox" data-double="'+index+'"'+
-      (event.double_points?' checked':'')+disabled+' aria-label="Dubbele punten ronde '+event.round+'">':'—';
-   const label=event.type==='team_event'?eventLabel(event)+' · dubbel':eventLabel(event);
+   const double=editable?(event.double_points?'×2':'—'):'—';
+   const label=eventLabel(event);
    return '<tr><td><input data-date="'+index+'" type="date" value="'+esc(event.date)+'"'+disabled+' aria-label="Datum '+esc(label)+'"></td>'+
      '<td>'+esc(label)+'</td><td>'+esc(round)+'</td><td>'+double+'</td>'+
      '<td class="source-'+(event.source==='extra'?'extra':'cycle')+'">'+
@@ -387,8 +386,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $(field).addEventListener('change',()=>{
      if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
      current.settings=readValues();
+     applyRankingRoundRules(current.calendar,current.settings);
      markDirty();
-     renderStats();
+     renderStats();renderCalendar();
    });
  }
  $('year').addEventListener('change',event=>{
@@ -442,7 +442,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    document.querySelectorAll('button[data-filter]').forEach(b=>b.classList.toggle('chosen',b===button));
    renderCalendar();
  }));
- $('save-plan').addEventListener('click',()=>{current.settings=readValues();void save();});
+ $('save-plan').addEventListener('click',()=>{current.settings=readValues();applyRankingRoundRules(current.calendar,current.settings);void save();});
  $('activate').addEventListener('click',()=>{void activate();});
  $('archive-joint').addEventListener('click',()=>{void archive();});
  $('refresh-approvals').addEventListener('click',()=>{void refreshApprovals();});
