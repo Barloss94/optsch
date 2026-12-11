@@ -7,7 +7,8 @@ const groupNames={player:'Spelersmeldingen',general:'Algemeen beheer',ranking:'R
 const hints={admin_ranking_missing:'uur na speeldatum',admin_finale_deadline:'uur na deadline',admin_osc_draw_due:'uur vóór geplande speeldatum',admin_osc_missing:'uur na speeldatum',admin_ohc_missing:'uur na deadline',admin_supercup_date_due:'uur nadat alle deelnemers bekend zijn'};
 let db,session,state,reg,loading=false;
 let supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-async function rpc(name,args={}){const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
+const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),15000);})]).finally(()=>clearTimeout(t));};
+async function rpc(name,args={}){const {data,error}=await timeout(db.rpc(name,args));if(error)throw error;return data;}
 function feedback(message,error=false){$('feedback').hidden=!message;$('feedback').textContent=message||'';$('feedback').classList.toggle('error',error);}
 const endpointMarker='optsch-push-account';
 function keyBytes(key){const v=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4));return Uint8Array.from(v,c=>c.charCodeAt(0));}
@@ -34,7 +35,8 @@ function renderInbox(){
  }
 function render(){
  renderInbox();
- const groups=Object.groupBy?Object.groupBy(state.categories,c=>c.scope):state.categories.reduce((o,c)=>{(o[c.scope]||=[]).push(c);return o;},{});
+ const general=state.categories.filter(c=>c.code==='general'||['general','season','head'].includes(c.scope));
+ const groups=general.reduce((o,c)=>{(o[c.scope]||=[]).push(c);return o;},{});
  $('preferences').innerHTML=Object.entries(groups).map(([scope,items])=>'<section class="notification-group"><h3>'+esc(groupNames[scope]||scope)+'</h3>'+items.map(c=>'<label class="setting"><span>'+esc(c.label)+'</span><input type="checkbox" data-pref="'+esc(c.code)+'" '+(c.enabled?'checked':'')+'></label>').join('')+'</section>').join('');
  $('reminder-panel').hidden=!state.reminders.length;
  $('reminders').innerHTML=state.reminders.map(r=>'<div class="reminder-row" data-rule="'+esc(r.code)+'"><strong>'+esc(r.label)+'</strong><label>'+esc(hints[r.code]||'uur')+'<input type="number" min="0" max="720" step="1" value="'+r.hours+'"></label><label class="setting"><input type="checkbox" '+(r.enabled?'checked':'')+'>Actief</label><button class="secondary" type="button" data-save-rule>Opslaan</button></div>').join('');
@@ -64,9 +66,9 @@ function handle(button,fn){button.addEventListener('click',async()=>{button.disa
 async function init(){
  if(!window.supabase?.createClient){$('status').textContent='Inlogmodule niet beschikbaar.';return;}
  db=window.supabase.createClient(API,KEY);
- const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;
+ const {data,error}=await timeout(db.auth.getSession());if(error)throw error;session=data.session;
  if(!session){$('status').textContent='Log eerst in via het OPTSCH-overzicht.';return;}
- if(supported)try{await navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.pathname});reg=await navigator.serviceWorker.ready;}catch(e){supported=false;feedback('Service worker niet beschikbaar: '+e.message,true);}
+ if(supported)try{await timeout(navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.pathname}));reg=await timeout(navigator.serviceWorker.ready);}catch(e){supported=false;feedback('Service worker niet beschikbaar: '+e.message,true);}
  await load();
  handle($('enable-push'),enable);handle($('disable-push'),disable);
  handle($('test-push'),async()=>{await rpc('optsch_notification_test');feedback('Testmelding in de wachtrij. De verzenddienst controleert iedere minuut.');await load();});
@@ -74,7 +76,6 @@ async function init(){
  handle($('read-all'),async()=>{await rpc('optsch_notification_read');await load();});
  $('inbox').addEventListener('click',async e=>{const target=e.target.closest('[data-read],[data-open]');if(!target)return;const dest=target.dataset.open?target.href:null;if(dest)e.preventDefault();try{await rpc('optsch_notification_read',{p_event_key:target.dataset.read||target.dataset.open});if(dest){location.href=dest;return;}await load();}catch(err){feedback(err.message,true);if(dest)location.href=dest;}});
  $('preferences').addEventListener('change',async e=>{const input=e.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});feedback('Meldingsvoorkeur opgeslagen.');}catch(err){input.checked=!input.checked;feedback(err.message,true);}finally{input.disabled=false;}});
- $('reminders').addEventListener('click',async e=>{const button=e.target.closest('[data-save-rule]');if(!button)return;const row=button.closest('[data-rule]'),hours=row.querySelector('input[type=number]'),enabled=row.querySelector('input[type=checkbox]');if(hours.value===''||!hours.checkValidity()){feedback('Kies een heel aantal uren tussen 0 en 720.',true);return;}button.disabled=true;try{await rpc('optsch_notification_reminder',{p_code:row.dataset.rule,p_hours:Number(hours.value),p_enabled:enabled.checked});feedback('Gedeelde herinneringstermijn opgeslagen.');}catch(err){feedback(err.message,true);}finally{button.disabled=false;}});
  $('announcement-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),v=new FormData(form);if(!confirm('Deze algemene aankondiging naar alle goedgekeurde OPTSCH-spelers versturen?'))return;button.disabled=true;try{await rpc('optsch_notification_announce',{p_title:v.get('title'),p_body:v.get('body'),p_path:v.get('path'),p_request_id:crypto.randomUUID()});form.reset();feedback('Aankondiging gepubliceerd.');await load();}catch(err){feedback(err.message,true);}finally{button.disabled=false;}});
  db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.href=base.href;});
  setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea,select'))void load({renderSettings:false}).catch(e=>feedback(e.message,true));},60000);
