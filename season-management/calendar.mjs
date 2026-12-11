@@ -93,8 +93,14 @@ export function generateSchedule(year,settings){
  const phaseConfig=[{month:3,n:4,type:'osc_qual'},{month:6,n:4,type:'osc_quarter'},{month:9,n:2,type:'osc_semi'}];
  for(const p of phaseConfig){
    const selected=assignDates(events,p.month,p.n);
-   if(selected.length!==p.n){issues.push('Onvoldoende zesdaagse cyclusplaatsen voor '+eventLabel({type:p.type})+'.');}
    selected.forEach(e=>{e.type=p.type;});
+   for(let i=selected.length;i<p.n;i++){
+     const targetDay=Math.round((i+1)*28/(p.n+1));
+     const preferred=`${year}-${String(p.month).padStart(2,'0')}-${String(targetDay).padStart(2,'0')}`;
+     const date=pickExtra(year,p.month,preferred,events,blocked,summerStart,summerEnd);
+     if(!date){issues.push('Onvoldoende ruimte voor '+eventLabel({type:p.type})+'.');break;}
+     events.push({date,type:p.type,source:'extra'});
+   }
  }
  const teamExisting=events.find(e=>e.date===teamDate);
  if(teamExisting){
