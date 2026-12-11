@@ -44,7 +44,7 @@ jobs:
           node --check season-management/season-management.js
           node --check profiel/profiel.js
           node --check xp/xp.js
-          node --check osc-spelers/osc.js
+          test -s osc-spelers/index.html
           node --check spelerbeheer/beheer.js
           node --check meldingen/meldingen.js
           node --check sw.js
@@ -56,7 +56,7 @@ jobs:
         shell: bash
         env:
           RANKING_REF: 0d2c4398d1b089cdf59ddbf6179d48feef861700
-          OSC_REF: 85b958e610958120fbec0724d1edf9964cb540cb
+          OSC_REF: 15c0d210efa593ccf159b6bc0ecec76703f5f45f
           OHC_REF: 478bdc5415ad4b817b321e957066d4df42032c39
         run: |
           set -euo pipefail
@@ -119,7 +119,8 @@ jobs:
           cp -R season-management dist/season-management
           cp -R profiel dist/profiel
           cp -R xp dist/xp
-          cp -R osc-spelers dist/osc-spelers
+          mkdir -p dist/osc-spelers
+          cp osc-spelers/index.html dist/osc-spelers/index.html
           cp -R spelerbeheer dist/spelerbeheer
           touch dist/.nojekyll
           python - <<'PY'
@@ -129,9 +130,9 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=4" data-competition="' + module + '"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=5" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html','dist/osc-spelers/osc.js','dist/osc-spelers/osc.css'):
+          for path in ('dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
           PY
       - name: Bundel lokale Supabase-client
