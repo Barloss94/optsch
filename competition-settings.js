@@ -60,6 +60,8 @@ async function seasonEditor(){
   fields+=group('Verdeling van de netto prijzenpot',arr('round_pot_percentages','Voorronde; kwartfinale; halve finale; finale (%)',[25,20,10,45]));
   fields+=group('Prijzen per fase',arr('voorronde_payout_percentages','Voorronde SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('kwartfinale_payout_percentages','Kwartfinale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('halve_finale_payout_percentages','Halve finale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('final_payout_percentages','Finale: plaats 1–9 (%)',[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]),'Iedere reeks percentages moet optellen tot 100%.');
  }else{
+  const sources=s.qualification_sources||[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},{key:'ranking_finale',label:'Rankingfinale'}];
+  fields+=group('Aangesloten competities','<label style="grid-column:1/-1">Rangorde (één competitie per regel)<textarea data-season-key="qualification_sources" data-cup-sources="'+e(JSON.stringify(sources))+'" rows="'+Math.max(5,sources.length+1)+'" required style="width:100%;font:inherit;padding:10px;border-radius:8px;resize:vertical">'+e(sources.map(x=>x.label).join('\n'))+'</textarea><small>De bovenste competitie heeft rang 1. Voeg een nieuwe competitienaam op een eigen regel toe. Verplaats regels om de rangorde te wijzigen. De bestaande drie competities blijven aangesloten. Maximaal 16 plaatsen; voor extra competities voer je later de einduitslag in op de Supercup-pagina.</small></label>','Elke competitie levert één speler. Bij dubbele kwalificatie schuift de plaats van de hoger gerangschikte competitie door.');
   fields+=group('Automatische datumkeuze','<p>Voorsteldatum: 7 dagen na de Rankingfinale. Iedere speler vult direct na plaatsing zijn beschikbaarheid in voor de 14 dagen na de Rankingfinale, plus een gewenste starttijd (19:00–21:00 per kwartier). Deadline: derde dag na de Rankingfinale om 23:59. Bij ontbrekende reacties tellen alleen de ontvangen beschikbaarheden mee. De gemiddelde starttijd wordt afgerond op een kwartier; zonder voorkeur geldt 20:00. Bevoegde Supercupbeheerders kunnen een vastgestelde datum op spelersverzoek verplaatsen.</p>','Bij geen gezamenlijke beschikbare datum geldt de voorsteldatum. Herinneringen volgen 36 en 12 uur voor de deadline als een speler nog niet gereageerd heeft.');
  }
  const info=v.draft?'Revisie '+d.revision+' · Bij gewijzigde instellingen vervallen de akkoorden voor deze competitie en de gezamenlijke kalender.':'Nog geen opgeslagen concept. Dit zijn voorstelwaarden; de kalender wordt pas na alle goedkeuringen gegenereerd.';
@@ -78,6 +80,16 @@ function readSeasonFields(root){
     const values={};
     for(const input of root.querySelectorAll('[data-season-key]')){
      if(!input.checkValidity()||(input.type==='number'&&input.value===''))throw new Error('Controleer de ingevulde instellingen.');
+     if(input.dataset.cupSources){
+      const labels=input.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),old=JSON.parse(input.dataset.cupSources);
+      if(labels.length<3||labels.length>16||labels.some(x=>x.length>80)||new Set(labels.map(x=>x.toLowerCase())).size!==labels.length||['Rankingseizoen','OSC','Rankingfinale'].some(x=>!labels.includes(x)))throw new Error('Gebruik 3–16 unieke competitienamen en behoud Rankingseizoen, OSC en Rankingfinale.');
+      const used=new Set(old.map(x=>x.key));
+      values[input.dataset.seasonKey]=labels.map(label=>{
+        const existing=old.find(x=>x.label===label);if(existing)return existing;
+        const slug=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'competitie';
+        let key='extra_'+slug,n=1;while(used.has(key))key='extra_'+slug+'_'+(++n);used.add(key);return {key,label};
+      });continue;
+     }
      if(input.dataset.periods){
       const raw=input.value.trim(),periods=[];
       if(raw)for(const item of raw.split(';')){
