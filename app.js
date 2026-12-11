@@ -5,7 +5,7 @@ const get = (id) => document.getElementById(id);
 let sb, refreshing = false, currentId = null, mayReviewAliases=false;
 const modules = [
   {id:'ranking', title:'OPTSCH Ranking',symbol:'♠',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
-  {id:'osc',title:'OSC',symbol:'♣',description:'Sit & Go-competitie, indelingen, kwalificaties, finales en beheer.',url:'./osc/'},
+  {id:'osc',title:'OSC',symbol:'♣',description:'Sit & Go-competitie, deelnemers, lotingen, speeldata, kwalificaties en uitslagen.',url:'./osc-spelers/'},
   {id:'ohc',title:'OPTSCH Heads-Up Cup',symbol:'♦',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'},
   {id:'supercup',title:'OPTSCH Supercup',symbol:'🏆',description:'De winnaars van OSC, Ranking en Rankingfinale spelen om de Supercup.',url:'./supercup/'}
 ];
@@ -57,9 +57,8 @@ async function load(){
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
     const cupEditions=supercupResult.error?[]:(supercupResult.data||[]);
     const hasActiveSupercup=cupEditions.some(e=>e.archived_at===null);
-    const visible=modules.filter(m=>(m.id!=='osc'||isOscManager)
-      &&(m.id!=='supercup'||hasActiveSupercup));
-    get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
+    const visible=modules.filter(m=>m.id!=='supercup'||hasActiveSupercup);
+    get('competition-cards').innerHTML=visible.map(card).join('')+(isOscManager?'<article class="card"><span class="symbol" aria-hidden="true">♣</span><h3>OSC-beheer</h3><p>Beheer deelnemers, lotingen en uitslagen.</p><a class="card-link" href="./osc/">Open OSC-beheer</a></article>':'')+(isCashManager?
       '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgamebeheer</h3><p>Het doorlopende cashgamebeheer met eigen toegangsrechten.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgamebeheer</a></article>':'');
     const roleLabels=[
       isHeadAdmin?'Technisch admin':'Speler',
@@ -71,7 +70,7 @@ async function load(){
     get('role-text').textContent=roleLabels.join(' · ');
     if(isGeneralManager)await loadGuests();
     get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
-      (isOscManager?'<a class="archive-link" href="./osc/">OSC 2026</a>':'')+
+      '<a class="archive-link" href="./osc-spelers/">OSC-archief</a>'+
       '<a class="archive-link" href="./ohc/">OHC-archief</a>'+
       cupEditions.filter(e=>e.archived_at!==null).map(e=>
         '<a class="archive-link" href="./supercup/?jaar='+encodeURIComponent(String(e.year))+
