@@ -212,6 +212,20 @@ export function validateSchedule(year,settings,events){
  const expectedRanks=expected.filter(e=>rankingTypes.has(e.type));
  const before=expectedRanks.find(e=>e.special_slot==='before'),after=expectedRanks.find(e=>e.special_slot==='after');
  if(!before||!after)errors.push('Er moet een Rankingronde vóór en na de zomerstop zijn.');
+ const cycle=Number(settings.ranking.cycle_days??6),start=settings.calendar.cycle_start||`${year}-02-08`;
+ if(Number.isInteger(cycle)&&cycle>0&&cycle<=14&&dateLike.test(start)&&dateLike.test(summerStart||'')&&dateLike.test(summerEnd||'')){
+   const deltaBefore=diffDays(addDays(summerStart,-1),start);
+   const deltaAfter=diffDays(addDays(summerEnd,1),start);
+   const expectedBefore=addDays(start,Math.floor(deltaBefore/cycle)*cycle);
+   const expectedAfter=addDays(start,Math.ceil(deltaAfter/cycle)*cycle);
+   for(const [event,wanted,side] of [[before,expectedBefore,'vóór'],[after,expectedAfter,'na']]){
+     if(!event)continue;
+     // Alleen een noodzakelijke feestdagcorrectie mag afwijken van de cyclus.
+     const validShift=blocked.has(wanted)&&Math.abs(diffDays(event.date,wanted))<=2&&!blocked.has(event.date);
+     if(event.date!==wanted&&!validShift)errors.push('Speciale ronde '+side+' de zomerstop moet op de cyclusdag '+wanted+' vallen.');
+   }
+ }
+
  const specialRounds=new Set([before?.round,after?.round]);
  const periodRounds=new Set();
  for(const p of cfg.ranking.periods||[]){
