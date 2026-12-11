@@ -2,12 +2,12 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
 <meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
-<link rel="stylesheet" href="./supercup.css?v=4">
-<script defer src="./supercup.js?v=7"></script>
+<link rel="stylesheet" href="./supercup.css?v=5">
+<script defer src="./supercup.js?v=8"></script>
 </head><body><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
 <section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
-<p>Drie spelers, één kwalificatieplaats per competitie: Rankingseizoen, OSC en Rankingfinale. Zij strijden om één titel.</p></section>
+<p>De gekwalificeerde spelers van de aangesloten competities strijden om één titel. Iedere competitie levert één deelnemer.</p></section>
 <p id="loading" class="notice">Supercupgegevens laden…</p>
 <button id="retry-load" type="button" hidden>Pagina opnieuw laden</button>
 <script>
@@ -37,12 +37,13 @@ window.setTimeout(function(){
 </section>
 <section class="panel" id="date-panel" hidden>
 <h2>Speeldatum bepalen</h2><p id="date-status" class="note" role="status"></p><div id="date-details" hidden><div class="date-summary"><div><span>Voorsteldatum</span><strong id="proposal-date"></strong></div><div><span>Reacties</span><strong id="date-responses"></strong></div></div><p id="date-window" class="note"></p></div>
-<form id="date-form" hidden><p>Vink alle dagen aan waarop je kunt spelen. Kun je geen enkele dag? Laat alle vakjes leeg en sla je keuze op.</p><div class="date-grid" id="available-dates"></div><label for="preferred-start">Gewenste starttijd</label><select id="preferred-start"><option value="">Geen voorkeur (20:00)</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option></select><p class="note">Het gemiddelde van de drie voorkeuren wordt afgerond op het dichtstbijzijnde kwartier. Geen voorkeur telt als 20:00.</p><button type="submit" id="save-date">Beschikbaarheid opslaan</button></form>
+<form id="date-form" hidden><p>Vink alle dagen aan waarop je kunt spelen. Kun je geen enkele dag? Laat alle vakjes leeg en sla je keuze op.</p><div class="date-grid" id="available-dates"></div><label for="preferred-start">Gewenste starttijd</label><select id="preferred-start"><option value="">Geen voorkeur (20:00)</option><option value="19:00">19:00</option><option value="19:15">19:15</option><option value="19:30">19:30</option><option value="19:45">19:45</option><option value="20:00">20:00</option><option value="20:15">20:15</option><option value="20:30">20:30</option><option value="20:45">20:45</option><option value="21:00">21:00</option></select><p class="note">Het gemiddelde van alle voorkeuren wordt afgerond op het dichtstbijzijnde kwartier. Geen voorkeur telt als 20:00.</p><button type="submit" id="save-date">Beschikbaarheid opslaan</button></form>
 <p id="date-rules" class="note">De voorsteldatum (7 dagen na de Rankingfinale) heeft voorrang. Anders wordt een gezamenlijke beschikbare datum gekozen die het dichtst bij het voorstel ligt; bij gelijke afstand de vroegste. Iedere speler kan direct na kwalificatie reageren. De deadline is 23:59 op de derde dag na de Rankingfinale. Als niet iedereen reageert, tellen alleen de ingediende beschikbaarheden mee. Zonder reacties of zonder gezamenlijke beschikbare datum geldt de voorsteldatum.</p><button id="refresh-dates" type="button" class="secondary">Status vernieuwen</button></section>
 <section class="panel" id="reschedule-panel" hidden><h2>Speeldatum verplaatsen</h2><p class="note">Alleen op verzoek van de spelers. De berekende starttijd blijft behouden. De deelnemers ontvangen een melding van de gewijzigde datum.</p><form id="reschedule-form"><label for="reschedule-date">Nieuwe speeldatum</label><input id="reschedule-date" type="date" required><label for="reschedule-reason">Toelichting op het spelersverzoek</label><textarea id="reschedule-reason" required minlength="5" maxlength="500" rows="3"></textarea><button type="submit" id="save-reschedule">Speeldatum verplaatsen</button></form></section>
+<section class="panel" id="extra-panel" hidden><h2>Einduitslagen extra competities</h2><p id="extra-status" class="note"></p><form id="extra-form" hidden><label for="extra-competition">Competitie</label><select id="extra-competition"></select><div id="extra-rows"></div><button id="extra-add" type="button" class="secondary">Volgende plaats toevoegen</button> <button id="extra-save" type="submit">Einduitslag opslaan</button></form></section>
 <section class="panel" id="admin-panel" hidden><h2>Supercup-einduitslag registreren of corrigeren</h2>
-<p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle drie de posities zijn ingevuld.</p>
+<p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle posities zijn ingevuld.</p>
 <form id="result-form"><div id="admin-results"></div><button id="save-results" type="submit">Einduitslag opslaan</button></form></section>
 <section class="panel"><h2>Hoe kwalificeer je je?</h2>
-<p class="note">Elke competitie levert precies één kwalificatieplaats. De rangorde is: 1. Rankingseizoen, 2. OSC, 3. Rankingfinale. Bij dubbele kwalificatie behoudt de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schuift door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag. Ook een doorgeschoven plaats blijft gekoppeld aan de eigen competitie.</p></section>
+<p class="note">Elke competitie levert precies één kwalificatieplaats. De rangorde wordt per seizoen vastgelegd. Bij dubbele kwalificatie behoudt de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schuift door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag. Ook een doorgeschoven plaats blijft gekoppeld aan de eigen competitie.</p><p id="qualification-order" class="note"></p></section>
 </div></main></body></html>
