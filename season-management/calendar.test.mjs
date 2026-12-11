@@ -15,8 +15,11 @@ for (const qualifiers of [4,5,6,7]) {
     assert.equal(events.filter(x=>x.type==='osc_semi').length,2);
     assert.equal(events.filter(x=>x.type==='ranking_final')[0].date,'2027-11-27');
     assert.equal(events.filter(x=>x.type==='osc_final')[0].date,'2027-11-20');
-    assert.equal(events.filter(x=>x.type==='team_event')[0].date,'2027-07-24');
-    assert.equal(events.filter(x=>x.type==='team_event')[0].round,21);
+    assert.equal(events.find(x=>x.special_slot==='before').date,'2027-07-24');
+    assert.equal(events.find(x=>x.special_slot==='before').round,21);
+    assert.equal(events.filter(x=>x.special_slot).length,2);
+    assert.equal(events.filter(x=>x.type==='team_event').length,0);
+    assert.equal(events.filter(x=>x.double_points).length,4);
     assert.ok(!events.some(x=>x.date==='2027-03-28'), 'no Easter');
     assert.ok(!events.some(x=>x.date==='2027-05-05'), 'no May 5');
     assert.equal(issues.filter(x=>x.includes('Onvoldoende')).length,0);
@@ -28,14 +31,29 @@ test('Tweede toernooi op dezelfde datum wordt afgekeurd',()=>{
  events[1].date=events[0].date;
  assert.ok(validateSchedule(2027,settings,events).errors.some(x=>x.includes('Dubbele speeldatum')));
 });
-test('2027 Team Event verplaatst reguliere double, niet het zesdaagse toernooi',()=>{
+test('Periodeafsluitingen dubbel, zomerrondes afzonderlijk',()=>{
  const settings=defaultSettings(2027);
  const {events}=generateSchedule(2027,settings);
- const team=events.find(x=>x.type==='team_event');
- assert.equal(team.round,21);
- assert.ok(team.double_points);
- assert.equal(events.find(x=>x.type==='ranking'&&x.round===20)?.double_points,false);
- assert.equal(events.filter(x=>['ranking','team_event'].includes(x.type)&&x.double_points).length,6);
+ const summer=events.filter(x=>x.special_slot);
+ assert.equal(summer.length,2);
+ assert.ok(summer.every(x=>!x.double_points&&x.type==='ranking'));
+ assert.ok(settings.ranking.periods.every(p=>p.rounds.length===8&&p.rounds.every(r=>!summer.some(x=>x.round===r))));
+ assert.deepEqual(events.filter(x=>x.double_points).map(x=>x.round),settings.ranking.periods.map(p=>Math.max(...p.rounds)));
+ assert.equal(events.find(x=>x.period_end===1).double_points,true);
+ events.find(x=>x.period_end===1).double_points=false;
+ assert.ok(validateSchedule(2027,settings,events).errors.length>0);
+});
+test('Optioneel Team Event verandert geen periodeafsluiting',()=>{
+ const settings=defaultSettings(2027);
+ settings.ranking.summer_after_format='team_event';
+ settings.ranking.summer_after_name='Team Event';
+ settings.ranking.summer_after_double=true;
+ const {events}=generateSchedule(2027,settings);
+ assert.equal(events.find(x=>x.special_slot==='after').type,'team_event');
+ assert.equal(events.find(x=>x.special_slot==='after').double_points,true);
+ assert.equal(events.filter(x=>x.period_end&&x.double_points).length,4);
+ assert.equal(events.filter(x=>x.double_points).length,5);
+ assert.deepEqual(validateSchedule(2027,settings,events).errors,[]);
 });
 test('Nov einde is laatste zaterdag',()=>{
  assert.equal(lastSaturdayNovember(2027),'2027-11-27');
