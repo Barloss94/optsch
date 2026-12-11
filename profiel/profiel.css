@@ -1,5 +1,5 @@
 :root{color-scheme:dark;--bg:#0e1b14;--panel:#172a20;--line:#3a5542;--ink:#f3f5ef;--muted:#a8bbae;--gold:#e4c27a;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#1a3b29 0%,var(--bg) 58%);color:var(--ink)}.shell{max-width:1090px;margin:0 auto;padding:0 20px 70px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 70% 0%,#1a3b29 0%,var(--bg) 58%);background-repeat:no-repeat;color:var(--ink)}.shell{max-width:1090px;margin:0 auto;padding:0 20px 70px}
 .topbar{padding:24px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}.topbar a,.links a{color:var(--gold);text-decoration:none}
 .hero{padding:46px 0 30px;max-width:860px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;margin:0 0 8px}
 .hero h1{font-size:clamp(34px,5vw,56px);letter-spacing:-.03em;line-height:1.04;margin:8px 0 16px}
