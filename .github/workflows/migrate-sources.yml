@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: optsch-source-migration
@@ -52,34 +51,12 @@ jobs:
           test -s sources/ranking/src/utils/reportExport.js
           test -s sources/osc/src/App.jsx
           test -s sources/ohc/assets/ohc-logo.avif
-      - name: Maak de centrale build onafhankelijk van oude repositories
+      - name: Leg alle bronbestanden vast in OPTSCH
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('.github/workflows/deploy.yml')
-          s=p.read_text()
-          start=s.index('      - name: Kopieer vastgepinde competitierevisies')
-          end=s.index('      - name: Bouw Ranking en OSC onder OPTSCH',start)
-          s=s[:start]+ '\n'.join(['      - name: Controleer lokale competitiebroncode','        shell: bash','        run: |','          set -euo pipefail','          test -s sources/ranking/package-lock.json','          test -s sources/ranking/src/utils/reportExport.js','          test -s sources/osc/package-lock.json','          test -s sources/ohc/index.html','']) +s[end:]
-          p.write_text(s)
-          assert 'git clone' not in s and 'RANKING_REF:' not in s
-          readme=Path('README.md')
-          r=readme.read_text()
-          r=r.replace('De bestaande repositories en websites blijven ongemoeid; het nieuwe platform bouwt vastgepinde versies van hun broncode.', 'De bestaande repositories zijn uitsluitend historische back-ups. De volledige broncode staat in deze centrale repository.')
-          r=r.replace('GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de bestaande bronrepos en kopieert de originele OHC-webapp.', 'GitHub Actions bouwt de Ranking- en OSC-Reactmodules vanuit de lokale mappen sources/ranking en sources/osc en kopieert sources/ohc.')
-          r=r.replace('Zie `.github/workflows/deploy.yml` voor de vastgepinde bronrevisies en bouwcontroles.', 'Zie `.github/workflows/deploy.yml` voor de lokale bouwcontroles. Pas competitiecode uitsluitend aan in deze centrale repository.')
-          r += '\n## Centrale broncode\n\n- `sources/ranking/`: volledige Ranking-broncode inclusief JSON-export en evaluatie.\n- `sources/osc/`: volledige OSC-broncode.\n- `sources/ohc/`: volledige OHC-broncode inclusief assets en tests.\n- De portal, Supercup, profiel, meldingen, seizoensbeheer en overige centrale onderdelen blijven in hun bestaande mappen.\n- De oude repositories zijn geen build-afhankelijkheden; hun workflows binnen sources zijn niet actief.\n'
-          readme.write_text(r)
-          PY
-          git add .github/workflows/deploy.yml README.md
           git diff --cached --stat
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Centralize complete Ranking, OSC and OHC sources in OPTSCH"
           git push origin HEAD:main
-      - name: Start centrale publicatie vanuit gemigreerde broncode
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy.yml --ref main --repo "${{ github.repository }}"
