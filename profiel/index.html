@@ -4,19 +4,19 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="./profiel.css">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
-<script defer src="./profiel.js"></script>
+<script defer src="./profiel.js?v=3"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../">← Terug naar OPTSCH</a><strong>OPTSCH · MIJN PROFIEL</strong></header>
 <section class="hero"><p class="eyebrow">JOUW OPTSCH</p>
 <h1>Mijn spelersprofiel</h1>
 <p>Al je persoonlijke indelingen, aankomende toernooien en accountgegevens op één plek. Ranking, OSC, Heads-Up Cup en Supercup — Cashgame blijft apart.</p></section>
-<p id="status" role="status">Profiel controleren…</p>
+<p id="status" role="status">Profiel controleren…</p><button id="retry-profile" class="secondary" type="button" onclick="location.reload()" hidden>Opnieuw proberen</button><script>window.setTimeout(function(){var s=document.getElementById("status");if(s.textContent==="Profiel controleren…"){s.textContent="Het profiel kon niet worden geladen. Probeer opnieuw.";document.getElementById("retry-profile").hidden=false;}},20000);</script>
 <section class="panel" id="not-allowed" hidden><h2>Account in behandeling</h2>
 <p>Je kunt deze pagina gebruiken zodra Barry, Jordi of Daniël je OPTSCH-account heeft goedgekeurd.</p>
 <a href="../">Terug naar OPTSCH</a></section>
 <div id="workspace" hidden>
-<section class="panel"><div class="row heading"><div><p class="eyebrow">Persoonlijke voorkeuren</p><h2>Meldingen en browserpush</h2><p class="muted">Bekijk ontvangen meldingen en stel per competitie in welke pushmeldingen je wilt ontvangen.</p></div><a style="color:var(--gold);font-weight:700" href="../meldingen/">Open meldingencentrum</a></div></section>
+<section class="panel"><div class="row heading"><div><p class="eyebrow">Persoonlijke voorkeuren</p><h2>Meldingen en browserpush</h2><p class="muted">Bekijk ontvangen meldingen en beheer de browser op dit apparaat. Competitievoorkeuren staan bij de competitie.</p></div><a style="color:var(--gold);font-weight:700" href="../meldingen/">Open meldingencentrum</a></div></section>
 <section class="panel">
   <div class="row heading"><div><p class="eyebrow">Account</p><h2 id="profile-name">Mijn gegevens</h2></div>
   <span id="profile-role" class="pill">Speler</span></div>
@@ -40,10 +40,6 @@
   <p class="muted">Je Rankingprofiel is gekoppeld via je bestaande OPTSCH-account. Voor OSC en OHC gebruiken we aparte speler-ID's. Een beheerder controleert deze koppelingen zodat je nooit bij het verkeerde profiel terechtkomt.</p>
   <div class="connections" id="connections"></div>
 </section>
-<section class="panel" id="manager-links" hidden>
-  <p class="eyebrow">Voor OSC- en OHC-beheerders</p><h2>Koppelverzoeken beoordelen</h2>
-  <p class="muted">Controleer de identiteit van de aanvrager vóórdat je een speler-ID bevestigt. Vergelijk niet alleen de naam.</p>
-  <div id="manager-requests"></div>
-</section>
+
 <p id="feedback" role="status" class="feedback" hidden></p>
 </div></div></body></html>
