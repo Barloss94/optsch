@@ -85,7 +85,7 @@ function mount(){
     const field=panel.querySelector('#opt-draft-year'),year=Number(field?.value);
     if(!field?.checkValidity()||!Number.isInteger(year))throw new Error('Kies een geldig jaar.');
     if(!confirm('Een nieuw gezamenlijk concept voor '+year+' aanmaken? Er worden nog geen competities gestart.'))return;
-    const {defaultSettings,generateSchedule}=await import(new URL('season-management/calendar.mjs',base).href);
+    const {defaultSettings,generateSchedule}=await import(new URL('season-management/calendar.mjs?v=20261211-2',base).href);
     const settings=defaultSettings(year),calendar=generateSchedule(year,settings).events;
     await rpc('optsch_save_joint_plan_checked',{p_year:year,p_settings:settings,p_calendar:calendar,p_revision:null});refresh=true;
    }else if(button.hasAttribute('data-save-season')){
