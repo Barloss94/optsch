@@ -99,6 +99,24 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist/ohc"
           cp index.html brand.css layout.css calendar.js share.js "$GITHUB_WORKSPACE/dist/ohc/"
           cp -R assets "$GITHUB_WORKSPACE/dist/ohc/assets"
+      - name: Genereer voorlopige OHC-logo testassets
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Bouw OHC-logotest zonder live logo te wijzigen
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-liberation2
+          python -m pip install --disable-pip-version-check Pillow==11.3.0 numpy==2.2.6 opencv-python-headless==4.12.0.88
+          mkdir -p dist/ohc-logo-test
+          cp ohc-logo-test/index.html ohc-logo-test/test.css ohc-logo-test/test.js dist/ohc-logo-test/
+          node --check ohc-logo-test/test.js
+          python ohc-logo-test/build_assets.py dist/ohc/assets/ohc-logo.avif dist/ohc-logo-test/assets/v1
+          test -s dist/ohc-logo-test/assets/v1/original.png
+          test -s dist/ohc-logo-test/assets/v1/0-29.png
+          test -s dist/ohc-logo-test/assets/v1/1-30.png
       - name: Assembleer één OPTSCH-site
         shell: bash
         run: |
