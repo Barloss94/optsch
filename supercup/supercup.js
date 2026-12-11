@@ -26,14 +26,16 @@ function render(){
    (e.archived_at?' · Archief':' · Actief')+'</option>').join('');
  $('edition-select').value=activeEditionId||'';
  $('edition-selector').hidden=editions.length<2;
- if(!edition){$('competition').hidden=true;$('empty').hidden=false;return;}
+ if(!edition){$('competition').hidden=true;$('empty').hidden=false;$('date-panel').hidden=true;$('admin-panel').hidden=true;return;}
  $('empty').hidden=true;$('competition').hidden=false;
  $('year').textContent=edition.year;
- $('event-date').textContent=niceDate(edition.event_date);
+ $('event-date').textContent=edition.archived_at||edition.date_confirmed_at?niceDate(edition.event_date):'Datum nog in overleg';
  const done=edition.status==='afgerond';
  $('cup-status').textContent=edition.archived_at?'Gearchiveerd':done?'Einduitslag geregistreerd':'Uitslag nog niet geregistreerd';
  $('archive-note').hidden=!edition.archived_at;
  const entries=sortedEntries();
+ $('date-panel').hidden=!isAdmin||Boolean(edition.archived_at)||done||entries.length!==3||!entries.every(q=>q.player_id);
+ $('confirmed-date').value=edition.event_date||'';
  $('competitors').innerHTML=entries.map(q=>{
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
@@ -64,7 +66,7 @@ function render(){
 }
 async function loadCompetitions(){
  const {data:editionRows,error:edError}=await withTimeout(
-  sb.from('supercup_editions').select('id,year,event_date,status,archived_at').order('year',{ascending:false}),
+  sb.from('supercup_editions').select('id,year,event_date,date_confirmed_at,status,archived_at').order('year',{ascending:false}),
   'De Supercup-edities konden niet tijdig worden opgehaald.'
  );
  if(edError)throw edError;
@@ -80,7 +82,7 @@ async function loadCompetitions(){
 }
 async function loadQualifiers(){
  const {data,error}=await withTimeout(
-  sb.from('supercup_qualifiers').select('id,qualification,player_name_snapshot,finish_position').eq('edition_id',activeEditionId),
+  sb.from('supercup_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position').eq('edition_id',activeEditionId),
   'De Supercup-uitslag kon niet tijdig worden opgehaald.'
  );
  if(error)throw error;
@@ -124,6 +126,18 @@ $('edition-select').addEventListener('change',async e=>{
  if(selected)url.searchParams.set('jaar',String(selected.year));
  window.history.replaceState(null,'',url.pathname+url.search);
  try{await loadQualifiers();alert('');}catch(error){alert(error.message,true);}
+});
+$('date-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isAdmin||!approved)return;
+ const date=$('confirmed-date').value;if(!date)return;
+ if(!window.confirm('Is deze datum met alle drie deelnemers afgestemd? Na bevestiging ontvangen zij een melding.'))return;
+ const button=$('save-date');button.disabled=true;
+ try{
+  const {error}=await withTimeout(sb.rpc('optsch_supercup_confirm_date',{p_edition_id:activeEditionId,p_date:date}),'Het opslaan duurt te lang.');
+  if(error)throw error;
+  await loadCompetitions();alert('De Supercupdatum is definitief vastgesteld.');
+ }catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}
+ finally{button.disabled=false;}
 });
 $('result-form').addEventListener('submit',async e=>{
  e.preventDefault();
