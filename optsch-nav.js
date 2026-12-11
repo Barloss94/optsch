@@ -15,8 +15,9 @@
     const label=document.createElement('span');label.textContent=location.pathname.includes('/ranking/')?'Ranking':location.pathname.includes('/osc/')?'OSC':location.pathname.includes('/supercup/')?'Supercup':'Heads-Up Cup';
     const profile=document.createElement('a');profile.href=new URL('profiel/',portalBase).href;
     profile.textContent='Mijn profiel';profile.setAttribute('aria-label','Open mijn OPTSCH-profiel');
-    const right=document.createElement('span');right.style.cssText='display:flex;align-items:center;gap:18px';
-    right.append(profile,label);nav.append(home,right);document.head.append(style);document.body.prepend(nav);
+    const right=document.createElement('span');right.style.cssText='display:flex;align-items:center;gap:12px';
+    const notifications=document.createElement('a');notifications.href=new URL('meldingen/',portalBase).href;notifications.textContent='Meldingen';notifications.setAttribute('aria-label','Open OPTSCH-meldingencentrum');
+    right.append(profile,notifications,label);nav.append(home,right);document.head.append(style);document.body.prepend(nav);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',insert,{once:true});else insert();
 })();
