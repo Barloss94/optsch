@@ -126,7 +126,7 @@ function mount(){
  const nav=document.getElementById('optsch-global-nav');
  panel=document.createElement('section');panel.id='optsch-competition-settings';panel.hidden=true;
  panel.innerHTML='<div class="opt-heading"><h2>'+e(names[module])+' · Instellingen</h2><button type="button" data-close>Sluiten</button></div><p class="opt-muted">Gedeelde competitie-instellingen en beheeracties voor '+e(names[module])+'.</p><p id="optsch-settings-status" role="status"></p><button type="button" data-refresh>Vernieuwen</button><div id="optsch-settings-content"></div>';
- const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('competition-settings.css?v=12',base).href;document.head.append(css);
+ const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('competition-settings.css?v=13',base).href;document.head.append(css);
  if(nav)nav.after(panel);else document.body.prepend(panel);
  content=panel.querySelector('#optsch-settings-content');status=panel.querySelector('#optsch-settings-status');
  const toggle=document.createElement('button');toggle.type='button';toggle.hidden=true;toggle.textContent='Beheerinstellingen';toggle.id='optsch-settings-toggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
