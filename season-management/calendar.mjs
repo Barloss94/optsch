@@ -42,6 +42,14 @@ export function defaultSettings(year){
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
  };
 }
+// Conceptregels worden vóór de gezamenlijke kalender vastgelegd.
+export function draftSettings(year){
+ const cfg=defaultSettings(year);
+ // De voorgestelde 2027-indeling is gebaseerd op de reeds besproken 34 rondes.
+ // Voor andere jaren stelt de Rankingbeheerder zelf de periode-indeling vast.
+ cfg.ranking.periods=year===2027?[[1,2,3,4,5,6,7,8],[9,10,11,12,13,14,15,16],[17,18,19,22,23,24,25,26],[27,28,29,30,31,32,33,34]].map(rounds=>({rounds,best:6})):[];
+ return cfg;
+}
 const rankingTypes=new Set(['ranking','team_event']);
 const label={ranking:'Ranking',team_event:'Team Event',osc_qual:'OSC-kwalificatie',
   osc_quarter:'OSC-kwartfinale',osc_semi:'OSC-halve finale',
