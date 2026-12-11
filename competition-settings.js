@@ -28,6 +28,16 @@ async function external(){if(module!=='ohc')return '';
 const [rows,choices]=await Promise.all([rpc('optsch_external_identity_candidates',{p_source:'ohc'}),rpc('optsch_player_link_choices',{p_search:null})]);
 const safe=choices.filter(p=>p.name!=='Cashgame-deelnemer');
 return section('OHC-identiteiten controleren',rows.length?rows.map(r=>'<div class="opt-review" data-external="'+e(r.source_ref)+'"><strong>'+e(r.name)+'</strong><label>Juiste centrale speler<select>'+options(safe,r.suggested_player_id)+'</select></label><button type="button" data-verify>Identiteit bevestigen</button></div>').join(''):'<p>Alle OHC-identiteiten zijn gecontroleerd.</p>');}
+let seasonDraft=null;
+async function seasonEditor(){
+ if(module==='ohc')return section('Nieuwe editie','<p>De OHC heeft een eigen, niet aan de gezamenlijke kalender gebonden editie. Wijzig de naam, inschrijfdeadline en speelperiodes in het eigen OHC-beheer.</p><a href="#beheer-instellingen" data-close>Open editie-instellingen</a>');
+ const v=await rpc('optsch_competition_season_draft',{p_competition:module});seasonDraft=v.draft;
+ if(!v.draft)return section('Nieuw seizoen voorbereiden','<p>Er is nog geen gezamenlijk conceptseizoen. De hoofdbeheerder kan een concept aanmaken; daarna kan iedere competitie haar eigen instellingen wijzigen.</p>'+(v.can_create?'<label>Jaar <input type="number" id="opt-draft-year" min="2027" max="2100" value="'+e(v.next_year)+'"></label><button type="button" data-create-season>Concept aanmaken</button>':'')+'<p><a href="'+e(new URL('season-management/',base).href)+'">Gezamenlijke seizoenvoorbereiding</a></p>');
+ const d=v.draft,s=d.settings||{};
+ const num=(key,label,min,max,step,def)=>'<label>'+e(label)+'<input data-season-key="'+key+'" type="number" required min="'+min+'" max="'+max+'" step="'+step+'" value="'+e(s[key]??def)+'"></label>';
+ let fields=module==='ranking'?num('buy_in','Buy-in (€)',0.5,1000,0.5,7.5)+num('best_results_count','Aantal meetellende resultaten',1,34,1,22)+'<label><input type="checkbox" data-season-key="copy_players" '+(s.copy_players!==false?'checked':'')+'> Bestaande spelers en aliassen meenemen</label>':module==='osc'?num('buy_in','Buy-in (€)',0.5,1000,0.5,15)+num('costs','Organisatiekosten (€)',0,10000,0.01,0)+num('qualifiers','Aantal kwalificatie-SNG’s',4,7,1,5)+num('max_players','Maximum deelnemers',9,100,1,63):'<label>Voorgestelde Supercupdatum (optioneel)<input data-season-key="event_date" type="date" value="'+e(s.event_date||'')+'"></label><p class="opt-muted">Dit is een voorstel. De speeldatum wordt pas definitief na overleg met de geplaatste spelers.</p>';
+ return section('Conceptseizoen '+d.year,'<p class="opt-muted">Revisie '+d.revision+' · wijzigingen gelden alleen voor het nieuwe seizoen. Bij gewijzigde instellingen vervallen de eerdere akkoorden.</p><div class="opt-season-fields">'+fields+'</div><button type="button" data-save-season>Seizoensinstellingen opslaan</button><p><a href="'+e(new URL('season-management/',base).href)+'">Gezamenlijke kalender en goedkeuringen</a></p>');
+}
 async function load(){
  if(busy)return;
  message('Instellingen laden…');
@@ -42,7 +52,7 @@ async function load(){
   content.innerHTML=manager?prefs(state)+rules(state):'<p>Er zijn geen beheerinstellingen voor jouw account in deze competitie.</p>';
   if(manager){
    if(module==='ohc')content.insertAdjacentHTML('beforeend',section('Toernooibeheer','<a href="#beheer-bestanden" data-close>Open OHC-toernooibeheer</a>'));
-   const results=await Promise.allSettled([aliases(),requests(),external()]);
+   const results=await Promise.allSettled([seasonEditor(),aliases(),requests(),external()]);
    for(const result of results)content.insertAdjacentHTML('beforeend',result.status==='fulfilled'?result.value:section('Spelersbeheer','<p>Kon dit onderdeel niet laden: '+e(result.reason?.message||result.reason)+'</p>'));
   }
   content.insertAdjacentHTML('beforeend','<p class="opt-muted">Persoonlijke spelersmeldingen en browserpush beheer je via <a href="'+e(new URL('profiel/#meldingsinstellingen',base).href)+'">Mijn spelersprofiel</a>.</p>');
@@ -64,12 +74,29 @@ function mount(){
  toggle.addEventListener('click',()=>panel.hidden?open():close());
  panel.addEventListener('change',async ev=>{const input=ev.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});message('Voorkeur opgeslagen.');}catch(err){input.checked=!input.checked;message(err.message,true);}finally{input.disabled=false;}});
  panel.addEventListener('click',async ev=>{
-  const button=ev.target.closest('[data-close],[data-refresh],[data-save],[data-alias],[data-link],[data-verify]');if(!button)return;
+  const button=ev.target.closest('[data-close],[data-refresh],[data-save],[data-alias],[data-link],[data-verify],[data-save-season],[data-create-season]');if(!button)return;
   if(button.hasAttribute('data-close')){close();return;}if(button.hasAttribute('data-refresh')){await load();return;}if(busy)return;
   busy=true;button.disabled=true;
   let refresh=false;
   try{
-   if(button.hasAttribute('data-save')){
+   if(button.hasAttribute('data-create-season')){
+    const field=panel.querySelector('#opt-draft-year'),year=Number(field?.value);
+    if(!field?.checkValidity()||!Number.isInteger(year))throw new Error('Kies een geldig jaar.');
+    if(!confirm('Een nieuw gezamenlijk concept voor '+year+' aanmaken? Er worden nog geen competities gestart.'))return;
+    const {defaultSettings,generateSchedule}=await import(new URL('season-management/calendar.mjs',base).href);
+    const settings=defaultSettings(year),calendar=generateSchedule(year,settings).events;
+    await rpc('optsch_save_joint_plan_checked',{p_year:year,p_settings:settings,p_calendar:calendar,p_revision:null});refresh=true;
+   }else if(button.hasAttribute('data-save-season')){
+    if(!seasonDraft)throw new Error('Geen open conceptseizoen.');
+    const values={};
+    for(const input of panel.querySelectorAll('[data-season-key]')){
+     if(!input.checkValidity()||(input.type==='number'&&input.value===''))throw new Error('Controleer de ingevulde instellingen.');
+     values[input.dataset.seasonKey]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
+    }
+    const result=await rpc('optsch_save_competition_season_draft',{p_year:seasonDraft.year,p_competition:module,p_revision:seasonDraft.revision,p_settings:values});
+    refresh=true;message(result.calendar_needs_review?'Opgeslagen. Pas de gezamenlijke kalender aan voor het gewijzigde aantal OSC-kwalificaties.':'Seizoensinstellingen opgeslagen.');
+    if(result.calendar_needs_review)alert('De OSC-instellingen zijn opgeslagen. Het aantal kwalificatie-SNG’s in de gezamenlijke kalender moet nog worden aangepast.');
+   }else if(button.hasAttribute('data-save')){
     const row=button.closest('[data-rule]'),hours=row.querySelector('input[type=number]');if(hours.value===''||!hours.checkValidity())throw new Error('Kies 0–720 hele uren.');
     await rpc('optsch_notification_reminder',{p_code:row.dataset.rule,p_hours:Number(hours.value),p_enabled:row.querySelector('input[type=checkbox]').checked});message('Herinneringstermijn opgeslagen.');
    }else if(button.hasAttribute('data-alias')){
