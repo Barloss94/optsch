@@ -120,6 +120,21 @@ function renderHistory(){
  }
  $('history-content').innerHTML=body;
 }
+let xpLoading=false;
+async function loadPersonalXP(){
+ if(xpLoading)return;xpLoading=true;$('refresh-xp').disabled=true;$('xp-status').textContent='XP laden…';
+ try{
+ const data=await rpc('optsch_xp_rankings');
+ const all=(data.all_time||[]).find(r=>r.mine),years=(data.seasonal||[]).filter(r=>r.mine);
+ if(!all){$('xp-personal').innerHTML='<p class="empty">Nog geen XP aan je spelersprofiel gekoppeld.</p>';$('xp-status').textContent='';return;}
+ const current=years.find(r=>r.season_year===data.reference_year);
+ const fmt=v=>new Intl.NumberFormat('nl-NL',{maximumFractionDigits:2}).format(Number(v)||0);
+ let body=stats([['All-Time positie','#'+all.position],['Gewogen XP',fmt(all.xp)],['Levenslang verdiend',fmt(all.raw_xp)],['Seizoen '+data.reference_year,current?'#'+current.position+' · '+fmt(current.xp)+' XP':'Nog geen XP']]);
+ body+='<h3>XP per seizoen</h3>'+table(['Seizoen','Positie','Ranking','OSC','OHC','Supercup','XP','Weging'],years.map(r=>[r.season_year,'#'+r.position,fmt(r.ranking),fmt(r.osc),fmt(r.ohc),fmt(r.supercup),fmt(r.xp),([100,75,60,50,40][data.reference_year-r.season_year]??10)+'%']));
+ $('xp-personal').innerHTML=body;$('xp-status').textContent='De seizoenspositie gebruikt 100% van de XP. De All-Time positie is gewogen.';
+ }catch(err){$('xp-status').textContent='XP laden mislukt: '+(err.message||err);}
+ finally{xpLoading=false;$('refresh-xp').disabled=false;}
+}
 async function loadHistory(){
  if(historyLoading)return;historyLoading=true;$('refresh-history').disabled=true;$('history-status').textContent='Resultaten laden…';
  try{history=await rpc('optsch_my_competition_history');renderHistory();renderConnections(viewer);$('history-status').textContent='';}
@@ -227,9 +242,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
    await load();
    $('workspace').hidden=false;
    void loadHistory();
+   void loadPersonalXP();
    void initNotifications(session.user.id).catch(err=>notificationFeedback(err.message||String(err),true));
  }catch(error){$('status').textContent='Toegang controleren mislukt: '+(error.message||error);$('retry-profile').hidden=false;return;}
  $('refresh').addEventListener('click',()=>{void load();void loadHistory();});
+ $('refresh-xp').addEventListener('click',()=>void loadPersonalXP());
  $('refresh-history').addEventListener('click',()=>void loadHistory());
  $('history-edition').addEventListener('change',ev=>{editions[historyModule]=Number(ev.target.value);renderHistory();});
  document.querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>{historyModule=b.dataset.history;renderHistory();}));
