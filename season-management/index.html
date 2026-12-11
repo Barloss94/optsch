@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seizoensbeheer | OPTSCH</title><meta name="theme-color" content="#102019">
 <link rel="stylesheet" href="./season-management.css">
-<script defer src="./season-management.js?v=3"></script>
+<script defer src="./season-management.js?v=4"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../" class="back">← Terug naar OPTSCH</a><strong>OPTSCH · BEHEER</strong></header>
@@ -23,7 +23,7 @@
 </section>
 <div id="editing">
 <section class="grid-three">
-<article class="panel"><div class="symbol">♠</div><h2>Ranking</h2><p class="muted">34 rondes, inclusief Team Event. Oude uitslagen en betalingen gaan nooit mee.</p>
+<article class="panel"><div class="symbol">♠</div><h2>Ranking</h2><p class="muted">Het ingestelde aantal rondes, inclusief Team Event. Oude uitslagen en betalingen gaan nooit mee.</p>
 <label>Buy-in (€)<input id="ranking-buy-in" type="number" min="0.5" max="1000" step="0.25" value="7.5"></label>
 <label>Bijdrage finalepot per buy-in (€)<input id="ranking-final-contribution" type="number" min="0" max="999.75" step="0.25" value="2.5"></label><label>Meetellende resultaten<input id="best-results" type="number" min="1" max="34" value="22"></label>
 <label class="check"><input id="copy-players" type="checkbox" checked> Bestaande spelers en aliassen meenemen</label></article>
@@ -37,7 +37,7 @@
 <p class="muted tiny">De Supercup is gekoppeld aan dezelfde jaargang, maar mag na de Rankingfinale plaatsvinden.</p></article>
 </section>
 <section class="panel"><h2>Gedeelde speelkalender</h2>
-<p class="muted">De zesdaagse cyclus is leidend. Vier OSC-kwalificaties gebruiken vaste cyclusdagen in maart; extra OSC-kwalificaties krijgen aanvullende dagen in maart/april. Zo blijven 34 Rankingrondes beschikbaar zonder lege gereserveerde cyclusdagen.</p>
+<p class="muted">De ingestelde speelcyclus is leidend. Vier OSC-kwalificaties gebruiken vaste cyclusdagen in maart; extra OSC-kwalificaties krijgen aanvullende dagen in maart/april. Zo blijft het gewenste aantal Rankingrondes beschikbaar zonder lege gereserveerde cyclusdagen.</p>
 <div class="form-grid">
 <label>Eerste cyclusdag<input type="date" id="cycle-start"></label>
 <label>Start zomerstop<input type="date" id="summer-start"></label>
