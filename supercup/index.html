@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
 <meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
 <link rel="stylesheet" href="./supercup.css">
-<script defer src="./supercup.js?v=2"></script>
+<script defer src="./supercup.js?v=3"></script>
 </head><body><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
 <section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
@@ -35,6 +35,7 @@ window.setTimeout(function(){
 <div id="champion" class="champion" hidden><p class="eyebrow">Winnaar van de Supercup</p><h2 id="champion-name"></h2></div>
 <p id="pending-result" class="pending" hidden>De einduitslag van deze editie is nog niet vastgelegd. De kwalificatieplaatsen zijn wel bevestigd.</p>
 </section>
+<section class="panel" id="date-panel" hidden><h2>Supercupdatum definitief vaststellen</h2><p class="note">Leg de datum pas vast nadat je met alle drie de deelnemers hebt overlegd. Na bevestiging krijgen de deelnemers een melding.</p><form id="date-form"><label>Afgesproken datum <input id="confirmed-date" type="date" required></label><button type="submit" id="save-date">Datum definitief vastleggen</button></form></section>
 <section class="panel" id="admin-panel" hidden><h2>Supercup-einduitslag registreren of corrigeren</h2>
 <p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle drie de posities zijn ingevuld.</p>
 <form id="result-form"><div id="admin-results"></div><button id="save-results" type="submit">Einduitslag opslaan</button></form></section>
