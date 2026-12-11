@@ -101,13 +101,14 @@ function renderHistory(){
  const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0);
  const completed=r=>String(r.status||'').toLowerCase()==='afgerond';
  const statusLabel=r=>completed(r)?'Afgerond':Number(r.position)>0?'Uitslag verwerkt':(r.status||'Ingepland');
- const qualificationLabel=r=>{
+ const resultLabel=r=>{
   if(!completed(r)||!(Number(r.position)>0))return '—';
-  if(r.round==='finale')return Number(r.position)===1?'Kampioen':'Finalist';
+  if(r.round==='finale')return position(r.position)+' plaats';
   return r.qualified===true?'Door':r.qualified===false?'Uitgeschakeld':'—';
  };
  body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>Number(r.position)===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.round!=='finale'&&r.qualified===true).length)]]);
- body+=table(['Ronde / tafel','Datum','Plaats','Status','Kwalificatie','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),qualificationLabel(r),euro(r.prize)]));
+ body+='<p class="muted tiny">De tafelplaats geldt alleen voor de gespeelde SNG. Pas in de finale wordt de eindpositie van het OSC-seizoen bepaald.</p>';
+ body+=table(['Ronde / tafel','Datum','Tafelplaats','Status','Resultaat','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),resultLabel(r),euro(r.prize)]));
  }else if(module==='ohc'){
  const rows=x.results||[],wins=rows.filter(r=>r.outcome==='Gewonnen').length,losses=rows.filter(r=>r.outcome==='Verloren').length;
  body=stats([['Gespeelde duels',number(wins+losses)],['Gewonnen',number(wins)],['Verloren',number(losses)]]);
