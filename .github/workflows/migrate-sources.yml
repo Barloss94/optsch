@@ -62,7 +62,7 @@ jobs:
           s=p.read_text()
           start=s.index('      - name: Kopieer vastgepinde competitierevisies')
           end=s.index('      - name: Bouw Ranking en OSC onder OPTSCH',start)
-          s=s[:start]+ '\\n'.join(['      - name: Controleer lokale competitiebroncode','        shell: bash','        run: |','          set -euo pipefail','          test -s sources/ranking/package-lock.json','          test -s sources/ranking/src/utils/reportExport.js','          test -s sources/osc/package-lock.json','          test -s sources/ohc/index.html','']) +s[end:]
+          s=s[:start]+ '\n'.join(['      - name: Controleer lokale competitiebroncode','        shell: bash','        run: |','          set -euo pipefail','          test -s sources/ranking/package-lock.json','          test -s sources/ranking/src/utils/reportExport.js','          test -s sources/osc/package-lock.json','          test -s sources/ohc/index.html','']) +s[end:]
           p.write_text(s)
           assert 'git clone' not in s and 'RANKING_REF:' not in s
           readme=Path('README.md')
