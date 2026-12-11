@@ -1,0 +1,7 @@
+export default function PeriodStandings({periods=[],direct=false}){
+ if(!periods.length)return null;
+ return <section style={{margin:"18px 0",padding:16,border:"1px solid #49503e",borderRadius:12,background:"#191e18"}}>
+ <h3 style={{marginTop:0}}>Periodestand</h3><p style={{color:"#aaa"}}>Per periode tellen alleen de beste ingestelde resultaten. {direct?"De kampioen van een afgeronde periode verdient een directe finaleplaats; een speler kan maar één plaats krijgen.":"De periodepunten staan los van de algemene finaleplaatsing."}</p>
+ {periods.map(p=><details key={p.number} style={{padding:12,borderTop:"1px solid #444"}}><summary style={{cursor:"pointer",fontWeight:700}}>Periode {p.number} · {p.complete?"Afgerond":"Voorlopig"} · beste {p.best} van {p.rounds.length}{p.complete&&p.players.length?" · "+p.players[0].displayName:""}</summary>
+ <p style={{fontSize:12,color:"#aaa"}}>Rondes: {p.rounds.join(", ")}</p><div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}><thead><tr>{["Positie","Speler","Punten","Gespeeld"].map(x=><th key={x} style={{padding:8}}>{x}</th>)}</tr></thead><tbody>{p.players.map((x,i)=><tr key={x.id} style={{borderTop:"1px solid #333"}}><td style={{padding:8}}>{i+1}</td><td>{x.displayName}{i===0&&p.complete&&direct?" · Finaleplaats":""}</td><td>{x.periodPoints}</td><td>{x.periodPlayed}</td></tr>)}</tbody></table>{!p.players.length&&<p>Nog geen uitslagen.</p>}</div></details>)}</section>
+}

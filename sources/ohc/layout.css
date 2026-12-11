@@ -1,0 +1,453 @@
+
+/* OHC - rustige, taakgerichte informatiearchitectuur */
+:root { --content:1220px; }
+#main{padding-top:25px;padding-bottom:35px;min-height:64vh}
+#main>.hero{margin-top:0}
+.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;padding:10px 2px 23px}
+.page-heading-copy{max-width:790px}
+.page-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#e7c58e;margin-bottom:9px;font-family:Inter,system-ui,sans-serif}
+.page-heading h1{font-family:Inter,system-ui,sans-serif;font-size:clamp(27px,3.4vw,40px);font-weight:750;letter-spacing:-.5px;line-height:1.25;margin:0 0 10px;color:#fff0d1}
+.page-heading p{font-size:13px;line-height:1.6;color:#bdb1c5;margin:0;max-width:720px}
+.page-heading-status{white-space:nowrap;flex-shrink:0}
+.page-subnav{display:flex;align-items:center;gap:8px;overflow:auto;padding:0 2px 15px;margin-bottom:10px;scrollbar-width:thin;scrollbar-color:#846a58 transparent;max-width:100%}
+.page-subnav button{font-size:12px;font-weight:750;white-space:nowrap;padding:10px 13px;border:1px solid #574663;background:#211b2b;color:#dacde1;border-radius:10px;transition:background .16s,color .16s}
+.page-subnav button.active,.page-subnav button[aria-current="page"]{background:linear-gradient(125deg,#4d3921,#382638);border-color:#bb9652;color:#ffe9ad}
+.page-subnav button:hover{background:#38263d;color:#fff4dd}
+.panel{margin-bottom:16px}
+.panel>.sectiontitle{margin-bottom:15px}
+.panel>p.smalltext{max-width:890px}
+.readable{max-width:870px;line-height:1.7}
+.launch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.launch-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+.launch-card{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:left;padding:20px;min-height:144px;border-radius:15px;border:1px solid #58475e;background:linear-gradient(145deg,#25202e,#15121c);color:#efe9f1;transition:transform .18s,border-color .18s,background .18s;position:relative}
+.launch-card:hover{transform:translateY(-2px);border-color:#d7aa5c;background:linear-gradient(145deg,#30253a,#201925)}
+.launch-card:focus-visible{outline:2px solid #ffe49a;outline-offset:3px}
+.launch-icon{display:grid;place-items:center;background:#3d2b3c;border:1px solid #70517d;border-radius:11px;width:40px;height:40px;font-size:21px}
+.launch-title{display:block;color:#ffe9bb;font-weight:700;font-size:16px;line-height:1.4;letter-spacing:.05px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.launch-description{font-size:13px;line-height:1.6;color:#c8bfce;max-width:310px}
+.launch-card::after{content:"›";position:absolute;right:17px;top:14px;color:#eac471;font-size:25px;font-weight:300}
+.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.dashboard-head h2{margin:0;font-size:20px}
+.dashboard-status{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;background:linear-gradient(115deg,#1e1725,#18251d);border:1px solid #785d4e;border-radius:17px;padding:21px 24px;margin:18px 0 16px}
+.dashboard-status-label{color:#c6b5c4;font-size:11px;font-weight:850;letter-spacing:1.2px;text-transform:uppercase}
+.dashboard-status-title{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#ffe9ba;font-weight:750;letter-spacing:-.2px;line-height:1.36;font-size:23px;margin:6px 0}
+.dashboard-status-description{font-size:12px;color:#c4b8c5;line-height:1.6}
+.dashboard-status .btn{white-space:nowrap}
+.overview-progress{margin-top:10px}
+.overview-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.quick-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.quick-metric{background:#1d1823;border:1px solid #514052;padding:15px;border-radius:12px}
+.quick-metric b{display:block;color:#ffe6b6;font-size:19px;font-weight:750;letter-spacing:0;line-height:1.35;font-family:Inter,system-ui,sans-serif}
+.quick-metric span{font-size:11px;color:#b9adbe}
+.round-filter-bar{display:flex;gap:7px;overflow-x:auto;padding:12px 0 16px;align-items:center;margin:8px 0 6px;border-top:1px solid #4f3a50;scrollbar-width:thin}
+.round-filter-label{font-size:11px;color:#ab9db0;white-space:nowrap;font-weight:800;padding-right:7px}
+.round-filter-btn{border:1px solid #62516a;background:#201a28;color:#d9cadd;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:750;white-space:nowrap}
+.round-filter-btn.active{color:#241c13;background:linear-gradient(120deg,#fce6a6,#d3a44d);border-color:#f1cb84}
+.round-filter-btn:not(.active):hover{border-color:#c69b61;color:#ffe6b0}
+.roundgroup{margin-bottom:20px}
+.roundgroup:last-child{margin-bottom:5px}
+.roundgroup>.grouphead,.roundgroup>.headingline{background:#251c2a;border:1px solid #634d61;border-radius:11px;padding:12px 15px;margin:0 0 10px}
+.roundgroup>.grouphead .headingline{background:none;border:none;padding:0;margin:0}
+.roundgroup>.headingline{font-size:14px;color:#ffe5b1}
+.roundgroup>.grouphead h3{font-size:14px}
+.roundgroup .infoitem.matchadmin{padding:15px 18px}
+.matchadmin .line{gap:9px;flex-wrap:wrap}
+.matchadmin .selectwinner{padding-top:2px}
+.scheduleline{grid-template-columns:minmax(0,1.6fr) minmax(135px,.58fr) auto}
+.scheduleline .when{min-width:0}
+.scheduleline strong{line-height:1.6}
+.help-details{background:#17121e;border:1px solid #594960;padding:12px 15px;border-radius:11px;margin:0 0 20px}
+.help-details summary{cursor:pointer;color:#e3c487;font-size:13px;font-weight:800}
+.help-details p{line-height:1.7;margin:13px 0 0;color:#bdb0c5}
+.panel-intro{max-width:860px;line-height:1.7;color:#bdb0c5;font-size:13px;margin-bottom:16px}
+.player-search{max-width:480px;margin:6px 0 20px}
+.admin-banner{display:flex;justify-content:space-between;align-items:center;gap:15px;background:#2b1d2c;border:1px solid #6e5368;padding:16px 20px;border-radius:13px;margin-bottom:15px}
+.admin-banner strong{color:#ffe3ad}
+.admin-banner p{margin:5px 0 0;font-size:12px;color:#bdafc3}
+.admin-subtle{font-size:12px;line-height:1.7;color:#ad9faf}
+.admin-page-actions{margin:13px 0 20px}
+.admin-lottery-status{padding:18px 20px;border:1px solid #695073;border-radius:14px;background:#1a1725;margin-bottom:15px}
+.admin-lottery-status h3{margin:0 0 8px;color:#ffdfad}
+.admin-lottery-status p{line-height:1.7;font-size:13px;color:#c4b5c9}
+.admin-lottery-status .btnbar{margin-top:14px}
+.management-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.management-grid .launch-card{min-height:136px}
+.formgrid .field{min-width:0}
+.tablewrap{width:100%;overflow:auto}
+.table th,.table td{vertical-align:middle}
+.table td{overflow-wrap:anywhere}
+.tablewrap .table{min-width:560px}
+#main>.panel,.main-section>.panel{scroll-margin-top:110px}
+#ohcResults{scroll-margin-top:150px}
+.footer{margin-top:16px}
+@media(max-width:960px){
+ .launch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topinner{padding-bottom:14px}
+ .scheduleline{grid-template-columns:minmax(0,1.5fr) minmax(110px,.6fr)}
+ .scheduleline>div:last-child{grid-column:1/-1}
+ .management-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ #main{padding-top:18px}
+ .page-heading{flex-direction:column;align-items:flex-start;gap:10px;padding:4px 0 18px}
+ .page-heading h1{font-size:29px;margin-bottom:7px}
+ .page-heading p{font-size:12px}
+ .page-heading-status{white-space:normal}
+ .page-subnav{margin:0 -1px 14px;padding-bottom:13px}
+ .page-subnav button{font-size:11px;padding:9px 11px}
+ .launch-grid,.launch-grid.compact,.management-grid{grid-template-columns:1fr}
+ .launch-card,.management-grid .launch-card{min-height:112px;padding:16px 16px 16px 63px;gap:5px}
+ .launch-icon{position:absolute;left:13px;top:17px;width:36px;height:36px;font-size:18px}
+ .launch-card::after{top:9px}
+ .dashboard-status{grid-template-columns:1fr;padding:17px}
+ .dashboard-status .btn{justify-self:start}
+ .dashboard-status-title{font-size:20px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-height:115px}
+ .quick-metrics{grid-template-columns:1fr 1fr}
+ .admin-banner{flex-direction:column;align-items:flex-start}
+ .round-filter-bar{margin-right:-7px}
+ .panel{padding:17px}
+ .scheduleline{grid-template-columns:1fr;gap:8px}
+ .scheduleline>div:last-child{grid-column:auto}
+ .roundgroup>.grouphead{align-items:flex-start}
+ .roundgroup>.grouphead .pill{white-space:normal}
+ .matchadmin .line{flex-direction:column;align-items:flex-start}
+}
+@media print {
+ .page-subnav,.round-filter-bar,.admin-banner,.launch-grid,.management-grid,.dashboard-status .btn{display:none!important}
+ .roundgroup.hidden{display:block!important}
+ .page-heading h1{color:#111}
+ .page-heading p{color:#555}
+}
+
+/* Loting: veilige handmatige plek-wissels voor ronde 1 */
+#roundOneSwap{border-color:#806242;box-shadow:inset 0 1px 0 #dfba6320,0 13px 35px #0002}
+#roundOneSwap .field select{width:100%;min-width:0;min-height:46px;background:#15111e;border:1px solid #79647a;color:#f6edfa;border-radius:10px;padding:11px 12px}
+#roundOneSwap .field select:focus{outline:2px solid #e5be72;outline-offset:2px}
+.swap-preview{background:linear-gradient(145deg,#241e29,#17141c);border:1px solid #6a526a;border-radius:14px;padding:17px;margin-top:10px}
+.swap-preview h3{font-size:15px;color:#ffe6b4;margin-bottom:14px}
+.swap-preview .rows{grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}
+.swap-preview-row{background:#17141f;border:1px solid #4e4456;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;line-height:1.45}
+.swap-preview-row strong{color:#f5d494;font-size:12px}
+.swap-preview-row .vs{margin:0 5px;color:#e2aa63}
+.swap-risk-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:12px;font-size:13px}
+.swap-risk-row strong{color:#e7d5e6}
+.swap-preview .notice{margin:11px 0}
+.swap-preview .notice ul{padding-left:19px;margin:8px 0 0}
+.swap-preview .notice li{margin-bottom:7px;line-height:1.55}
+.swap-preview .btn{min-height:44px}
+@media(max-width:620px){
+ .swap-preview{padding:13px}
+ .swap-preview .rows{grid-template-columns:1fr}
+ #roundOneSwap .formgrid{grid-template-columns:1fr}
+ .swap-preview .btnbar .btn{width:100%}
+}
+
+/* Multi-toernooi: ISO-weken, reset/archief en historische toernooien */
+.week-editor{display:grid;gap:11px;margin-top:17px}
+.week-editor-row{display:grid;grid-template-columns:minmax(125px,.72fr) minmax(145px,1fr) minmax(145px,1fr) minmax(220px,1.4fr);align-items:start;gap:13px;border:1px solid #594862;background:linear-gradient(125deg,#211b2b,#17131f);border-radius:13px;padding:16px}
+.week-editor-row .field{margin-bottom:0;min-width:0}
+.week-editor-row .field input{min-height:44px;min-width:0;width:100%;background:#100f17;border:1px solid #68556d;color:#fff3db;border-radius:10px;padding:10px 12px}
+.week-editor-row .field input:focus{outline:2px solid #e6be76;outline-offset:2px}
+.week-editor-number{display:flex;flex-direction:column;gap:9px;padding-top:20px}
+.week-editor-number b{color:#f7daa0;font:850 15px 'Exo 2',sans-serif}
+.week-editor-number .tag{white-space:normal}
+.danger-zone{border:1px solid #98634a!important;background:linear-gradient(150deg,#251b27,#19141d 80%)!important}
+.danger-zone h2{color:#ffe0b9}
+.danger-zone .management-grid{align-items:stretch}
+.danger-action{display:flex;flex-direction:column;align-items:flex-start;border:1px solid #664757;background:#1d1721;border-radius:14px;padding:20px;gap:12px}
+.danger-action h3{margin:0;color:#ffdfa4;font-size:17px}
+.danger-action p{line-height:1.65;font-size:12px;color:#d6c8d3;margin:0}
+.danger-action .field{width:100%;margin-bottom:0}
+.danger-action .btnbar{margin-top:auto}
+.danger-action .btn{min-height:44px}
+.danger-action .btn.danger{background:linear-gradient(135deg,#693039,#431e2b);border-color:#b8606b;color:#ffd5d6}
+.archive-list{display:grid;gap:12px}
+.archive-item{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:17px 18px;border-radius:12px;background:#211b29;border:1px solid #604c60}
+.archive-item strong{display:block;color:#ffe0af;font-size:15px;margin-bottom:8px}
+.archive-item .tag{display:block}
+.archive-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:25px;background:linear-gradient(125deg,#1f2224,#251b30);border:1px solid #a48355;border-radius:17px;padding:25px 28px;margin-bottom:18px}
+.archive-intro h2{font-family:Inter,system-ui,sans-serif;font-size:28px;font-weight:750;line-height:1.3;margin:13px 0;color:#ffe7b8}
+.archive-intro p{max-width:750px;color:#c7bdc9;font-size:12px;line-height:1.6;margin:0}
+.archive-intro .btn{flex-shrink:0}
+.archive-subnav{margin-bottom:17px}
+@media(max-width:1100px){
+ .week-editor-row{grid-template-columns:minmax(100px,.7fr) 1fr 1fr}
+ .week-editor-row .field:last-child{grid-column:2/-1}
+ .week-editor-number{grid-row:1/3}
+}
+@media(max-width:700px){
+ .week-editor-row{grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+ .week-editor-number{grid-row:auto;grid-column:1/-1;padding-top:0;flex-direction:row;align-items:center;justify-content:space-between}
+ .week-editor-row .field:last-child{grid-column:1/-1}
+ .archive-intro{flex-direction:column;padding:20px}
+ .archive-intro .btn{align-self:flex-start}
+ .archive-item{flex-direction:column;align-items:flex-start}
+ .archive-item .btn{width:100%}
+ .danger-zone .management-grid{grid-template-columns:1fr}
+ .danger-action{padding:17px}
+ .danger-action .btn{width:100%}
+}
+
+/* OSC-style deelbare rondeposters: overzichtelijk en mobiel */
+.share-panel{max-width:1180px;margin-inline:auto}
+.share-panel .sectiontitle{gap:14px;flex-wrap:wrap}
+.share-controls{margin:20px 0 10px;align-items:end}
+.share-controls .field{min-width:0}
+.share-controls select{width:100%;min-height:46px;border:1px solid #755c70;border-radius:11px;background:#17131d;color:#f8e9cf;padding:10px 13px;font-size:14px}
+.share-controls select:focus-visible{outline:2px solid #e7bb73;outline-offset:3px}
+.share-selection-note{min-height:46px;border:1px dashed #775c75;border-radius:11px;color:#bfb3c8;padding:12px 15px;font-size:13px;display:flex;align-items:center}
+.share-shortcut{margin:0 0 16px}
+.share-actions{gap:12px;margin:22px 0 12px}
+.share-actions .btn{min-height:46px}
+.share-actions button:disabled{opacity:.45;cursor:not-allowed}
+.share-advice{max-width:850px;line-height:1.6}
+.share-preview-section{margin-top:24px;border-top:1px solid #604960;padding-top:20px}
+.share-preview-head{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 16px;flex-wrap:wrap}
+.share-preview-head h3{font-size:19px;color:#f8dca6;margin:0}
+.share-poster-preview{width:100%;max-width:570px;margin:auto;border:1px solid #7c6573;border-radius:13px;overflow:hidden;background:radial-gradient(circle at top left,#244a36,#15131f 60%);box-shadow:0 24px 42px #0005;min-height:260px}
+.share-poster-preview canvas{display:block;width:100%;height:auto;aspect-ratio:auto}
+#ohcShareStatus{margin-top:16px;text-align:center;line-height:1.6}
+@media(max-width:680px){.share-controls{grid-template-columns:1fr}.share-actions{display:grid;grid-template-columns:1fr}.share-actions .btn{width:100%}.share-poster-preview{max-width:100%}}
+
+/* Voorbereiding van nieuwe OHC-edities en inschrijfdeadlines */
+.tournament-setup{border:1px solid #99794a;background:linear-gradient(118deg,rgba(38,33,36,.98),rgba(23,26,25,.98));box-shadow:inset 0 1px 0 #f1c77730}
+.tournament-setup .sectiontitle{flex-wrap:wrap}
+.tournament-setup .sectiontitle h2{color:#ffe4af}
+.setup-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.setup-step{display:flex;align-items:flex-start;gap:12px;border:1px solid #6d5762;border-radius:12px;padding:14px;background:rgba(25,21,30,.75)}
+.setup-step-icon{flex:0 0 32px;display:grid;place-items:center;height:32px;width:32px;color:#ffe7b8;font-weight:900;border-radius:9px;border:1px solid #a28250;background:#443523}
+.setup-step strong{font-size:13px;color:#ffe0b0}
+.setup-step p{font-size:12px;line-height:1.55;color:#c8bdc9;margin:5px 0 0}
+#registrationSettings .field input[type=datetime-local]{width:100%;min-width:0;min-height:45px;color:#ffefcf}
+#registrationSettings .field .hint{font-size:12px;line-height:1.6;margin:8px 0 0}
+@media(max-width:680px){.setup-steps{grid-template-columns:1fr}.tournament-setup .btnbar .btn{width:100%}}
+
+/* Typography: leesbare goudkleurige tekst in alle modules, ook op mobiel */
+.panel h2,.panel h3,.sectiontitle h2,.dashboard-head h2,
+.roundgroup>.headingline,.roundgroup>.grouphead h3,.archive-item strong,
+.danger-action h3,.swap-preview h3,.setup-step strong {
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.38;
+  text-shadow:none;
+}
+.panel h2,.sectiontitle h2{letter-spacing:-.2px}
+.stat .label{font-size:12px;font-weight:600;letter-spacing:.1px;line-height:1.4}
+.stat .sub{font-size:12px;line-height:1.55}
+.stat .number{font-family:Inter,system-ui,sans-serif;font-weight:750;letter-spacing:-.4px;line-height:1.3}
+.stat .status-number{
+  color:#ffe8b5;
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.42;
+  margin-top:12px;
+  overflow-wrap:break-word;
+}
+.launch-title,.stat .status-number,.dashboard-status-title,.quick-metric b{
+  text-shadow:none;
+  -webkit-text-stroke:0;
+}
+@media(max-width:620px){
+  .stat .status-number{font-size:16px;margin-top:10px}
+  .launch-title{font-size:15.5px;line-height:1.42}
+  .launch-description{font-size:12.5px}
+}
+
+
+/* OHC wedstrijdkalender: maandrooster en dagprogramma */
+.ohc-calendar-panel,.ohc-calendar-agenda-panel{max-width:1220px}
+.ohc-calendar-toolbar{display:flex;align-items:center;gap:12px;margin:20px 0 15px;flex-wrap:wrap}
+.ohc-calendar-toolbar h3{margin:0;min-width:200px;text-align:center;flex:1;font-size:23px;font-weight:750;line-height:1.3;color:#ffe5b5}
+.ohc-calendar-arrow{display:grid;place-items:center;width:43px;height:43px;border-radius:11px;background:#26202e;border:1px solid #7b6381;color:#ffe6bc;font-size:29px;line-height:1;cursor:pointer}
+.ohc-calendar-arrow:hover,.ohc-calendar-cell:hover{border-color:#e1b573;background:#36273a}
+.ohc-calendar-monthpicker{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:650;color:#cac0d0}
+.ohc-calendar-monthpicker input{min-height:43px;min-width:150px;background:#171320;color:#fae7d0;border:1px solid #725c75;border-radius:11px;padding:8px 10px;font-family:inherit}
+.ohc-calendar-weekdays,.ohc-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.ohc-calendar-weekdays{margin-bottom:8px}
+.ohc-calendar-weekdays span{text-align:center;color:#e2c185;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.75px;padding:8px 0}
+.ohc-calendar-cell{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:112px;padding:11px;background:linear-gradient(145deg,#211b29,#15131e);border:1px solid #514458;border-radius:12px;text-align:left;color:#ece3ed;cursor:pointer;overflow:hidden;transition:background .15s,border-color .15s}
+.ohc-calendar-cell.outside{opacity:.35}
+.ohc-calendar-cell.has-duels{border-color:#aa8554;background:linear-gradient(145deg,#302536,#201b2b)}
+.ohc-calendar-cell.selected{border-color:#f3d18f;box-shadow:inset 0 0 0 1px #efbd70,0 0 0 1px #f1c47d88}
+.ohc-calendar-cell.today .ohc-calendar-daynum{background:#805c35;color:#fff1d7;min-width:28px;height:28px;display:grid;place-items:center;border-radius:8px}
+.ohc-calendar-daynum{font-weight:800;color:#f5e9e3;font-size:15px}
+.ohc-calendar-count{background:#5d4423;color:#ffe5ae;border:1px solid #9d7b42;font-size:11px;font-weight:800;padding:4px 6px;border-radius:7px;line-height:1.3}
+.ohc-calendar-count.played{background:#1f4731;color:#b5ffd6;border-color:#3f9869}
+.ohc-calendar-mini{display:block;max-width:100%;font-size:10px;line-height:1.35;color:#bfb3c9;overflow-wrap:anywhere}
+.ohc-calendar-mini span{display:block;color:#e2c18b;font-weight:750;margin-top:3px}
+.ohc-calendar-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:15px;color:#bcb0c7;font-size:11px}
+.ohc-calendar-legend span{display:flex;align-items:center;gap:6px}
+.ohc-legend-mark{width:11px;height:11px;border:1px solid #d4aa69;background:#5d4423;border-radius:3px}
+.ohc-legend-mark.played{background:#1f4731;border-color:#3f9869}
+.ohc-legend-mark.selected{background:transparent;border:2px solid #f4d297}
+.ohc-calendar-highlight{margin-top:15px;font-size:12px;line-height:1.55;color:#d4c6d7}
+.ohc-calendar-highlight strong{color:#ffe6bc}
+.ohc-calendar-sharebar{margin:20px 0 0;gap:10px}
+.ohc-calendar-sharebar .btn{min-height:43px}
+.ohc-calendar-agenda{display:grid;gap:19px}
+.ohc-calendar-agenda-day{border:1px solid #5d4a61;border-radius:14px;padding:17px;background:linear-gradient(140deg,#231c29,#18151f)}
+.ohc-calendar-day-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:15px}
+.ohc-calendar-day-title h3{margin:0;color:#ffe5b5;font-size:18px;font-weight:750;line-height:1.4}
+.ohc-calendar-match-list{display:grid;gap:9px}
+.ohc-calendar-match{display:flex;gap:15px;align-items:center;padding:13px 15px;border-radius:10px;border:1px solid #655569;background:#191620}
+.ohc-calendar-match.played{border-color:#3f8060}
+.ohc-calendar-match.provisional{border-color:#9e7644}
+.ohc-calendar-match-time{display:flex;flex-direction:column;min-width:78px;flex-shrink:0;text-align:center;color:#ffe7ad}
+.ohc-calendar-match-time strong{font-size:18px;font-weight:800}
+.ohc-calendar-match-time span{font-size:10px;color:#bfb2c4}
+.ohc-calendar-match-info{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ohc-calendar-match-info>strong{font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere;color:#f7f0f3}
+.ohc-calendar-match-round{font-size:11px;color:#dec088;font-weight:750}
+.ohc-calendar-score{font-size:12px;color:#b9f1cc}
+.ohc-calendar-match-status{flex-shrink:0;color:#e7d3a3;font-size:11px;font-weight:750;border:1px solid #776048;background:#342922;border-radius:999px;padding:6px 10px}
+.ohc-calendar-match.played .ohc-calendar-match-status{color:#b5f8ce;border-color:#3b7554;background:#1c3829}
+.ohc-calendar-match.provisional .ohc-calendar-match-status{color:#ffe1a8}
+.ohc-calendar-match-info .vs{font-size:11px;font-weight:750;margin:0 4px;text-transform:uppercase}
+.ohc-calendar-empty{margin-top:2px}
+@media(max-width:900px){
+ .ohc-calendar-cell{min-height:88px;padding:8px;gap:5px}
+ .ohc-calendar-mini{display:none}
+ .ohc-calendar-toolbar h3{min-width:140px}
+}
+@media(max-width:620px){
+ .ohc-calendar-weekdays,.ohc-calendar-grid{gap:4px}
+ .ohc-calendar-weekdays span{font-size:10px;padding:7px 0}
+ .ohc-calendar-cell{min-height:69px;padding:6px 4px;border-radius:8px;gap:5px}
+ .ohc-calendar-daynum{font-size:12px}
+ .ohc-calendar-cell.today .ohc-calendar-daynum{min-width:22px;height:22px;border-radius:6px}
+ .ohc-calendar-count{font-size:9px;padding:3px 2px;letter-spacing:-.15px}
+ .ohc-calendar-toolbar{gap:8px}
+ .ohc-calendar-toolbar h3{font-size:19px;min-width:calc(100% - 115px);order:0}
+ .ohc-calendar-toolbar .ohc-calendar-arrow{order:0;width:42px;height:42px}
+ .ohc-calendar-monthpicker{flex:1;order:2;width:100%;justify-content:space-between;margin-top:5px}
+ .ohc-calendar-monthpicker input{flex:1;max-width:220px}
+ .ohc-calendar-toolbar .btn{order:3;margin-top:5px}
+ .ohc-calendar-sharebar{display:grid;grid-template-columns:1fr}
+ .ohc-calendar-sharebar .btn{width:100%}
+ .ohc-calendar-agenda-day{padding:13px}
+ .ohc-calendar-day-title{align-items:flex-start}
+ .ohc-calendar-day-title h3{font-size:16px}
+ .ohc-calendar-match{flex-wrap:wrap;gap:8px;padding:12px}
+ .ohc-calendar-match-time{min-width:55px}
+ .ohc-calendar-match-time strong{font-size:15px}
+ .ohc-calendar-match-info{flex-basis:calc(100% - 72px)}
+ .ohc-calendar-match-info>strong{font-size:13px}
+ .ohc-calendar-match-status{margin-left:auto}
+}
+
+/* Volledige toernooischema: breed en op mobiel horizontaal inspecteerbaar */
+.share-poster-preview.bracket-poster-preview{max-width:1220px;overflow:auto;overscroll-behavior-x:contain}
+.bracket-poster-preview canvas{width:100%;height:auto}
+@media(max-width:760px){
+ .share-poster-preview.bracket-poster-preview{max-width:100%;overflow-x:auto;overflow-y:hidden}
+ .bracket-poster-preview canvas{min-width:820px}
+}
+
+
+/* Gespiegelde knock-outboom: beide helften komen samen bij de centrale finales. */
+.bracket-guide{text-align:center;margin:4px 0 14px;color:#ead2ac}
+.bracketscroll{scrollbar-gutter:stable}
+.bracket.mirrored-bracket{
+ display:grid;
+ grid-template-columns:repeat(var(--mirrored-columns),var(--card-width,236px));
+ gap:36px;
+ align-items:start;
+ width:max-content;
+ min-width:max-content;
+}
+.mirrored-bracket .bracketcolumn{
+ width:var(--card-width,236px);
+ min-width:var(--card-width,236px);
+ min-height:0;
+ position:relative;
+}
+.mirrored-bracket .bracketround{
+ min-height:44px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ font-size:12px;
+ line-height:1.45;
+}
+.mirrored-bracket .bracketcards{
+ position:relative;
+ display:block;
+ height:var(--mirrored-height);
+ min-height:0;
+ gap:0;
+}
+.mirrored-bracket .matchcard{
+ position:absolute;
+ left:0;
+ width:100%;
+ min-height:0;
+ padding:10px 12px;
+ gap:5px;
+ justify-content:center;
+}
+
+/* Kopverlopen van de centrale finales; gewone duels houden hun aubergine kop. */
+.mirrored-bracket .matchcard .matchid{
+ display:flex;
+ align-items:center;
+ min-height:29px;
+ padding:5px 9px;
+ border-radius:8px;
+ background:#493449;
+ color:#f5dbad;
+ font-size:10px;
+ font-weight:850;
+ letter-spacing:.35px;
+ line-height:1.25;
+}
+.mirrored-bracket .matchcard.final-match .matchid{
+ background:linear-gradient(105deg,#e7b45f 0%,#dcbf87 43%,#c3cbd8 100%);
+ color:#24192a;
+ text-shadow:none;
+}
+.mirrored-bracket .matchcard.bronze-match .matchid{
+ background:linear-gradient(105deg,#986037 0%,#785039 43%,#493449 100%);
+ color:#fff0d9;
+ text-shadow:none;
+}
+.mirrored-bracket .slot .name{overflow:visible;text-overflow:clip;white-space:nowrap}
+.mirrored-bracket .matchcard .slot{min-height:28px;padding:5px 8px}
+.mirrored-bracket .matchcard .matchdetails{font-size:10px;margin-top:1px}
+.mirrored-bracket .mirrored-column.center .bracketround{
+ color:#ffe6ac;
+ font-weight:900;
+}
+.mirrored-bracket .matchcard.final-match{
+ border:2px solid #e5b975;
+ background:linear-gradient(135deg,#35283a,#211927);
+ box-shadow:0 0 0 1px #e1b16a44,0 10px 28px #0007;
+}
+.mirrored-bracket .matchcard.bronze-match{
+ border:2px solid #ac8f72;
+ background:linear-gradient(135deg,#2e2736,#201b29);
+}
+.mirrored-bracket .bracketwires path{stroke-width:2.5;opacity:.88}
+.mirrored-bracket .bracketwires path.bronze-wire{
+ stroke:#c6abc9;
+ stroke-dasharray:5 5;
+ stroke-width:1.7;
+ opacity:.8;
+}
+@media(max-width:620px){
+ .bracket-guide{font-size:11px}
+ .bracket.mirrored-bracket{gap:24px}
+}
+
+/* Navigation remains in the OHC palette; all destinations visible on mobile. */
+@media(max-width:760px){
+ .top .nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;overflow:visible;flex-wrap:wrap;width:100%}
+ .top .nav button{white-space:normal;min-width:0;min-height:42px;text-align:left;padding:9px 11px}
+ .top .nav .nav-signout{grid-column:1/-1}
+ .page-subnav{flex-wrap:wrap;overflow:visible}
+ .page-subnav button,.page-subnav a{white-space:normal;min-height:42px}
+}
