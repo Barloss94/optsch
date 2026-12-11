@@ -17,9 +17,17 @@ function niceDate(value){
  return new Date(value+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 }
 function sortedEntries(){return qualifiers.slice().sort((a,b)=>{
- const priority=['osc','ranking','ranking_finale'];
+ const priority=['ranking','osc','ranking_finale'];
  return priority.indexOf(a.qualification)-priority.indexOf(b.qualification);
 });}
+const COMPETITION_NAMES={ranking:'Rankingseizoen',osc:'OSC',ranking_finale:'Rankingfinale'};
+function qualificationLabel(q){
+ const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
+ return Number(q.source_position)>1?COMPETITION_NAMES[q.qualification]+' · doorgeschoven':cat.label;
+}
+function qualificationDescription(q){
+ return Number(q.source_position)>1?'Geplaatst via de '+q.source_position+'e plaats in '+COMPETITION_NAMES[q.qualification]+' (doorschuifregel)':(TYPES[q.qualification]?.description||'');
+}
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
  $('edition-select').innerHTML=editions.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(String(e.year))+
@@ -36,13 +44,13 @@ function render(){
  const entries=sortedEntries();
  $('date-panel').hidden=Boolean(edition.archived_at)||done;
  renderDates();
- $('competitors').innerHTML=entries.map(q=>{
+ $('competitors').innerHTML=['ranking','osc','ranking_finale'].map(kind=>{const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(COMPETITION_NAMES[kind])+'</span><h3>Nog niet bekend</h3><p>Deze competitie levert één deelnemer.</p></article>';
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
    const medal=done&&place===1?'🏆 ':done&&place===2?'🥈 ':done&&place===3?'🥉 ':'';
-   return '<article class="entrant"><span class="qualification">'+escapeHTML(cat.label)+'</span>'+
+   return '<article class="entrant"><span class="qualification">'+escapeHTML(qualificationLabel(q))+'</span>'+
      '<h3>'+medal+escapeHTML(q.player_name_snapshot)+'</h3>'+
-     '<p>'+escapeHTML(cat.description)+'</p>'+
+     '<p>'+escapeHTML(qualificationDescription(q))+'</p>'+
      (done&&place?'<span class="place">'+place+'e plaats</span>':'')+'</article>';
  }).join('');
  const winner=entries.find(x=>Number(x.finish_position)===1);
@@ -51,7 +59,7 @@ function render(){
  $('pending-result').hidden=done;
  $('pending-result').textContent=edition.archived_at
    ? 'De Supercup is afgesloten en gearchiveerd. De historische einduitslag is nog niet geregistreerd.'
-   : 'De einduitslag van deze editie is nog niet vastgelegd. De kwalificatieplaatsen zijn wel bevestigd.';
+   : 'De einduitslag is nog niet vastgelegd. Kwalificaties kunnen doorschuiven zolang de deelnemerslijst nog niet definitief is.';
  $('admin-panel').hidden=!isAdmin||entries.length!==3;
  if(isAdmin&&entries.length===3){
    $('admin-results').innerHTML=entries.map(q=>{
@@ -59,7 +67,7 @@ function render(){
      const options=['','1','2','3'].map(pos=>
        '<option value="'+pos+'"'+(String(q.finish_position||'')===pos?' selected':'')+'>'+
        (pos?pos+'e plaats':'Selecteer positie')+'</option>').join('');
-     return '<label class="result-row"><span>'+escapeHTML(cat.label)+' · '+escapeHTML(q.player_name_snapshot)+
+     return '<label class="result-row"><span>'+escapeHTML(qualificationLabel(q))+' · '+escapeHTML(q.player_name_snapshot)+
        '</span><select data-qualifier="'+escapeHTML(q.id)+'">'+options+'</select></label>';
    }).join('');
  }
@@ -82,7 +90,7 @@ async function loadCompetitions(){
 }
 async function loadQualifiers(){
  const {data,error}=await withTimeout(
-  sb.from('supercup_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position').eq('edition_id',activeEditionId),
+  sb.from('supercup_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position,source_position').eq('edition_id',activeEditionId),
   'De Supercup-uitslag kon niet tijdig worden opgehaald.'
  );
  if(error)throw error;
