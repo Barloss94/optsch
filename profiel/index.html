@@ -2,9 +2,9 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mijn OPTSCH | Spelersprofiel</title><meta name="theme-color" content="#12251a">
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="./profiel.css">
+<link rel="stylesheet" href="./profiel.css?v=4">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./profiel.js?v=3"></script>
+<script defer src="./profiel.js?v=4"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../">← Terug naar OPTSCH</a><strong>OPTSCH · MIJN PROFIEL</strong></header>
@@ -16,7 +16,7 @@
 <p>Je kunt deze pagina gebruiken zodra Barry, Jordi of Daniël je OPTSCH-account heeft goedgekeurd.</p>
 <a href="../">Terug naar OPTSCH</a></section>
 <div id="workspace" hidden>
-<section class="panel"><div class="row heading"><div><p class="eyebrow">Persoonlijke voorkeuren</p><h2>Meldingen en browserpush</h2><p class="muted">Bekijk ontvangen meldingen en beheer de browser op dit apparaat. Competitievoorkeuren staan bij de competitie.</p></div><a style="color:var(--gold);font-weight:700" href="../meldingen/">Open meldingencentrum</a></div></section>
+
 <section class="panel">
   <div class="row heading"><div><p class="eyebrow">Account</p><h2 id="profile-name">Mijn gegevens</h2></div>
   <span id="profile-role" class="pill">Speler</span></div>
@@ -41,5 +41,13 @@
   <div class="connections" id="connections"></div>
 </section>
 
+<section class="panel" id="meldingsinstellingen"><div class="row heading"><div><p class="eyebrow">Persoonlijke voorkeuren</p><h2>Mijn meldingsinstellingen</h2></div><a style="color:var(--gold);font-weight:700" href="../meldingen/">Open meldingencentrum</a></div>
+<p class="muted">Kies per competitie welke persoonlijke pushmeldingen je wilt ontvangen. Je keuzes gelden voor je account op alle aangemelde apparaten. Ontvangen websiteberichten blijven beschikbaar.</p>
+<p id="notification-status" role="status" class="muted">Voorkeuren laden…</p><div id="player-preferences"></div><button id="refresh-preferences" class="secondary" type="button">Voorkeuren vernieuwen</button>
+<p id="notification-feedback" class="feedback" role="status" hidden></p></section>
+<section class="panel"><div class="row heading"><h2>Browserpushmeldingen</h2><span id="device-state" class="pill">Controleren…</span></div>
+<p class="muted" id="device-hint">Schakel meldingen in op ieder apparaat waarop je ze wilt ontvangen. Op iPhone en iPad voeg je OPTSCH eerst toe aan je beginscherm.</p>
+<div class="actions"><button id="enable-push" class="secondary" type="button" disabled>Inschakelen op dit apparaat</button><button id="disable-push" class="secondary" type="button" disabled>Uitschakelen op dit apparaat</button><button id="test-push" class="secondary" type="button" disabled>Stuur mij een testmelding</button></div>
+<p class="muted tiny">Meldingen blijven ook in dit meldingencentrum beschikbaar. Je browser en besturingssysteem bepalen wanneer pushmeldingen worden weergegeven.</p></section>
 <p id="feedback" role="status" class="feedback" hidden></p>
 </div></div></body></html>
