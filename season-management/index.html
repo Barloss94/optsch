@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seizoensbeheer | OPTSCH</title><meta name="theme-color" content="#102019">
 <link rel="stylesheet" href="./season-management.css">
-<script defer src="./season-management.js"></script>
+<script defer src="./season-management.js?v=2"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../" class="back">← Terug naar OPTSCH</a><strong>OPTSCH · BEHEER</strong></header>
@@ -31,7 +31,7 @@
 <label>Aantal kwalificatie-SNG's<select id="qualifiers">
 <option value="4">4 toernooien</option><option value="5" selected>5 toernooien</option><option value="6">6 toernooien</option><option value="7">7 toernooien</option></select></label>
 <label>Buy-in (€)<input id="osc-buy-in" type="number" min="0.5" max="1000" step="0.5" value="15"></label>
-<label>Maximum deelnemers<input id="osc-max" type="number" min="9" max="100" step="1" value="63"></label></article>
+<label>Organisatiekosten (€)<input id="osc-costs" type="number" min="0" max="10000" step="0.01" value="0"></label><label>Maximum deelnemers<input id="osc-max" type="number" min="9" max="100" step="1" value="63"></label></article>
 <article class="panel"><div class="symbol">🏆</div><h2>Supercup</h2><p class="muted">Nieuwe editie zonder vooraf ingevulde spelers. De drie kampioenen kwalificeren later.</p>
 <label>Voorgestelde speeldatum (optioneel)<input id="cup-date" type="date"></label>
 <p class="muted tiny">De Supercup is gekoppeld aan dezelfde jaargang, maar mag na de Rankingfinale plaatsvinden.</p></article>
