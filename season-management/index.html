@@ -2,7 +2,7 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seizoensbeheer | OPTSCH</title><meta name="theme-color" content="#102019">
 <link rel="stylesheet" href="./season-management.css">
-<script defer src="./season-management.js?v=7"></script>
+<script defer src="./season-management.js?v=8"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../" class="back">← Terug naar OPTSCH</a><strong>OPTSCH · BEHEER</strong></header>
@@ -22,12 +22,13 @@
 </div><div id="previous-plans" class="previous-plans"></div>
 </section>
 <div id="editing">
-<section class="panel"><h2>Instellingen per competitie</h2><p class="muted">De spelregels, financiële instellingen en overige seizoensvariabelen worden uitsluitend in de eigen competitie-app beheerd. Sla hier eerst een gezamenlijk concept op of maak het aan vanuit de competitie. Keer daarna terug om de kalender en goedkeuringen af te stemmen.</p><div class="grid-three" id="competition-links">
+<section class="panel"><h2>Instellingen per competitie</h2><p class="muted">De spelregels, financiële instellingen en overige seizoensvariabelen worden uitsluitend in de eigen competitie-app beheerd en daar goedgekeurd. Sla hier eerst een gezamenlijk concept op of maak het aan vanuit de competitie. Keer daarna terug om de kalender en goedkeuringen af te stemmen.</p><div class="grid-three" id="competition-links">
 <article><h3>♠ Ranking</h3><p id="ranking-summary" class="muted"></p><a class="button secondary" href="../ranking/#optsch-season-settings">Ranking-instellingen</a></article>
 <article><h3>♣ OSC</h3><p id="osc-summary" class="muted"></p><a class="button secondary" href="../osc/#optsch-season-settings">OSC-instellingen</a></article>
 <article><h3>🏆 Supercup</h3><p id="cup-summary" class="muted"></p><a class="button secondary" href="../supercup/#optsch-season-settings">Supercup-instellingen</a></article>
 </div></section>
-<section class="panel"><h2>Gedeelde speelkalender</h2>
+<section class="panel" id="calendar-locked"><h2>Stap 1 · Competitie-instellingen</h2><p id="calendar-lock-text" class="muted">Sla eerst een concept op. Alle bevoegde beheerders moeten hun eigen competitie-instellingen goedkeuren voordat de kalender kan worden gegenereerd.</p></section>
+<section class="panel" id="calendar-panel" hidden><h2>Stap 2 · Gedeelde speelkalender</h2>
 <p class="muted">De ingestelde speelcyclus is leidend. Vier OSC-kwalificaties gebruiken vaste cyclusdagen in maart; extra OSC-kwalificaties krijgen aanvullende dagen in maart/april. Zo blijft het gewenste aantal Rankingrondes beschikbaar zonder lege gereserveerde cyclusdagen.</p>
 <div class="form-grid">
 <label>Eerste cyclusdag<input type="date" id="cycle-start"></label>
@@ -57,7 +58,7 @@
   <div class="row heading"><div><p class="eyebrow">Verplicht voor alle beheerders</p>
   <h2 id="approval-heading">Goedkeuringen</h2></div>
   <button type="button" class="secondary" id="refresh-approvals">Status vernieuwen</button></div>
-  <p class="muted" id="approval-explainer">Elke beheerder moet persoonlijk akkoord geven. De hoofdbeheerder kan geen ontbrekende OSC-goedkeuring overslaan.</p>
+  <p class="muted" id="approval-explainer">Eerst keurt iedere beheerder de eigen competitie-instellingen goed. Daarna bevestigen alle aangewezen beheerders de gezamenlijke kalender.</p>
   <div id="approval-rows" class="approval-rows"></div>
   <p id="approval-summary" class="muted" role="status"></p>
 </section>
