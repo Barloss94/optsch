@@ -16,7 +16,8 @@ async function updateDevice(){
  let text='Niet ondersteund',registered=false,sub=null;
  if(supported&&reg){
   sub=await reg.pushManager.getSubscription();
-  registered=!!sub&&localStorage.getItem(endpointMarker)===session.user.id&&Notification.permission==='granted';
+  registered=!!sub&&Notification.permission==='granted'&&await rpc('optsch_notification_device_status',{p_endpoint:sub.endpoint});
+  if(registered)localStorage.setItem(endpointMarker,session.user.id);
   text=registered?'Ingeschakeld':Notification.permission==='denied'?'Geblokkeerd door browser':'Uitgeschakeld';
   if(!state.public_key)text='Verzenddienst wordt voorbereid';
  }
@@ -27,9 +28,12 @@ async function updateDevice(){
  if(!supported)$('device-hint').textContent='Browserpush is hier niet beschikbaar. Op iPhone/iPad open je de OPTSCH-webapp vanaf het beginscherm; probeer anders een ondersteunde browser.';
  else if(Notification.permission==='denied')$('device-hint').textContent='Sta meldingen voor deze website toe in de browserinstellingen en open deze pagina opnieuw.';
 }
-function render(){
+function renderInbox(){
  $('unread').textContent=state.unread?'('+state.unread+' ongelezen)':'';
  $('inbox').innerHTML=state.inbox.length?state.inbox.map(n=>'<article class="notice-item '+(n.read_at?'':'unread')+'"><span class="type">'+(n.action_required?'Actie vereist':'Melding')+' · '+esc(new Date(n.created_at).toLocaleString('nl-NL'))+'</span><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p><div class="actions"><a href="'+esc(link(n.path))+'" data-open="'+esc(n.event_key)+'">Bekijken</a>'+(!n.read_at?'<button class="secondary" type="button" data-read="'+esc(n.event_key)+'">Gelezen</button>':'')+'</div></article>').join(''):'<p class="empty">Geen meldingen.</p>';
+ }
+function render(){
+ renderInbox();
  const groups=Object.groupBy?Object.groupBy(state.categories,c=>c.scope):state.categories.reduce((o,c)=>{(o[c.scope]||=[]).push(c);return o;},{});
  $('preferences').innerHTML=Object.entries(groups).map(([scope,items])=>'<section class="notification-group"><h3>'+esc(groupNames[scope]||scope)+'</h3>'+items.map(c=>'<label class="setting"><span>'+esc(c.label)+'</span><input type="checkbox" data-pref="'+esc(c.code)+'" '+(c.enabled?'checked':'')+'></label>').join('')+'</section>').join('');
  $('reminder-panel').hidden=!state.reminders.length;
@@ -38,13 +42,7 @@ function render(){
 }
 async function load({renderSettings=true}={}){
  if(loading)return;loading=true;
- try{state=await rpc('optsch_notifications_state');if(renderSettings)render();else{
- // Refresh unread inbox only without replacing unsaved reminder edits.
- const oldPrefs=$('preferences').innerHTML,oldRules=$('reminders').innerHTML;
- const fields=[...$('reminders').querySelectorAll('input')].map(e=>({value:e.value,checked:e.checked}));render();
- $('preferences').innerHTML=oldPrefs;$('reminders').innerHTML=oldRules;
- [...$('reminders').querySelectorAll('input')].forEach((e,i)=>{if(fields[i]){e.value=fields[i].value;e.checked=fields[i].checked;}});
- }
+ try{state=await rpc('optsch_notifications_state');if(renderSettings)render();else renderInbox();
  await updateDevice();$('status').textContent='';$('workspace').hidden=false;
  }finally{loading=false;}
 }
@@ -79,6 +77,6 @@ async function init(){
  $('reminders').addEventListener('click',async e=>{const button=e.target.closest('[data-save-rule]');if(!button)return;const row=button.closest('[data-rule]'),hours=row.querySelector('input[type=number]'),enabled=row.querySelector('input[type=checkbox]');if(hours.value===''||!hours.checkValidity()){feedback('Kies een heel aantal uren tussen 0 en 720.',true);return;}button.disabled=true;try{await rpc('optsch_notification_reminder',{p_code:row.dataset.rule,p_hours:Number(hours.value),p_enabled:enabled.checked});feedback('Gedeelde herinneringstermijn opgeslagen.');}catch(err){feedback(err.message,true);}finally{button.disabled=false;}});
  $('announcement-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),v=new FormData(form);if(!confirm('Deze algemene aankondiging naar alle goedgekeurde OPTSCH-spelers versturen?'))return;button.disabled=true;try{await rpc('optsch_notification_announce',{p_title:v.get('title'),p_body:v.get('body'),p_path:v.get('path'),p_request_id:crypto.randomUUID()});form.reset();feedback('Aankondiging gepubliceerd.');await load();}catch(err){feedback(err.message,true);}finally{button.disabled=false;}});
  db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.href=base.href;});
- setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea,select'))void load().catch(e=>feedback(e.message,true));},60000);
+ setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea,select'))void load({renderSettings:false}).catch(e=>feedback(e.message,true));},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>void init().catch(e=>{$('status').textContent='Meldingen laden mislukt: '+(e.message||e);}));
