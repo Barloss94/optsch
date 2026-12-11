@@ -90,7 +90,7 @@ async function loadQualifiers(){
  dateState=null;render();
  await loadDates();
 }
-const reasons={proposal_unanimous:'Iedere speler is beschikbaar op de voorsteldatum.',common_availability:'Deze datum is voor alle spelers beschikbaar.',fallback_no_common:'Geen gezamenlijke beschikbare datum; de voorsteldatum geldt.',fallback_deadline:'De reactietermijn is verstreken; de voorsteldatum geldt.'};
+const reasons={proposal_unanimous:'Iedere speler is beschikbaar op de voorsteldatum.',common_availability:'Deze datum is voor alle spelers beschikbaar.',fallback_no_common:'Geen gezamenlijke beschikbare datum; de voorsteldatum geldt.',fallback_deadline:'De reactietermijn is verstreken; de voorsteldatum geldt.',fallback_no_responses:'Niemand heeft gereageerd; de voorsteldatum geldt.',respondents_availability:'De datum is bepaald op basis van de spelers die tijdig hebben gereageerd.'};
 function renderDates(){
  const s=dateState;
  $('date-form').hidden=true;$('date-details').hidden=true;
@@ -98,11 +98,11 @@ function renderDates(){
  if(!s.finale_date){$('date-status').textContent='De datum van de Rankingfinale is nog niet bekend.';return;}
  $('date-details').hidden=false;
  $('proposal-date').textContent=niceDate(s.proposal_date);
- $('date-responses').textContent=s.submitted+' / '+(s.qualified===3?3:'3');
+ $('date-responses').textContent=s.submitted+' / 3 · '+s.qualified+' geplaatst';
  $('date-window').textContent='Beschikbare periode: '+niceDate(s.first_date)+' t/m '+niceDate(s.last_date)+'. Invullen uiterlijk '+niceDate(s.deadline)+' om 23:59.';
  if(s.confirmed_date){$('date-status').textContent='Definitieve speeldatum: '+niceDate(s.confirmed_date)+'. '+(reasons[s.reason]||'');return;}
  if(s.late){$('date-status').textContent='De voorsteldatum is verstreken zonder datumvaststelling. Neem contact op met de organisatie.';return;}
- if(s.qualified!==3){$('date-status').textContent='De datumkeuze opent zodra alle drie de deelnemers bekend zijn.';return;}
+ if(!s.mine&&s.qualified!==3){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
  if(!s.can_submit){$('date-status').textContent=s.mine?'De reactietermijn is verstreken. De datum wordt automatisch vastgesteld.':'De drie geplaatste spelers bepalen de speeldatum.';return;}
  $('date-status').textContent=s.my_dates!==null?'Je beschikbaarheid is opgeslagen. Je kunt deze aanpassen zolang de datumkeuze openstaat.':'Geef je beschikbaarheid door.';
  const start=new Date(s.first_date+'T12:00:00Z');const dates=Array.from({length:14},(_,i)=>{const dt=new Date(start);dt.setUTCDate(dt.getUTCDate()+i);return dt.toISOString().slice(0,10)});
