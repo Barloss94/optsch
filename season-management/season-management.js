@@ -36,16 +36,9 @@ function loadValues(){
  const cfg=current.settings;
  $('year').value=current.year;
  $('display-year').textContent=current.year;
- $('ranking-buy-in').value=cfg.ranking.buy_in;
- $('ranking-final-contribution').value=cfg.ranking.final_pot_contribution??2.5;
- $('best-results').max=cfg.ranking.round_count??34;
- $('best-results').value=cfg.ranking.best_results_count;
- $('copy-players').checked=cfg.ranking.copy_players!==false;
- $('qualifiers').value=String(cfg.osc.qualifiers);
- $('osc-buy-in').value=cfg.osc.buy_in;
- $('osc-max').value=cfg.osc.max_players;
- $('osc-costs').value=cfg.osc.costs??0;
- $('cup-date').value=cfg.supercup.event_date||'';
+ $('ranking-summary').textContent=(cfg.ranking.round_count??34)+' voorrondes · beste '+cfg.ranking.best_results_count+' resultaten · '+(cfg.ranking.periods?.length??0)+' periodes';
+ $('osc-summary').textContent=cfg.osc.qualifiers+' kwalificatie-SNG’s · maximaal '+cfg.osc.max_players+' deelnemers';
+ $('cup-summary').textContent=cfg.supercup.event_date?'Voorgestelde datum: '+new Date(cfg.supercup.event_date+'T12:00:00').toLocaleDateString('nl-NL'):'Speeldatum nog niet voorgesteld';
  $('cycle-start').value=cfg.calendar.cycle_start;
  $('summer-start').value=cfg.calendar.summer_start;
  $('summer-end').value=cfg.calendar.summer_end;
@@ -53,21 +46,6 @@ function loadValues(){
 function readValues(){
  return {
    ...current.settings,
-   ranking:{
-     ...current.settings.ranking,
-     buy_in:Number($('ranking-buy-in').value),
-     final_pot_contribution:Number($('ranking-final-contribution').value),
-     best_results_count:Number($('best-results').value),
-     copy_players:$('copy-players').checked
-   },
-   osc:{
-     ...current.settings.osc,
-     costs:Number($('osc-costs').value),
-     qualifiers:Number($('qualifiers').value),
-     buy_in:Number($('osc-buy-in').value),
-     max_players:Number($('osc-max').value)
-   },
-   supercup:{...current.settings.supercup,event_date:$('cup-date').value},
    calendar:{
      ...current.settings.calendar,
      cycle_start:$('cycle-start').value,
@@ -380,8 +358,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $('status').textContent='';
  }catch(error){$('status').textContent='Fout tijdens laden: '+(error.message||error);return;}
 
- const settingsFields=['ranking-buy-in','ranking-final-contribution','best-results','copy-players','qualifiers','osc-buy-in','osc-max','osc-costs',
-   'cup-date','cycle-start','summer-start','summer-end'];
+ const settingsFields=['cycle-start','summer-start','summer-end'];
  for(const field of settingsFields){
    $(field).addEventListener('change',()=>{
      if(!isHeadAdmin||current.status==='active'||current.status==='archived')return;
