@@ -3,14 +3,14 @@
 <title>Spelersregister | OPTSCH</title><meta name="theme-color" content="#12251a">
 <link rel="stylesheet" href="../profiel/profiel.css">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./beheer.js"></script>
+<script defer src="./beheer.js?v=2"></script>
 </head><body>
 <div class="shell">
 <header class="topbar"><a href="../">← Terug naar OPTSCH</a><strong>OPTSCH · SPELERSBEHEER</strong></header>
 <section class="hero"><p class="eyebrow">Identiteiten en imports</p><h1>Centraal spelersregister</h1>
-<p>Elke persoon één centraal spelersprofiel. Ranking, OSC, OHC en Cashgame gebruiken datzelfde register, maar behouden hun eigen wedstrijdgegevens. De Cashgame-ID’s blijven afgeschermd voor onbevoegden.</p></section>
+<p>Elke persoon één centraal spelersprofiel. Ranking, OSC en OHC gebruiken datzelfde register. Cashgame behoudt zijn eigen afzonderlijke spelersidentiteiten en gegevens.</p></section>
 <p id="status" role="status">Toegang controleren…</p>
-<section class="panel" id="denied" hidden><h2>Geen toegang</h2><p>Alleen de aangewezen algemene OPTSCH-beheerders en de OHC- of Cashgamebeheerders kunnen deze pagina gebruiken.</p></section>
+<section class="panel" id="denied" hidden><h2>Geen toegang</h2><p>Alleen de aangewezen algemene OPTSCH-beheerders kunnen deze pagina gebruiken.</p></section>
 <div id="workspace" hidden>
 <section class="panel" id="accounts" hidden>
   <div class="row heading"><div><p class="eyebrow">Barry · Jordi · Daniël</p>
@@ -25,10 +25,6 @@
   <p class="muted">Nieuwe OHC-deelnemers worden automatisch aangemaakt of op unieke volledige naam voorgesteld. De OHC-beheerder bevestigt de daadwerkelijke koppeling.</p>
   <div id="ohc-rows" class="events"></div>
 </section>
-<section class="panel" id="external-cashgame" hidden>
-  <div class="row heading"><h2>Cashgame-identiteiten controleren</h2><button class="secondary" data-reload="cashgame" type="button">Vernieuwen</button></div>
-  <p class="muted">De Cashgame CSV gebruikt externe player-ID’s en voornamen. Er wordt nooit automatisch op voornaam gekoppeld. Alleen Cashgamebeheer ziet deze ID's en mag ze na controle aan een bestaand centraal profiel koppelen. Cashgamegegevens worden niet opgenomen in het algemene spelersprofiel.</p>
-  <div id="cashgame-rows" class="events"></div>
-</section>
+
 <p id="message" role="status" class="feedback" hidden></p>
 </div></div></body></html>
