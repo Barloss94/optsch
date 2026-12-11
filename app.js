@@ -56,6 +56,7 @@ async function load(){
     const visible=modules.filter(m=>m.id!=='supercup'||hasActiveSupercup);
     get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
       '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgame</h3><p>De afzonderlijke Cashgame-app met eigen toegangsrechten.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgame</a></article>':'');
+    if(isHeadAdmin)get('competition-cards').insertAdjacentHTML('beforeend','<article class="card"><span class="symbol" aria-hidden="true">♦</span><h3>OHC-logotest</h3><p>Vergelijk het originele logo met voorlopige serverrenders. Alleen technisch admin.</p><a class="card-link" href="./ohc-logo-test/">Open logotest</a></article>');
     const roleLabels=[
       isHeadAdmin?'Technisch admin':'Speler',
       ...(isGeneralManager?['Algemeen OPTSCH-beheer']:[]),
