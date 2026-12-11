@@ -15,8 +15,11 @@ for (const qualifiers of [4,5,6,7]) {
     assert.equal(events.filter(x=>x.type==='osc_semi').length,2);
     assert.equal(events.filter(x=>x.type==='ranking_final')[0].date,'2027-11-27');
     assert.equal(events.filter(x=>x.type==='osc_final')[0].date,'2027-11-20');
-    assert.equal(events.find(x=>x.special_slot==='before').date,'2027-07-24');
-    assert.equal(events.find(x=>x.special_slot==='before').round,21);
+    assert.equal(events.find(x=>x.special_slot==='before').date,'2027-07-20');
+    assert.equal(events.find(x=>x.special_slot==='after').date,'2027-08-25');
+    assert.ok(events.filter(x=>x.special_slot).every(x=>x.source==='cycle'));
+    assert.ok(!events.some(x=>x.date==='2027-07-24'));
+    assert.equal(events.find(x=>x.special_slot==='before').round,20);
     assert.equal(events.filter(x=>x.special_slot).length,2);
     assert.equal(events.filter(x=>x.type==='team_event').length,0);
     assert.equal(events.filter(x=>x.double_points).length,4);
