@@ -52,24 +52,14 @@ jobs:
           test -s meldingen/index.html
           test -s spelerbeheer/index.html
           test -s profiel/index.html
-      - name: Kopieer vastgepinde competitierevisies
+      - name: Controleer lokale competitiebroncode
         shell: bash
-        env:
-          RANKING_REF: ba90605e9df0445fba5cb1357f599dc1a45f7dfb
-          OSC_REF: 3a4b5dbc859d752f3621e0023e6a2cd515433b58
-          OHC_REF: 6b2419e41e4f63e94e2d40367e8b459f05fb7326
         run: |
           set -euo pipefail
-          mkdir -p sources
-          git clone --depth 1 https://github.com/Barloss94/optschranking.git sources/ranking
-          git clone --depth 1 https://github.com/Barloss94/osc.git sources/osc
-          git clone --depth 1 https://github.com/Barloss94/optschheadsupcup.git sources/ohc
-          for pair in "ranking:$RANKING_REF" "osc:$OSC_REF" "ohc:$OHC_REF"; do
-            name="${pair%%:*}"; ref="${pair#*:}"
-            git -C "sources/$name" fetch --quiet --depth 1 origin "$ref"
-            git -C "sources/$name" checkout --quiet --detach "$ref"
-            test "$(git -C "sources/$name" rev-parse HEAD)" = "$ref"
-          done
+          test -s sources/ranking/package-lock.json
+          test -s sources/ranking/src/utils/reportExport.js
+          test -s sources/osc/package-lock.json
+          test -s sources/ohc/index.html
       - name: Bouw Ranking en OSC onder OPTSCH
         shell: bash
         env:
