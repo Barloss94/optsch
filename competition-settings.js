@@ -9,7 +9,7 @@ const hints={admin_ranking_missing:'uur na speeldatum',admin_finale_deadline:'uu
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const belongs=c=>c.startsWith(module+'_')||c.startsWith('admin_'+module+'_')||c==='admin_alias_'+module||c==='admin_link_'+module||(module==='ranking'&&c.startsWith('admin_finale_'));
 const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),12000);})]).finally(()=>clearTimeout(t));};
-let sb,panel,content,status,loaded=false,busy=false;
+let sb,panel,content,status,loaded=false,busy=false,authorized=false;
 async function rpc(name,args={}){const {data,error}=await timeout(sb.rpc(name,args));if(error)throw error;return data;}
 function message(v,error=false){status.textContent=v;status.classList.toggle('error',error);}
 function options(rows,selected=''){return '<option value="">Selecteer na controle…</option>'+rows.map(r=>'<option value="'+e(r.id)+'" '+(r.id===selected?'selected':'')+'>'+e(r.name+(r.event?' · '+r.event:''))+'</option>').join('');}
@@ -57,9 +57,9 @@ function mount(){
  const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('competition-settings.css',base).href;document.head.append(css);
  if(nav)nav.after(panel);else document.body.prepend(panel);
  content=panel.querySelector('#optsch-settings-content');status=panel.querySelector('#optsch-settings-status');
- const toggle=document.createElement('button');toggle.type='button';toggle.textContent='Instellingen';toggle.id='optsch-settings-toggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+ const toggle=document.createElement('button');toggle.type='button';toggle.hidden=true;toggle.textContent='Beheerinstellingen';toggle.id='optsch-settings-toggle';toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
  if(nav)nav.lastElementChild.append(toggle);else panel.before(toggle);
- function open(){panel.hidden=false;toggle.setAttribute('aria-expanded','true');if(!loaded)void load();panel.scrollIntoView({block:'start'});}
+ function open(){if(!authorized)return;panel.hidden=false;toggle.setAttribute('aria-expanded','true');if(!loaded)void load();panel.scrollIntoView({block:'start'});}
  function close(){panel.hidden=true;toggle.setAttribute('aria-expanded','false');}
  toggle.addEventListener('click',()=>panel.hidden?open():close());
  panel.addEventListener('change',async ev=>{const input=ev.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});message('Voorkeur opgeslagen.');}catch(err){input.checked=!input.checked;message(err.message,true);}finally{input.disabled=false;}});
@@ -87,7 +87,25 @@ function mount(){
   }catch(err){message(err.message||String(err),true);}
   finally{busy=false;button.disabled=false;if(refresh)await load();}
  });
- if(location.hash==='#optsch-competition-settings')open();
+ let authGeneration=0,lastUser=null;
+ async function checkManager(){
+  const generation=++authGeneration;
+  try{
+   if(!window.supabase?.createClient)return;
+   if(!sb)sb=window.supabase.createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI',{auth:{autoRefreshToken:false,detectSessionInUrl:false}});
+   const {data,error}=await timeout(sb.auth.getSession());if(error)throw error;
+   if(generation!==authGeneration)return;
+   const uid=data.session?.user?.id||null;
+   if(uid!==lastUser){lastUser=uid;authorized=false;loaded=false;toggle.hidden=true;close();content.textContent='';}
+   const manager=uid?await rpc('optsch_is_module_manager',{p_module:module}):false;
+   if(generation!==authGeneration)return;
+   authorized=manager===true;toggle.hidden=!authorized;
+   if(!authorized){loaded=false;close();content.textContent='';}
+   else if(location.hash==='#optsch-competition-settings')open();
+  }catch(err){if(generation===authGeneration){authorized=false;toggle.hidden=true;close();console.warn('Competitiebeheerrechten controleren mislukt',err.message);}}
+ }
+ void checkManager();
+ if(sb)sb.auth.onAuthStateChange(()=>{setTimeout(()=>void checkManager(),0);});
  window.addEventListener('hashchange',()=>{if(location.hash==='#optsch-competition-settings')open();});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
