@@ -1533,9 +1533,9 @@ function generalSettingsPanel(){
  '<option '+(x===data.settings.status?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
  '<p class="hint">Zolang er geen deadline is ingesteld, is de inschrijving niet geopend, ook niet bij de status “Inschrijving open”.</p></div>'+
  '<div class="field"><label>Toernooivorm</label><input value="Directe knock-out (maximaal 32 spelers)" disabled></div></div>'+
- '<h3>Financiële editie-instellingen</h3><div class="formgrid"><div class="field"><label for="ohcBuyIn">Buy-in (€)</label><input id="ohcBuyIn" type="number" min="0.5" max="1000" step="0.5" value="'+(Number(data.settings.buyInCents??BUY_IN_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div><div class="field"><label for="ohcCosts">Vaste organisatiekosten (€)</label><input id="ohcCosts" type="number" min="0" max="16999.5" step="0.5" value="'+(Number(data.settings.fixedCostsCents??FIXED_COSTS_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div></div>'+
- '<p class="hint">Financiële instellingen kunnen alleen worden aangepast voordat deelnemers worden geregistreerd. De bestaande afrondingsmethode en maximaal 32 deelnemers blijven behouden.</p>'+
- '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De derde plaats ontvangt het afrondingsverschil.</p>'+
+ '<h3>Financiële editie-instellingen</h3><div class="formgrid"><div class="field"><label for="ohcBuyIn">Buy-in (€)</label><input id="ohcBuyIn" type="number" min="0.5" max="1000" step="0.5" value="'+(Number(data.settings.buyInCents??BUY_IN_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div><div class="field"><label for="ohcCosts">Vaste organisatiekosten (€)</label><input id="ohcCosts" type="number" min="0" max="16999.5" step="0.5" value="'+(Number(data.settings.fixedCostsCents??FIXED_COSTS_CENTS)/100)+'"></div></div>'+
+ '<p class="hint">Organisatiekosten en prijspercentages kunnen altijd worden aangepast door de beheerder. De buy-in staat vast zodra deelnemers zijn geregistreerd of de loting is uitgevoerd. De bestaande afrondingsmethode en maximaal 32 deelnemers blijven behouden.</p>'+
+ '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'"></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De derde plaats ontvangt het afrondingsverschil.</p>'+
  '<div class="btnbar">'+button('Toernooi- en inschrijfgegevens opslaan','saveGeneralSettings()','')+'</div>'+
  '</section>';
 }
@@ -1551,13 +1551,16 @@ async function saveGeneralSettings(){
  if(!['Inschrijving open','Inschrijving gesloten','Loting uitgevoerd','Toernooi bezig','Toernooi afgerond'].includes(newStatus)){
   notify('Selecteer een geldige toernooistatus.');return;
  }
- if(!data.players.length&&!data.draw.length){
-  const b=$('ohcBuyIn'),f=$('ohcCosts'),buy=Math.round(Number(b?.value)*100),cost=Math.round(Number(f?.value)*100);
-  if(!b?.value||f?.value===''||!b.checkValidity()||!f.checkValidity()||buy<50||buy>100000||buy%50!==0||cost<0||cost%50!==0||cost>=17*buy){notify('Controleer de financiële instellingen: bedragen in stappen van €0,50 en een positieve prijzenpot bij 17 deelnemers.');return;}
+ {
+  const b=$('ohcBuyIn'),f=$('ohcCosts'),locked=Boolean(data.players.length||data.draw.length),buy=locked?Number(data.settings.buyInCents??BUY_IN_CENTS):Math.round(Number(b?.value)*100),cost=Math.round(Number(f?.value)*100);
+  if((!locked&&(!b?.value||!b.checkValidity()))||f?.value===''||!f.checkValidity()||buy<50||buy>100000||buy%50!==0||cost<0||cost%50!==0||cost>=17*buy){notify('Controleer de financiële instellingen: bedragen in stappen van €0,50 en een positieve prijzenpot bij 17 deelnemers.');return;}
   const inputs=prizeKeys.map((_,i)=>$('ohc-prize-'+i));const perc=inputs.map(el=>Number(el?.value));
   if(inputs.some(el=>!el?.value||!el.checkValidity())||Math.abs(perc.slice(0,4).reduce((a,b)=>a+b,0)+4*perc[4]-100)>0.000001){notify('De prijspercentages moeten samen 100% zijn, inclusief vier gedeelde vijfde plaatsen.');return;}
-  data.settings.prizes={...data.settings.prizes,...Object.fromEntries(prizeKeys.map((k,i)=>[k,perc[i]]))};
-  data.settings.buyInCents=buy;data.settings.fixedCostsCents=cost;
+  const proposed={...data.settings,buyInCents:buy,fixedCostsCents:cost,prizes:{...data.settings.prizes,...Object.fromEntries(prizeKeys.map((k,i)=>[k,perc[i]]))}};
+  try{projectedPrizes(data.players.length>=17?data.players.length:32,proposed)}catch(err){notify(err.message);return;}
+  data.settings.prizes=proposed.prizes;
+  if(!locked)data.settings.buyInCents=buy;
+  data.settings.fixedCostsCents=cost;
  }
  data.settings.title=title;
  data.settings.registrationClosesAt=deadline;
