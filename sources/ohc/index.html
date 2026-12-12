@@ -683,6 +683,7 @@ const prizeKeys=['firstPercent','secondPercent','thirdPercent','fourthPercent','
 function editionPercentages(settings){const p=settings?.prizes||{};return [...prizeKeys.slice(0,4).map((k,i)=>Number(p[k]??PRIZE_PERCENTAGES[i])),...Array(4).fill(Number(p.round3LosersPercent??3))];}
 const PRIZE_NAMES=['1e plaats','2e plaats','3e plaats','4e plaats','Gedeelde 5e plaats','Gedeelde 5e plaats','Gedeelde 5e plaats','Gedeelde 5e plaats'];
 const PRIZE_ROUNDING_CENTS=50;
+function firstGetsRemainder(settings){return settings?.prizes?.method==='spreadsheet_first_place_remainder';}
 function euros(cents){return new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(cents/100)}
 function projectedPrizes(participants,settings={}){
  if(!Number.isInteger(participants)||participants<17||participants>MAX_PLAYERS)return null;
@@ -696,11 +697,13 @@ function projectedPrizes(participants,settings={}){
  // - All four shared 5th places: identical, round DOWN to whole euros.
  // - 3rd: receives the EXACT remainder of the net prize pool.
  // All resulting amounts remain multiples of €0.50.
- const first=Math.floor(raw[0]/100)*100;
- const second=Math.floor(raw[1]/100)*100;
- const fourth=Math.round(raw[3]/PRIZE_ROUNDING_CENTS)*PRIZE_ROUNDING_CENTS;
- const eachFifth=Math.floor(raw[4]/100)*100;
- const third=netPrizeCents-first-second-fourth-4*eachFifth;
+ const firstRemainder=firstGetsRemainder(settings);
+ const second=firstRemainder?Math.round(raw[1]/100)*100:Math.floor(raw[1]/100)*100;
+ const fourth=firstRemainder?Math.round(raw[3]/100)*100:Math.round(raw[3]/PRIZE_ROUNDING_CENTS)*PRIZE_ROUNDING_CENTS;
+ const eachFifth=firstRemainder?Math.round(raw[4]/50)*50:Math.floor(raw[4]/100)*100;
+ const roundedThird=Math.round(raw[2]/100)*100;
+ const first=firstRemainder?netPrizeCents-second-roundedThird-fourth-4*eachFifth:Math.floor(raw[0]/100)*100;
+ const third=firstRemainder?roundedThird:netPrizeCents-first-second-fourth-4*eachFifth;
  const payouts=[first,second,third,fourth,...Array(4).fill(eachFifth)];
  if(payouts.reduce((a,b)=>a+b,0)!==netPrizeCents ||
     payouts.some(value=>value<0||value%PRIZE_ROUNDING_CENTS!==0))
@@ -720,7 +723,7 @@ function prizePanel(){
  '<div class="infoitem"><div class="tag">NETTO PRIJZENPOT</div><strong style="font-size:23px">'+euros(example.netPrizeCents)+'</strong><div class="smalltext muted">'+euros(example.totalCents)+' inleg − '+euros(example.fixedCostsCents)+' vaste kosten</div></div></div>'+
  '<div class="tablewrap"><table class="table"><thead><tr><th>Eindpositie</th><th>Percentage</th><th>Prijs</th></tr></thead><tbody>'+
  rows.join('')+'<tr><td><strong>Totaal prijzen</strong></td><td><strong>100%</strong></td><td><strong>'+euros(example.netPrizeCents)+'</strong></td></tr></tbody></table></div>'+
- '<p class="muted smalltext">De richtpercentages staan in de tabel en zijn per editie vastgesteld. Er geldt geen minimumprijs ter hoogte van de buy-in voor de vier verliezers van ronde 3. Volgens de spreadsheet worden plaats 1 en 2 naar beneden afgerond op hele euro’s, plaats 4 op de dichtstbijzijnde €0,50 en alle vier gedeelde vijfde plaatsen gelijk naar beneden op hele euro’s. Het resterende bedrag gaat volledig naar de derde plaats. Alle prijzen blijven veelvouden van €0,50.</p>'+
+ '<p class="muted smalltext">De richtpercentages staan in de tabel en zijn per editie vastgesteld. Er geldt geen minimumprijs ter hoogte van de buy-in voor de vier verliezers van ronde 3. '+(firstGetsRemainder(data.settings)?'Plaats 2, 3 en 4 worden afgerond op de dichtstbijzijnde hele euro en de vier gedeelde vijfde plaatsen op de dichtstbijzijnde €0,50. Het resterende bedrag gaat naar de eerste plaats.':'Volgens de spreadsheet worden plaats 1 en 2 naar beneden afgerond op hele euro’s, plaats 4 op de dichtstbijzijnde €0,50 en alle vier gedeelde vijfde plaatsen gelijk naar beneden op hele euro’s. Het resterende bedrag gaat volledig naar de derde plaats.')+' Alle prijzen blijven veelvouden van €0,50.</p>'+
  (!exact?'<div class="notice orange">Deze acht prijzen zijn bedoeld voor vijf rondes (17 t/m 32 spelers). Bij minder dan 17 deelnemers moet de organisatie nog een aangepaste verdeling bepalen; de bedragen hierboven zijn een voorbeeld bij 32 spelers.</div>':'')+
  '<div class="notice">De twee verliezers van de halve finales spelen een bronsfinale in dezelfde speelperiode als de finale. De winnaar krijgt de derde prijs, de verliezer de vierde prijs.</div>'+
  '</section>';
@@ -1535,7 +1538,7 @@ function generalSettingsPanel(){
  '<div class="field"><label>Toernooivorm</label><input value="Directe knock-out (maximaal 32 spelers)" disabled></div></div>'+
  '<h3>Financiële editie-instellingen</h3><div class="formgrid"><div class="field"><label for="ohcBuyIn">Buy-in (€)</label><input id="ohcBuyIn" type="number" min="0.5" max="1000" step="0.5" value="'+(Number(data.settings.buyInCents??BUY_IN_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div><div class="field"><label for="ohcCosts">Vaste organisatiekosten (€)</label><input id="ohcCosts" type="number" min="0" max="16999.5" step="0.5" value="'+(Number(data.settings.fixedCostsCents??FIXED_COSTS_CENTS)/100)+'"></div></div>'+
  '<p class="hint">Organisatiekosten en prijspercentages kunnen altijd worden aangepast door de beheerder. De buy-in staat vast zodra deelnemers zijn geregistreerd of de loting is uitgevoerd. De bestaande afrondingsmethode en maximaal 32 deelnemers blijven behouden.</p>'+
- '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'"></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De derde plaats ontvangt het afrondingsverschil.</p>'+
+ '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'"></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De '+(firstGetsRemainder(data.settings)?'eerste':'derde')+' plaats ontvangt het afrondingsverschil.</p>'+
  '<div class="btnbar">'+button('Toernooi- en inschrijfgegevens opslaan','saveGeneralSettings()','')+'</div>'+
  '</section>';
 }
