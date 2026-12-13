@@ -358,7 +358,7 @@ export default function FinaleRegistrationPage() {
         boxSizing: 'border-box',
         color: '#fff',
         background:
-          'radial-gradient(circle at top, #173326 0%, #09110d 48%, #050706 100%)'
+          'radial-gradient(circle at top, #4a2213 0%, #111114 48%, #08080a 100%)'
       }}
     >
       <div
@@ -371,18 +371,18 @@ export default function FinaleRegistrationPage() {
         <div
           style={{
             border:
-              '1px solid rgba(212, 175, 87, 0.35)',
+              '1px solid rgba(255,139,56, 0.35)',
             borderRadius: 20,
             padding: 24,
             background:
-              'rgba(9, 14, 11, 0.96)',
+              'rgba(14,14,17, 0.96)',
             boxShadow:
               '0 24px 60px rgba(0,0,0,0.42)'
           }}
         >
           <div
             style={{
-              color: '#d4af57',
+              color: '#ff8b38',
               fontSize: 13,
               fontWeight: 900,
               letterSpacing: 2,
@@ -547,9 +547,9 @@ export default function FinaleRegistrationPage() {
                     '14px 16px',
                   borderRadius: 10,
                   border:
-                    '1px solid rgba(212,175,87,0.4)',
+                    '1px solid rgba(255,139,56,0.4)',
                   background:
-                    '#101713',
+                    '#171719',
                   color: '#fff',
                   fontSize: 22,
                   letterSpacing: 2,
@@ -572,9 +572,9 @@ export default function FinaleRegistrationPage() {
                     '13px 16px',
                   borderRadius: 10,
                   border:
-                    '1px solid #d4af57',
+                    '1px solid #ff8b38',
                   background:
-                    '#d4af57',
+                    '#ff8b38',
                   color: '#111',
                   fontWeight: 900,
                   cursor: loading
@@ -668,9 +668,9 @@ export default function FinaleRegistrationPage() {
                     padding: 16,
                     borderRadius: 14,
                     border:
-                      '1px solid rgba(212,175,87,0.24)',
+                      '1px solid rgba(255,139,56,0.24)',
                     background:
-                      'rgba(212,175,87,0.05)'
+                      'rgba(255,139,56,0.05)'
                   }}
                 >
                   <div>
@@ -722,13 +722,13 @@ export default function FinaleRegistrationPage() {
                               border:
                                 guestCount ===
                                 value
-                                  ? '1px solid #d4af57'
+                                  ? '1px solid #ff8b38'
                                   : '1px solid #333',
                               background:
                                 guestCount ===
                                 value
-                                  ? 'rgba(212,175,87,0.18)'
-                                  : '#111713',
+                                  ? 'rgba(255,139,56,0.18)'
+                                  : '#19191c',
                               color:
                                 guestCount ===
                                 value
@@ -808,13 +808,13 @@ export default function FinaleRegistrationPage() {
                               border:
                                 volunteerDealer ===
                                 option.value
-                                  ? '1px solid #d4af57'
+                                  ? '1px solid #ff8b38'
                                   : '1px solid #333',
                               background:
                                 volunteerDealer ===
                                 option.value
-                                  ? 'rgba(212,175,87,0.18)'
-                                  : '#111713',
+                                  ? 'rgba(255,139,56,0.18)'
+                                  : '#19191c',
                               color:
                                 volunteerDealer ===
                                 option.value
@@ -976,7 +976,7 @@ export default function FinaleRegistrationPage() {
               marginTop: 22,
               paddingTop: 16,
               borderTop:
-                '1px solid #252a27',
+                '1px solid #2c2a2a',
               color: '#888',
               fontSize: 12,
               lineHeight: 1.5

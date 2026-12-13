@@ -15,3 +15,13 @@
 @media(max-width:600px){#optsch-competition-settings .opt-season-group{padding:12px}#optsch-competition-settings .opt-season-fields{grid-template-columns:1fr}}
 
 #optsch-competition-settings .opt-approval-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #415d49}#optsch-competition-settings .opt-approval-row strong{flex:1;min-width:120px}#optsch-competition-settings .opt-approval-row span{color:#d8e1d1}
+
+/* Only the Ranking module receives the fire palette. */
+#optsch-competition-settings[data-competition="ranking"]{background:#1c1c20;color:#f4f3f2;border-color:#65412e}
+#optsch-competition-settings[data-competition="ranking"] :is(h3,a,legend){color:#ffb36b}
+#optsch-competition-settings[data-competition="ranking"] :is(h2,label){color:#f4f3f2}
+#optsch-competition-settings[data-competition="ranking"] :is(button,input:not([type=checkbox]),select,textarea){background:#252024;color:#f4f3f2;border-color:#80502e}
+#optsch-competition-settings[data-competition="ranking"] :is(button:hover,a:hover){color:#ffc58c;border-color:#ff973f}
+#optsch-competition-settings[data-competition="ranking"] input[type=checkbox]{accent-color:#ff973f}
+#optsch-competition-settings[data-competition="ranking"] :is(.opt-setting,.opt-settings-section,.opt-rule,.opt-review,.opt-season-group,.opt-approval-row){border-color:#65412e}
+#optsch-competition-settings[data-competition="ranking"] .opt-muted{color:#b9b4b1}

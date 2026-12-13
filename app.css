@@ -36,3 +36,6 @@ footer{padding:28px 0;border-top:1px solid var(--line);text-align:center;font-si
 .guest-row p{margin:4px 0;font-size:12px;overflow-wrap:anywhere}
 .guest-row .button{width:auto;min-width:170px}
 #general-management-shortcut>div{flex:1}
+
+/* Ranking only: the central OPTSCH portal keeps its own palette. */
+.card[data-competition="ranking"]{--gold:#ff973f;--muted:#c0b9b5;background:radial-gradient(ellipse at 90% 0%,#552916,transparent 65%),linear-gradient(145deg,#282022,#151518);border-color:#91502b;color:#f5f3f2}.card[data-competition="ranking"] .symbol{color:#ff973f}.card[data-competition="ranking"] .card-link{background:linear-gradient(115deg,#ffb36b,#ff8429);border-color:#ff973f;color:#190f0a}.archive-link[data-competition="ranking"]{background:#30221d;border-color:#80502e;color:#ffc58c}

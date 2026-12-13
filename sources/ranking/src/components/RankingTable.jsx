@@ -338,7 +338,7 @@ export default function RankingTable({
     if (
       status === 'Finalist' || status === 'Periodekampioen'
     ) {
-      return '#152019';
+      return '#222225';
     }
 
     if (

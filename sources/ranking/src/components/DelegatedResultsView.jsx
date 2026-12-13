@@ -55,7 +55,7 @@ export default function DelegatedResultsView({ season, rounds, players, roundRes
   if (!season?.is_active) return <p>Uitslagen kunnen uitsluitend in het actieve Rankingseizoen worden ingevoerd.</p>;
   return <section style={{maxWidth:760}}>
     <h2>Rankinguitslag toevoegen</h2>
-    <p style={{color:'#aab9ae',lineHeight:1.55}}>
+    <p style={{color:'#b9b4b1',lineHeight:1.55}}>
       Deze bevoegdheid is beperkt tot het eenmalig invoeren van de volledige uitslag van een gewone voorronde.
       Je kunt geen rondes, instellingen, prijzen of reeds opgeslagen resultaten wijzigen.
     </p>
@@ -63,7 +63,7 @@ export default function DelegatedResultsView({ season, rounds, players, roundRes
     <form onSubmit={submit}>
       <label style={{display:'block',marginBottom:15}}>Kies de voorronde
         <select value={roundId} onChange={event=>setRoundId(event.target.value)}
-          style={{display:'block',width:'100%',padding:11,marginTop:6,background:'#182b1e',color:'white'}}>
+          style={{display:'block',width:'100%',padding:11,marginTop:6,background:'#30221d',color:'white'}}>
           {availableRounds.map(round=><option key={round.id} value={round.id}>
             Ronde {round.round_number} · {round.round_date
               ? new Date(round.round_date).toLocaleDateString('nl-NL') : 'Datum onbekend'}</option>)}
@@ -78,7 +78,7 @@ export default function DelegatedResultsView({ season, rounds, players, roundRes
           disabled={Number(selected?.player_count)>0}
           style={{display:'block',padding:10,width:160,marginTop:6}}/>
       </label>
-      {Number(selected?.player_count)>0&&<p style={{color:'#aab9ae',fontSize:12}}>
+      {Number(selected?.player_count)>0&&<p style={{color:'#b9b4b1',fontSize:12}}>
         Het deelnemersaantal is al door Rankingbeheer vastgelegd.
       </p>}
       <div style={{display:'grid',gap:9}}>
@@ -88,7 +88,7 @@ export default function DelegatedResultsView({ season, rounds, players, roundRes
           <span style={{minWidth:52}}>#{i+1}</span>
           <select value={positions[i]||''} onChange={event=>setPositions(current=>{
             const next=[...current];next[i]=event.target.value;return next;
-          })} style={{padding:11,background:'#19291e',color:'white',flex:1,minWidth:160}}>
+          })} style={{padding:11,background:'#252529',color:'white',flex:1,minWidth:160}}>
             <option value="">Selecteer speler…</option>
             {roster.filter(p=>!chosen.includes(p.id)||positions[i]===p.id)
               .map(p=><option key={p.id} value={p.id}>{p.preferred_name||p.name}</option>)}

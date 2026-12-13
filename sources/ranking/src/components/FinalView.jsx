@@ -137,7 +137,7 @@ export default function FinalView({
     setShareMessage('');
     try {
       const canvas = await html2canvas(element, {
-        backgroundColor: '#0a100d',
+        backgroundColor: '#101013',
         scale: 2,
         useCORS: true,
         logging: false,
@@ -231,7 +231,7 @@ export default function FinalView({
             element,
             {
               backgroundColor:
-                '#070908',
+                '#09090b',
               scale: 2,
               useCORS: true,
               logging: false
@@ -268,7 +268,7 @@ export default function FinalView({
     background:
       'rgba(24, 24, 24, 0.9)',
     border:
-      '1px solid rgba(212, 175, 87, 0.24)',
+      '1px solid rgba(255,139,56, 0.24)',
     borderRadius: 12,
     padding: 16
   };
@@ -325,10 +325,10 @@ export default function FinalView({
           padding: 26,
           boxSizing: 'border-box',
           background:
-            'linear-gradient(145deg, #132019 0%, #0a100d 55%, #070908 100%)',
+            'linear-gradient(145deg, #202024 0%, #101013 55%, #09090b 100%)',
           color: '#fff',
           border:
-            '1px solid rgba(212, 175, 87, 0.38)',
+            '1px solid rgba(255,139,56, 0.38)',
           borderRadius: 18
         }}
       >
@@ -347,7 +347,7 @@ export default function FinalView({
           <div>
             <div
               style={{
-                color: '#d4af57',
+                color: '#ff8b38',
                 fontSize: 13,
                 fontWeight: 900,
                 letterSpacing: 2,
@@ -610,7 +610,7 @@ export default function FinalView({
                             padding:
                               '8px',
                             background:
-                              'rgba(212, 175, 87, 0.08)',
+                              'rgba(255,139,56, 0.08)',
                             borderBottom:
                               '1px solid rgba(255,255,255,0.08)',
                             color:
@@ -740,7 +740,7 @@ export default function FinalView({
             style={{
               marginTop: 12,
               padding: '8px',
-              background: 'rgba(212, 175, 87, 0.08)',
+              background: 'rgba(255,139,56, 0.08)',
               color: '#e3c670',
               fontSize: 12,
               fontWeight: 800,
@@ -770,11 +770,11 @@ export default function FinalView({
         </p>}
         <div id="final-results-export" style={{
           width: '100%', maxWidth: 760, boxSizing: 'border-box',
-          background: 'linear-gradient(145deg, #132019 0%, #0a100d 55%, #070908 100%)',
-          color: '#fff', border: '1px solid rgba(212, 175, 87, 0.38)',
+          background: 'linear-gradient(145deg, #202024 0%, #101013 55%, #09090b 100%)',
+          color: '#fff', border: '1px solid rgba(255,139,56, 0.38)',
           borderRadius: 18, padding: 18
         }}>
-          <div style={{ color: '#d4af57', fontWeight: 900, fontSize: 13,
+          <div style={{ color: '#ff8b38', fontWeight: 900, fontSize: 13,
             letterSpacing: 2, textTransform: 'uppercase' }}>OPTSCH Ranking</div>
           <h2 style={{ fontSize: 28, lineHeight: 1.15, margin: '8px 0' }}>
             Ranking Finale 2026
@@ -795,7 +795,7 @@ export default function FinalView({
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 15 }}>
             <colgroup><col style={{ width: '16%' }} /><col /><col style={{ width: '26%' }} /></colgroup>
             <thead>
-              <tr style={{ color: '#d4af57', fontSize: 12, textTransform: 'uppercase' }}>
+              <tr style={{ color: '#ff8b38', fontSize: 12, textTransform: 'uppercase' }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>#</th>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>Speler</th>
                 <th scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Prijs</th>
@@ -805,7 +805,7 @@ export default function FinalView({
               {rankedResults.length ? rankedResults.map(row => {
                 const podiumColor = ['#ffd740', '#d2d7de', '#d79b65'][row.position - 1];
                 return <tr key={row.position} style={{
-                  background: podiumColor ? 'rgba(212,175,87,0.12)' :
+                  background: podiumColor ? 'rgba(255,139,56,0.12)' :
                     row.position % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'transparent',
                   borderBottom: '1px solid rgba(255,255,255,0.08)',
                   color: podiumColor || '#eee', fontWeight: podiumColor ? 800 : 500

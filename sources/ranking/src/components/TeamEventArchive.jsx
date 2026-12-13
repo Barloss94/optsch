@@ -2,7 +2,7 @@
 // komen uit de drie team_event_* tabellen, NIET uit round_results.
 const panel = {
   background: 'rgba(255,255,255,.025)',
-  border: '1px solid rgba(212,175,87,.2)',
+  border: '1px solid rgba(255,139,56,.2)',
   borderRadius: 10,
   padding: 14,
   marginTop: 16
@@ -51,7 +51,7 @@ export default function TeamEventArchive({
   return (
     <div>
       <h3>Team Event · ronde {round.round_number}</h3>
-      <p style={{ color: '#c6ccb9' }}>
+      <p style={{ color: '#c5c1be' }}>
         {teams.length} duo's · {entries.length} spelers · {tournaments.length} toernooien
         {round.double_points ? ' · Dubbele rankingpunten' : ''}
       </p>
@@ -88,7 +88,7 @@ export default function TeamEventArchive({
                           {entry ? (
                             <>
                               {nameOf(entry)}
-                              <div style={{ color: '#c6ccb9', fontSize: 12 }}>
+                              <div style={{ color: '#c5c1be', fontSize: 12 }}>
                                 {entry.finish_position != null ? `#${entry.finish_position}` : '—'}
                                 {' · '}{points(entry.total_points)} pt
                               </div>
@@ -104,7 +104,7 @@ export default function TeamEventArchive({
               </tbody>
             </table>
           </div>
-          <p style={{ color: '#c6ccb9', fontSize: 12, marginBottom: 0 }}>
+          <p style={{ color: '#c5c1be', fontSize: 12, marginBottom: 0 }}>
             Teams met gelijke posities delen dezelfde plaats; posities en punten
             komen rechtstreeks uit de oorspronkelijke uitslag.
           </p>

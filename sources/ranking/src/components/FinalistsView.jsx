@@ -290,7 +290,7 @@ export default function FinalistsView({
             element,
             {
               backgroundColor:
-                '#070908',
+                '#09090b',
               scale: 2,
               useCORS: true,
               logging: false
@@ -572,7 +572,7 @@ export default function FinalistsView({
           boxSizing:
             'border-box',
           background:
-            'linear-gradient(145deg, #132019, #070908)',
+            'linear-gradient(145deg, #202024, #09090b)',
           color: '#fff',
           fontFamily:
             'Arial, Helvetica, sans-serif'
@@ -581,11 +581,11 @@ export default function FinalistsView({
         <div
           style={{
             border:
-              '1px solid rgba(212, 175, 87, 0.35)',
+              '1px solid rgba(255,139,56, 0.35)',
             borderRadius: 20,
             padding: 30,
             background:
-              'rgba(7, 9, 8, 0.72)',
+              'rgba(9,9,11, 0.72)',
             boxShadow:
               '0 20px 50px rgba(0,0,0,0.35)'
           }}
@@ -604,7 +604,7 @@ export default function FinalistsView({
             <div>
               <div
                 style={{
-                  color: '#d4af57',
+                  color: '#ff8b38',
                   fontSize: 14,
                   fontWeight: 900,
                   letterSpacing: 2,

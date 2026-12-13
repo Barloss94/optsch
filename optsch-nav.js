@@ -11,6 +11,7 @@ function insert(){
  const nav=document.createElement('nav');nav.id='optsch-global-nav';nav.dataset.competition=module;nav.setAttribute('aria-label','OPTSCH algemene navigatie');
  const style=document.createElement('style');style.textContent=`
  #optsch-global-nav{--nav-bg:#12261b;--nav-ink:#ead39a;--nav-line:#47614e;position:relative;z-index:90;background:var(--nav-bg);color:var(--nav-ink);border-bottom:1px solid var(--nav-line);padding:10px max(16px,calc((100% - 1140px)/2));display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font:600 13px/1.5 system-ui,sans-serif}
+ #optsch-global-nav[data-competition="ranking"]{--nav-bg:#171518;--nav-ink:#ffb36b;--nav-line:#69442e}
  #optsch-global-nav[data-competition="osc"]{--nav-bg:#101827;--nav-ink:#ffaf62;--nav-line:#284873}
  #optsch-global-nav[data-competition="ohc"]{--nav-bg:#211b2a;--nav-ink:#f2d5a5;--nav-line:#655569}
  #optsch-global-nav a{color:var(--nav-ink)!important;text-decoration:none!important;padding:6px 0}

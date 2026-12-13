@@ -19,10 +19,10 @@ function date(value) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? 'Datum onbekend' : parsed.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
 }
-const panel = { background: 'rgba(255,255,255,.035)', border: '1px solid rgba(212,175,87,.24)', borderRadius: 12, padding: 18, marginBottom: 16 };
+const panel = { background: 'rgba(255,255,255,.035)', border: '1px solid rgba(255,139,56,.24)', borderRadius: 12, padding: 18, marginBottom: 16 };
 const table = { width: '100%', borderCollapse: 'collapse', textAlign: 'left' };
 const cell = { padding: '9px 10px', borderBottom: '1px solid rgba(255,255,255,.12)' };
-const menu = { padding: '10px 12px', borderRadius: 8, cursor: 'pointer', background: '#19251d', color: '#fff', border: '1px solid #816c38' };
+const menu = { padding: '10px 12px', borderRadius: 8, cursor: 'pointer', background: '#252529', color: '#fff', border: '1px solid #9b5b32' };
 
 export default function SeasonArchive({
   periodRankings = [], directPeriodFinalists = false,
@@ -57,7 +57,7 @@ export default function SeasonArchive({
     <main style={{ maxWidth: 1050, margin: '0 auto', color: '#f5f4ed' }}>
       <div style={panel}>
         <h2 style={{ marginTop: 0 }}>Seizoensarchief · Ranking {season.year}</h2>
-        <p style={{ color: '#c6ccb9', marginBottom: 0 }}>
+        <p style={{ color: '#c5c1be', marginBottom: 0 }}>
           Dit seizoen is afgesloten. Alle uitslagen blijven bewaard en zijn hier alleen-lezen te bekijken.
         </p>
       </div>
@@ -65,7 +65,7 @@ export default function SeasonArchive({
         {sections.map(([key, label]) => (
           <button key={key} type="button" onClick={() => setSection(key)}
             aria-pressed={section === key}
-            style={{ ...menu, background: section === key ? '#5d4c23' : '#19251d' }}>{label}</button>
+            style={{ ...menu, background: section === key ? '#69442e' : '#252529' }}>{label}</button>
         ))}
       </nav>
 
@@ -106,7 +106,7 @@ export default function SeasonArchive({
           </select>
           {round && (
             <>
-              <p style={{ color: '#c6ccb9' }}>
+              <p style={{ color: '#c5c1be' }}>
                 {date(round.round_date)} · {round.player_count} deelnemers
                 {round.double_points ? ' · Punten ×'+(season.variable_rules?.special_multiplier??2) : ''}
               </p>

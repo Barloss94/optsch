@@ -2142,7 +2142,7 @@ export default function App() {
 
     const canvas =
       await html2canvas(element, {
-        backgroundColor: '#0d1914',
+        backgroundColor: '#0e0e11',
         scale: 2,
         useCORS: true,
         onclone: (clonedDocument) => {

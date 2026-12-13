@@ -50,7 +50,7 @@ function renderEvents(data){
    ...ohcMatches(data,data.links||[])
  ].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
  $('events').innerHTML=rows.length?rows.map(e=>
-   '<article class="event"><div><span class="type">'+esc(labels[e.source]||e.source)+'</span>'+
+   '<article class="event" data-competition="'+esc(e.source)+'"><div><span class="type">'+esc(labels[e.source]||e.source)+'</span>'+
    '<h3>'+esc(e.title)+'</h3><p>'+esc(e.detail||e.status||'')+
    (e.provisional?' · Onder voorbehoud':'')+'</p>'+
    '</div>'+
@@ -71,12 +71,14 @@ function renderConnections(data){
  const pending=(data.requests||[]).some(r=>r.source===entry.source&&r.status==='pending');
  const text=entry.linked?'Spelersaccount gekoppeld':pending?'Koppelverzoek in behandeling':'Nog geen gecontroleerde spelerskoppeling';
  const button=entry.source==='ranking'?'':entry.linked&&entry.source==='osc'?'':pending?'<p class="tiny">Aanvullend verzoek in behandeling</p>':'<button type="button" class="secondary" data-request="'+entry.source+'">'+(entry.linked?'Ontbrekende editie koppelen':'Koppeling aanvragen')+'</button>';
- return '<div class="connection"><strong>'+esc(labels[entry.source])+'</strong><p>'+esc(text)+'</p>'+button+'</div>';
+ return '<div class="connection" data-competition="'+esc(entry.source)+'"><strong>'+esc(labels[entry.source])+'</strong><p>'+esc(text)+'</p>'+button+'</div>';
  }).join('');
 }
 function renderHistory(){
  if(!history)return;
  const module=historyModule,all=history[module]||[];
+ $('history-content').dataset.competition=module;
+ $('history-edition-label').dataset.competition=module;
  document.querySelectorAll('[data-history]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.history===module)));
  const label=$('history-edition-label'),select=$('history-edition');
  label.hidden=all.length===0;
@@ -156,7 +158,7 @@ function renderPlayerPreferences(){
  const categories=(notificationState.categories||[]).filter(c=>c.scope==='player');
  $('player-preferences').innerHTML=groups.map(([label,prefix])=>{
  const rows=categories.filter(c=>prefix==='general'?c.code==='general':c.code.startsWith(prefix));
- return rows.length?'<section class="player-pref-group"><h3>'+esc(label)+'</h3>'+rows.map(c=>'<label class="player-pref"><span>'+esc(c.label)+'</span><input type="checkbox" data-player-pref="'+esc(c.code)+'" '+(c.enabled?'checked':'')+'></label>').join('')+'</section>':'';
+ return rows.length?'<section class="player-pref-group" data-competition="'+esc(prefix==='ranking_'?'ranking':'other')+'"><h3>'+esc(label)+'</h3>'+rows.map(c=>'<label class="player-pref"><span>'+esc(c.label)+'</span><input type="checkbox" data-player-pref="'+esc(c.code)+'" '+(c.enabled?'checked':'')+'></label>').join('')+'</section>':'';
  }).join('')||'<p class="muted">Geen persoonlijke meldingscategorieën beschikbaar.</p>';
 }
 async function loadNotificationPreferences(){
