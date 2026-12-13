@@ -266,7 +266,7 @@ function sharePlayersPoster(ctx,info){
 function sharePrizesPoster(ctx){
  const C=OHC_SHARE_COLORS;
  const count=data.players.length,exact=count>=17&&count<=32;
- const info=projectedPrizes(exact?count:32);
+ const info=projectedPrizes(exact?count:32,data.settings);
  const names=['1E PRIJS','2E PRIJS','3E PRIJS','4E PRIJS',
   'GEDEELD 5E','GEDEELD 5E','GEDEELD 5E','GEDEELD 5E'];
  shareFillRound(ctx,86,343,908,135,17,'rgba(38,30,38,.94)','rgba(222,174,104,.6)',2);

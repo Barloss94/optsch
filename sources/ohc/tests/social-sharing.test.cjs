@@ -101,7 +101,7 @@ test('Prijzenposter toont prijzen zonder buy-in en organisatiekosten',()=>{
  assert.ok(drawn.some(x=>x.includes('€')));
  assert.ok(drawn.includes('1E PRIJS')&&drawn.includes('GEDEELD 5E'));
  assert.ok(!drawn.some(x=>/BUY-IN|ORGANISATIEKOSTEN/i.test(x)));
- const prices=run("return projectedPrizes(data.players.length)");
+ const prices=run("return projectedPrizes(data.players.length,data.settings)");
  assert.ok(drawn.includes(new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(prices.netPrizeCents/100)));
 });
 test('Zonder inloggen kan geen gedeelde poster worden geopend',()=>{
@@ -333,4 +333,20 @@ test('Finale- en bronsfinalekoppen hebben het gevraagde kleurverloop in website 
  assert.ok(bronze,'Brons-naar-standaardverloop ontbreekt in de PNG');
  assert.deepEqual(gold.map(s=>s.color),['#e7b45f','#dcbf87','#c3cbd8']);
  assert.deepEqual(bronze.map(s=>s.color),['#986037','#785039','#493449']);
+});
+
+test('Prijzenposter gebruikt actuele editiepercentages, kosten en afronding',()=>{
+ seed(32);
+ const values=run("data.settings.fixedCostsCents=7200;data.settings.prizes={...data.settings.prizes,firstPercent:32.1,secondPercent:22.5,thirdPercent:14.4,fourthPercent:9.4,round3LosersPercent:5.4,method:'spreadsheet_first_place_remainder'};ohcShareType='prijzen';const info=shareActiveInfo();buildOhcSharePoster(info,null);return projectedPrizes(32,data.settings);");
+ assert.equal(values.netPrizeCents,32800);
+ assert.deepEqual(Array.from(values.payouts),[10600,7400,4700,3100,1750,1750,1750,1750]);
+ const fmt=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100);
+ for(const cents of [32800,10600,7400,4700,3100])assert.ok(drawn.includes(fmt(cents)),'Posterbedrag ontbreekt: '+fmt(cents));
+ assert.equal(drawn.filter(x=>x===fmt(1750)).length,4);
+ assert.ok(!drawn.includes(fmt(34350)),'Oude standaardprijzenpot mag niet verschijnen');
+ const key=run("return shareContextKey(shareActiveInfo())");
+ drawn=[];
+ run("data.settings.fixedCostsCents=8000;buildOhcSharePoster(shareActiveInfo(),null)");
+ assert.notEqual(run("return shareContextKey(shareActiveInfo())"),key);
+ assert.ok(drawn.includes(fmt(32000)),'Ook latere kostenwijziging moet zichtbaar zijn');
 });
