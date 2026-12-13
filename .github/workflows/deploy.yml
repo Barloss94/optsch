@@ -117,6 +117,13 @@ jobs:
           test -s dist/ohc-logo-test/assets/v1/original.png
           test -s dist/ohc-logo-test/assets/v1/0-29.png
           test -s dist/ohc-logo-test/assets/v1/1-30.png
+          # Never block the official site because of experimental v5 artwork.
+          if python ohc-logo-test/build_full_year.py dist/ohc/assets/ohc-logo.avif dist/ohc-logo-test/assets/v5 && test -s dist/ohc-logo-test/assets/v5/0-29.png && test -s dist/ohc-logo-test/assets/v5/1-30.png; then
+            echo "Full-year v5 test assets built"
+          else
+            rm -rf dist/ohc-logo-test/assets/v5
+            echo "::warning::OHC v5 test assets failed; official site and v4 are unchanged"
+          fi
       - name: Assembleer één OPTSCH-site
         shell: bash
         run: |
