@@ -4,6 +4,13 @@ const KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
 const sb=window.supabase?.createClient(PROJECT,KEY);
 const base='./assets/v1/';
+const mode=()=> $('renderMode')?.value==='full'?'full':'suffix';
+const assetRoot=()=>mode()==='full'?'./assets/v5/':base;
+function updateSheets(){
+  const root=assetRoot();
+  for(let i=0;i<2;i++){$('sheet'+i).src=root+'digits-'+i+'.png';$('sheetLink'+i).href=root+'digits-'+i+'.png';}
+  $('libraryTitle').textContent=mode()==='full'?'Cijferbibliotheek · proefversie 5':'Cijferbibliotheek · proefversie 4';
+}
 let currentUrl=null, currentName='', generation=0, allowed=false;
 const status=s=>$('status').textContent=s;
 function clearResult(){
@@ -36,7 +43,7 @@ async function check(){
     if(error||data!==true){status('Deze testpagina is uitsluitend toegankelijk voor de technisch admin.');return;}
     allowed=true;$('lab').hidden=false;status('Beheerder geverifieerd. Kies de testjaren.');
     $('original').src=base+'original.png';
-    for(let i=0;i<2;i++){$('sheet'+i).src=base+'digits-'+i+'.png';$('sheetLink'+i).href=base+'digits-'+i+'.png';}
+    updateSheets();
     zoom();
   }catch{status('Toegang kon niet worden gecontroleerd.');}
 }
@@ -44,17 +51,19 @@ async function render(){
   if(!allowed||!$('settings').reportValidity())return;
   const startYear=Number($('start').value),endYear=Number($('end').value);
   if(![startYear,endYear].every(y=>Number.isInteger(y)&&y>=2000&&y<=2099))return;
+  const selectedMode=mode();
   const seq=++generation;clearResult();$('generate').disabled=true;status('Server-side renderen…');
   try{
     const {data:{session}}=await sb.auth.getSession();
     if(!session)throw new Error('Sessie verlopen. Log opnieuw in.');
-    const res=await fetch(PROJECT+'/functions/v1/ohc-logo-test',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({startYear,endYear})});
+    const res=await fetch(PROJECT+'/functions/v1/'+(selectedMode==='full'?'ohc-logo-test-v5':'ohc-logo-test'),{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({startYear,endYear})});
     if(!res.ok){const msg=await res.json().catch(()=>({}));throw new Error(msg.error||msg.message||'Serverfout '+res.status);}
     if(!(res.headers.get('Content-Type')||'').includes('image/png'))throw new Error('Server gaf geen PNG terug.');
+    if(selectedMode==='full' && res.headers.get('X-OHC-Renderer')!=='full-year-v5')throw new Error('Onverwachte rendererversie.');
     const blob=await res.blob();
     if(seq!==generation||!allowed)return;
-    currentUrl=URL.createObjectURL(blob);currentName='OPTSCH-OHC-'+startYear+'-'+endYear+'-TEST.png';
-    $('renderTitle').textContent='Serverrender · '+startYear+'–'+endYear;
+    currentUrl=URL.createObjectURL(blob);currentName='OPTSCH-OHC-'+startYear+'-'+endYear+'-TEST-'+(selectedMode==='full'?'v5':'v4')+'.png';
+    $('renderTitle').textContent='Serverrender '+(selectedMode==='full'?'v5':'v4')+' · '+startYear+'–'+endYear;
     $('rendered').src=currentUrl;$('rendered').hidden=false;
     const ch=res.headers.get('X-OHC-Changed-Pixels'),out=res.headers.get('X-OHC-Outside-Pixels');
     $('changed').textContent=ch===null?'Onbekend':Number(ch).toLocaleString('nl-NL');
@@ -64,6 +73,7 @@ async function render(){
   }catch(e){if(seq===generation)status(e.message||'Renderen mislukt.');}
   finally{if(seq===generation)$('generate').disabled=false;}
 }
+$('renderMode')?.addEventListener('change',()=>{updateSheets();if(allowed)void render();});
 $('settings').addEventListener('submit',e=>{e.preventDefault();void render();});
 document.querySelectorAll('[data-pair]').forEach(btn=>btn.addEventListener('click',()=>{const [a,b]=btn.dataset.pair.split(',');$('start').value=a;$('end').value=b;void render();}));
 $('zoom').addEventListener('input',zoom);$('area').addEventListener('change',zoom);
