@@ -655,7 +655,7 @@ function nav(){
  if(!authUser){root.innerHTML='';return}
  const items=[['overzicht','Overzicht'],['schema','Wedstrijden'],['kalender','Kalender'],['boom','Toernooischema'],['deelnemers','Deelnemers'],['reglement','Informatie'],['delen','Delen'],['archief','Archief']];
  if(isAdmin)items.push(['beheer','Beheer']);
- const active=navGroup(tab);
+ const active=tab==='beheer-logotest'&&isAdmin?'overzicht':navGroup(tab);
  root.innerHTML=items.map(x=>'<button type="button" data-tab="'+x[0]+'" class="'+(active===x[0]?'active':'')+'" '+(active===x[0]?'aria-current="page"':'')+' onclick="setTab(this.dataset.tab)">'+x[1]+'</button>').join('')+
   '<button type="button" class="nav-signout" onclick="logout()">Uitloggen</button>';
 }
@@ -691,6 +691,7 @@ function ohcLogoForEdition(settings,archiveTitle=''){
  return (String(settings?.jubileeLogoSeason)===String(start)&&OHC_JUBILEE_LOGOS[start])||OHC_SEASON_LOGOS[start]||null;
 }
 function ohcDisplayedLogo(){
+ if(tab==='beheer-logotest'&&isAdmin&&authUser)return ohcLogoForEdition(logoTestSettings());
  if(tab==='archief'&&archiveRecord&&authUser)
   return ohcLogoForEdition(archiveRecord.state?.settings,archiveRecord.title);
  return ohcLogoForEdition(data?.settings);
@@ -1089,7 +1090,7 @@ function adminView(){
   ['beheer-resultaten','check-circle','Uitslagen invoeren','Winnaars en eventuele scores verwerken.'],
   ['beheer-planning','calendar-clock','Wedstrijden plannen','Speeldagen bevestigen en afspraken aanpassen.'],
   ['beheer-bestanden','folder-archive','Toernooi beheren','Back-ups, volledig resetten en archiveren.'],
-  ['beheer-logotest','share-2','Logotest','Test alle seizoenslogo’s en jubileumvarianten zonder wijzigingen op te slaan.']
+  ['beheer-logotest','share-2','Logotest','Bekijk de volledige OHC-pagina in elk seizoen zonder wijzigingen op te slaan.']
  ];
  return '<div class="admin-banner"><div><strong>Beheeromgeving</strong><p>Wijzigingen worden opgeslagen in de OPTSCH Ranking-database. Alleen beheerders zien deze functies.</p></div><span class="pill ok">Verbonden</span></div>'+
   '<section class="panel"><div class="sectiontitle"><h2>Seizoenslogo’s testen</h2>'+button('Open logotest',"setTab('beheer-logotest')",'')+'</div><p class="muted smalltext">Probeer alle seizoenen en jubileumlogo’s uit zonder de actieve competitie te wijzigen.</p></section>'+
@@ -1129,7 +1130,7 @@ const pageInfo={
  'beheer-resultaten':['Uitslagen invoeren','Kies een ronde, noteer de score en selecteer de winnaar.','ORGANISATIE'],
  'beheer-planning':['Wedstrijden plannen','Bevestig speeldata, pas voorstellen aan en controleer conflicten.','ORGANISATIE'],
  'beheer-instellingen':['Nieuwe editie instellen','Toernooinaam, inschrijfdeadline, status en speelperiodes per ronde.','ORGANISATIE'],
- 'beheer-logotest':['Logotest','Vergelijk de originele statische bestanden zonder de actieve editie te wijzigen.','ORGANISATIE'],
+ 'beheer-logotest':['Logotest','Bekijk het volledige OHC-overzicht met andere jaartallen zonder de actieve editie te wijzigen.','ORGANISATIE'],
  'beheer-bestanden':['Toernooibeheer','Back-ups, volledige reset en archiveren van de huidige editie.','ORGANISATIE'],
  archief:['Toernooiarchief','Alle afgesloten OHC-edities, veilig bewaard.','HISTORIE'],
  delen:['Delen en exports','Maak ronde-indelingen, speelschema’s en uitslagen als deelbare afbeeldingen.','AFBEELDINGEN']
@@ -1647,8 +1648,14 @@ async function saveSeasonLogoVariant(){
 }
 let ohcTestYear=2026,ohcTestVariant='normal';
 function logoTestSettings(){
- return {title:'OHC '+ohcTestYear+'–'+(ohcTestYear+1),jubileeLogoSeason:ohcTestVariant==='jubilee'?String(ohcTestYear):null,
-  roundWindows:Array.from({length:5},(_,i)=>({start:ohcTestYear+'-12-01',end:(i===4?ohcTestYear+1:ohcTestYear)+(i===4?'-01-31':'-12-31')}))};
+ const source=data.settings||{};
+ const originalYear=ohcSeasonStart(source)??2026;
+ const windows=Array.isArray(source.roundWindows)&&source.roundWindows.length===5?source.roundWindows:LEGACY_ROUND_WINDOWS;
+ const baseYear=windows===source.roundWindows?originalYear:2026;
+ const shift=value=>String(value??'').replace(/\b20\d{2}\b/g,y=>String(Number(y)+ohcTestYear-baseYear));
+ return {...structuredClone(source),title:'OHC '+ohcTestYear+'–'+(ohcTestYear+1),
+  jubileeLogoSeason:ohcTestVariant==='jubilee'?String(ohcTestYear):null,
+  roundWindows:windows.map(w=>({...w,start:shift(w.start),end:shift(w.end),label:shift(w.label),exclusions:(w.exclusions||[]).map(shift)}))};
 }
 function changeLogoTest(year,variant){
  if(!isAdmin||!authUser)return;
@@ -1658,20 +1665,26 @@ function changeLogoTest(year,variant){
  ohcTestVariant=OHC_JUBILEE_LOGOS[y]&&variant==='jubilee'?'jubilee':'normal';
  render();
 }
+function logoTestDashboard(){
+ // Render the actual overview with a temporary copy. Never replace or save live state.
+ const active=data;
+ try{
+  data={...structuredClone(active),settings:logoTestSettings()};
+  return overview();
+ }finally{data=active}
+}
 function logoTestPage(){
- if(!isAdmin)return '';
+ if(!isAdmin||!authUser)return '';
  const year=ohcTestYear,jubilee=Boolean(OHC_JUBILEE_LOGOS[year]),logo=ohcLogoForEdition(logoTestSettings());
- const normal=ohcLogoForEdition({...logoTestSettings(),jubileeLogoSeason:null});
- const comparison=jubilee?ohcLogoForEdition({...logoTestSettings(),jubileeLogoSeason:String(year)}):null;
- return '<section class="panel"><h2>Statische logotest</h2><p class="panel-intro">Deze pagina gebruikt exact dezelfde logoselectie als de website en deelposters. De test wijzigt geen seizoen, instellingen of databasegegevens.</p>'+
+ return '<section class="panel" style="margin-top:20px;margin-bottom:0"><div class="sectiontitle"><h2>Volledige OHC-paginatest</h2><span class="pill warn">TESTMODUS</span></div>'+
+ '<p class="panel-intro">Bekijk het echte OHC-overzicht in een ander seizoen. Het logo in de navigatie, het grote logo en de jaartallen veranderen direct. De overige toernooigegevens dienen alleen als voorbeeld; er wordt niets opgeslagen. Normale navigatie verlaat de testmodus.</p>'+
  '<div class="formgrid"><div class="field"><label for="ohcTestYear">Testseizoen</label><select id="ohcTestYear" onchange="changeLogoTest(this.value,\'normal\')">'+
  Array.from({length:14},(_,i)=>{const y=2026+i;return '<option value="'+y+'"'+(year===y?' selected':'')+'>'+y+'–'+(y+1)+(OHC_JUBILEE_LOGOS[y]?' · jubileumseizoen':'')+'</option>'}).join('')+
  '</select></div><div class="field"><label for="ohcTestVariant">Testuitvoering</label><select id="ohcTestVariant" '+(!jubilee?'disabled ':'')+'onchange="changeLogoTest('+year+',this.value)"><option value="normal"'+(ohcTestVariant==='normal'?' selected':'')+'>Normaal</option>'+
- (jubilee?'<option value="jubilee"'+(ohcTestVariant==='jubilee'?' selected':'')+'>Jubileum</option>':'')+'</select></div></div>'+
- '<div class="notice">Geselecteerd: '+esc(logo||'Geen logo beschikbaar')+'</div>'+
- (logo?'<div class="panel" style="text-align:center"><h3>Geselecteerd logo</h3><img src="'+esc(logo)+'" alt="Testlogo" style="display:block;width:min(480px,100%);height:auto;margin:auto" onload="document.getElementById(\'ohcTestStatus\').textContent=\'Afbeelding geladen · \'+this.naturalWidth+\' × \'+this.naturalHeight+\' pixels\'" onerror="document.getElementById(\'ohcTestStatus\').textContent=\'FOUT: afbeelding niet geladen\'"><p id="ohcTestStatus" class="muted smalltext" aria-live="polite">Afbeelding controleren…</p><a class="btn ghost" download href="'+esc(logo)+'">Download origineel bestand</a></div>':'<p class="muted">Geen logo beschikbaar: de website gebruikt geen verkeerd jaartal.</p>')+
- (jubilee?'<div class="grid2"><div class="panel"><h3>Normaal</h3><img src="'+esc(normal)+'" alt="Normaal logo" style="width:100%;height:auto"></div><div class="panel"><h3>Jubileum</h3><img src="'+esc(comparison)+'" alt="Jubileumlogo" style="width:100%;height:auto"></div></div>':'')+
- '</section>';
+ (jubilee?'<option value="jubilee"'+(ohcTestVariant==='jubilee'?' selected':'')+'>Jubileum (seizoen '+(year-2025)+')</option>':'')+'</select></div></div>'+
+ '<div class="btnbar">'+button('Test afsluiten – terug naar echte OHC',"setTab('overzicht')",'alt')+
+ (logo?'<a class="btn ghost" download href="'+esc(logo)+'">Download geselecteerd logo</a>':'<span class="muted">Geen logo beschikbaar voor dit seizoen.</span>')+'</div></section>'+
+ logoTestDashboard();
 }
 function adminConfigPage(){
  return generalSettingsPanel()+roundWeekEditor()+seasonLogoSettingsPanel();
@@ -1882,6 +1895,7 @@ function render(){
  if(loading){$('main').innerHTML='<section class="panel"><h2>OHC laden…</h2><p class="muted">Gegevens ophalen uit de Ranking-database.</p></section>';return}
  if(loadError){$('main').innerHTML='<section class="panel"><h2>Verbinding mislukt</h2><p class="muted">'+esc(loadError)+'</p><div class="btnbar"><button class="btn" onclick="initialize()">Opnieuw proberen</button>'+(authUser?'<button class="btn alt" onclick="logout()">Uitloggen en opnieuw inloggen</button>':'')+'</div></section>';return}
  if(!authUser){$('main').innerHTML=loginScreen();return}
+ if(tab==='beheer-logotest'){$('main').innerHTML=logoTestPage();return}
  const info=['reglement','periodes','prijzen'].includes(tab);
  const admin=tab==='beheer'||tab.startsWith('beheer-');
  $('main').innerHTML=(tab==='overzicht'?'':pageHead(tab))+
