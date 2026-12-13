@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           test -s sources/ranking/package-lock.json
           test -s sources/ranking/src/utils/reportExport.js
+          node --test sources/ranking/src/utils/seasonLogo.test.mjs
           test -s sources/osc/package-lock.json
           test -s sources/ohc/index.html
       - name: Bouw Ranking en OSC onder OPTSCH

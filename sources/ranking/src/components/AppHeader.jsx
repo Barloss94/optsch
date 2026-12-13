@@ -1,14 +1,19 @@
 import LoginBox from './LoginBox';
+import { rankingSeasonLogo } from '../utils/seasonLogo.mjs';
+
+// Vite discovers only uploaded assets, so missing artwork never produces broken images.
+const seasonLogos = import.meta.glob('../assets/season-logos/*.png', { eager: true, query: '?url', import: 'default' });
 
 export default function AppHeader({
   user, profile, profileLoading, profileError, onRetryProfile, isAdmin,
   season, seasons = [], onSelectSeason, finaleLocked, onToggleFinaleLock,
   onUndoDecline, undoDisabled, onExport, onReset
 }) {
+  const logo = rankingSeasonLogo(season, seasonLogos);
   return (
     <header className="ranking-portal-header">
       <div className="ranking-brand-row">
-        <div className="ranking-wordmark"><span className="ranking-mark" aria-hidden="true">O</span><div><strong>OPTSCH</strong><small>POKERCOMPETITIES</small></div></div>
+        <div className="ranking-wordmark">{logo ? <img className="ranking-season-brand-logo" src={logo.url} alt={logo.alt} width="66" height="66"/> : <span className="ranking-mark" aria-hidden="true">O</span>}<div><strong>OPTSCH</strong><small>POKERCOMPETITIES</small></div></div>
         <div className="ranking-session"><LoginBox user={user} profile={profile} profileLoading={profileLoading} profileError={profileError} onRetryProfile={onRetryProfile}/></div>
       </div>
       <div className="ranking-hero">
@@ -17,6 +22,7 @@ export default function AppHeader({
           <h1>OPTSCH <span>Ranking</span></h1>
           <p>Bekijk de stand, speelkalender, rondeuitslagen en jouw prestaties.</p>
         </div>
+        {logo && <img className="ranking-season-hero-logo" src={logo.url} alt={logo.alt} width="260" height="260"/>}
         <div className="ranking-season-picker">
           <label htmlFor="ranking-season">Seizoen</label>
           <select id="ranking-season" aria-label="Selecteer Rankingseizoen" value={season?.id || ''} onChange={event=>onSelectSeason?.(event.target.value)}>
