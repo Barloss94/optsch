@@ -4,6 +4,7 @@ import {
 } from 'react';
 
 import { supabase } from '../lib/supabaseClient';
+import { rankingJubileeEligible, rankingLogoRules } from '../utils/seasonLogo.mjs';
 
 const toLocalInputValue = (
   isoValue
@@ -74,6 +75,52 @@ const formatDeadline = (
     }
   ).format(date);
 };
+
+function RankingLogoSettings({season, onSettingsChanged}) {
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const stored = season.variable_rules?.ranking_logo_variant === 'jubileum' ? 'jubileum' : 'normal';
+
+  async function saveVariant(event) {
+    event.preventDefault();
+    const variant = new FormData(event.currentTarget).get('variant');
+    setBusy(true);
+    setFeedback('');
+    try {
+      // Read the latest rules and compare them during the write, preserving all other settings.
+      const {data: latest, error: readError} = await supabase.from('seasons')
+        .select('id,year,is_active,variable_rules').eq('id', season.id).single();
+      if (readError) throw readError;
+      const rules = rankingLogoRules(latest, variant);
+      let update = supabase.from('seasons').update({variable_rules: rules})
+        .eq('id', season.id).eq('is_active', true).eq('year', latest.year);
+      update = latest.variable_rules == null
+        ? update.is('variable_rules', null)
+        : update.eq('variable_rules', JSON.stringify(latest.variable_rules));
+      const {data: saved, error: writeError} = await update.select('id').maybeSingle();
+      if (writeError) throw writeError;
+      if (!saved) throw new Error('Instellingen zijn intussen gewijzigd of je hebt geen beheerrechten. Vernieuw de pagina.');
+      await onSettingsChanged?.();
+      setFeedback('Logo-uitvoering opgeslagen.');
+    } catch (error) {
+      setFeedback('Opslaan mislukt: ' + (error?.message || String(error)));
+    } finally { setBusy(false); }
+  }
+
+  return <section className="panel" style={{maxWidth:680,padding:18,marginTop:16}}>
+    <h3>Seizoenslogo</h3>
+    <p>Seizoen {Number(season.year)-2024} is een jubileumseizoen. Kies het normale of het speciale jubileumlogo.</p>
+    <form onSubmit={saveVariant}>
+      <label htmlFor="ranking-logo-variant">Logo-uitvoering</label>
+      <select id="ranking-logo-variant" name="variant" key={season.id+':'+stored} defaultValue={stored} disabled={busy}>
+        <option value="normal">Normaal</option>
+        <option value="jubileum">Jubileum</option>
+      </select>
+      <button type="submit" disabled={busy}>{busy ? 'Opslaan…' : 'Logo-uitvoering opslaan'}</button>
+    </form>
+    {feedback && <p role="status">{feedback}</p>}
+  </section>;
+}
 
 export default function SettingsView({
   season,
@@ -283,6 +330,8 @@ export default function SettingsView({
           </div>
         )}
       </div>
+      {season?.is_active === true && rankingJubileeEligible(season) &&
+        <RankingLogoSettings key={season.id} season={season} onSettingsChanged={onSettingsChanged}/>}
     </div>
   );
 }

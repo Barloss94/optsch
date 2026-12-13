@@ -10,3 +10,14 @@ export function rankingSeasonLogo(season, assets = {}) {
   const url = jubilee || regular;
   return url ? { url, number, alt: 'OPTSCH Ranking · ' + (jubilee ? 'Jubileumseizoen ' : 'Seizoen ') + number } : null;
 }
+
+export function rankingJubileeEligible(season) {
+  return [2029, 2034].includes(Number(season?.year));
+}
+
+export function rankingLogoRules(season, variant) {
+  if (!rankingJubileeEligible(season) || season.is_active !== true || !['normal', 'jubileum'].includes(variant)) {
+    throw new Error('Logo-uitvoering kan alleen in een actief jubileumseizoen worden aangepast.');
+  }
+  return {...(season.variable_rules ?? {}), ranking_logo_variant: variant};
+}
