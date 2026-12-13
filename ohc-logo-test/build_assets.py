@@ -3,13 +3,13 @@ import sys
 from pathlib import Path
 import cv2 as cv
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 SLOTS = [(224,378,290,465),(290,373,352,458),(1027,391,1101,481),(1102,397,1176,491)]
 REGIONS = [(218,367,363,477),(1018,383,1185,502)]
 ORIGINAL = ["26","27"]
 REFERENCES = {"0":(162,387,229,472),"2":SLOTS[0],"6":SLOTS[1],"7":SLOTS[3]}
-FONT = "/usr/share/fonts/truetype/liberation2/LiberationSans-BoldItalic.ttf"
+
 
 def build(source, target):
     base = np.array(Image.open(source).convert("RGBA"))
@@ -17,7 +17,6 @@ def build(source, target):
         raise ValueError(f"Unexpected original size: {base.shape}")
     target.mkdir(parents=True, exist_ok=True)
     Image.fromarray(base).save(target/"original.png")
-    font = ImageFont.truetype(FONT, 160)
     def face(box):
         x,y,X,Y = box
         rgb = base[y:Y,x:X,:3].astype(int)
@@ -27,34 +26,114 @@ def build(source, target):
         if n<2: raise ValueError("Original digit not found")
         m = (lab==1+int(np.argmax(stats[1:,4]))).astype("uint8")*255
         return cv.morphologyEx(m,cv.MORPH_CLOSE,np.ones((3,3),np.uint8))
+    # Separate local curvature for each position, measured from the uploaded
+    # 2027/28 artwork. The green baseline rises, the purple baseline falls.
+    # Pixel masks are first flattened, then reprojected into the actual slot.
+    SLOPE = (-.12, -.07, .15, .18)
+    CURVE = (.00045, .00045, .00040, .00040)
+    def bend(x, w, i):
+        z=x-(w-1)/2
+        return SLOPE[i]*z+CURVE[i]*z*z
+
+    def flatten(m, i):
+        h,w=m.shape
+        yy,xx=np.mgrid[:h+36,:w].astype(np.float32)
+        out=cv.remap(m,xx,yy-18+bend(xx,w,i),cv.INTER_CUBIC,
+                     borderMode=cv.BORDER_CONSTANT)
+        y,x=np.where(out>90)
+        return out[y.min():y.max()+1,x.min():x.max()+1]
+
+    # The 8 is traced from the supplied 2027/28 PNG, in flattened coordinates.
+    # Preserve both counters; the remaining unobserved numerals are draft paths.
+    eight = [
+        [(56,4.8),(45,5.8),(30,9.3),(23,14.4),(19,19.1),(16,25.5),(16,34.5),(18,38.2),(24,43.3),(17,47.4),(11,52.3),(7,57.8),(4,65.3),(4,74.3),(6,80),(12,87.1),(20,90.9),(31,92.2),(44,89),(54,83.2),(59,78.2),(65,69.1),(67,62.7),(67,53.7),(64,47.3),(57,42.6),(64,37.3),(70,29.1),(72,23.7),(72,16.7),(70,12.1),(64,7.3)],
+        [(33,51.8),(41,50.5),(49,57.1),(49,62.1),(47,67.4),(42,73.3),(33,76.8),(26,75),(23,71.4),(23,62.4),(27,55.8)],
+        [(39,18.8),(45,17.1),(52,18.5),(54,21.2),(54,28.2),(51,32.7),(46,36.6),(41,37.5),(38,37),(33,32.8),(32,29),(33,24.8)]
+    ]
+    def trace8():
+        m=np.zeros((400,320),np.uint8)
+        for j,p in enumerate(eight):
+            cv.fillPoly(m,[np.round(np.array(p)*4).astype(np.int32)],255 if j==0 else 0)
+        m=cv.GaussianBlur(m,(5,5),.9)
+        y,x=np.where(m>90)
+        return m[y.min():y.max()+1,x.min():x.max()+1]
+
+    # Hand-authored Bezier outlines, rather than a substituted system font.
+    # Coordinates are normalized and slightly italicized like the observed 0/2.
+    outlines={
+      "1":[("M",12,22),("L",43,0),("L",70,0),("L",70,100),("L",43,100),("L",43,25),("L",22,39)],
+      "3":[("M",7,20),("C",18,-4,69,-8,85,12),("C",102,30,87,44,74,47),("C",96,51,104,75,88,91),("C",71,110,18,107,3,84),("L",22,67),("C",34,83,60,85,71,73),("C",80,61,64,56,40,58),("L",40,40),("C",65,41,77,32,68,23),("C",57,13,35,16,24,31)],
+      "4":[("M",57,0),("L",84,0),("L",84,62),("L",98,62),("L",98,82),("L",84,82),("L",84,100),("L",58,100),("L",58,82),("L",1,82),("L",1,62),("L",53,0)],
+      "5":[("M",19,0),("L",91,0),("L",91,20),("L",39,20),("L",36,40),("C",62,29,92,40,96,64),("C",105,101,47,114,5,86),("L",20,68),("C",42,87,70,83,72,69),("C",75,52,48,50,33,61),("L",10,53)]
+    }
+    def pathmask(commands, hole=None):
+        def points(cmd):
+            p=[]
+            for c in cmd:
+                if c[0] in ("M","L"): p.append(np.array(c[1:3],float))
+                else:
+                    a=p[-1];b,d,e=np.array(c[1:],float).reshape(3,2)
+                    for t in np.linspace(0,1,25)[1:]:
+                        p.append((1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*d+t**3*e)
+            p=np.array(p)
+            p[:,0]+= .23*(100-p[:,1])
+            return np.round((p+12)*4).astype(np.int32)
+        m=np.zeros((500,600),np.uint8)
+        cv.fillPoly(m,[points(commands)],255)
+        if hole: cv.fillPoly(m,[points(hole)],0)
+        y,x=np.where(m>0)
+        return m[y.min():y.max()+1,x.min():x.max()+1]
+
+    # References from the actual 2026/27 website artwork. For the 2, use the
+    # same panel whenever possible; don't just stretch an already curved digit.
+    neutral={
+       "0":flatten(face(REFERENCES["0"]),0),
+       "2":flatten(face(SLOTS[0]),0),
+       "6":flatten(face(SLOTS[1]),1),
+       "7":flatten(face(SLOTS[3]),3),
+       "8":trace8(),
+    }
+    neutral["9"]=cv.rotate(neutral["6"],cv.ROTATE_180)
+    for d,commands in outlines.items():
+        neutral[d]=pathmask(commands,
+          [("M",58,30),("L",32,62),("L",58,62)] if d=="4" else None)
+    right2=flatten(face(SLOTS[2]),2)
+
     def glyph(d,i):
         x,y,X,Y=SLOTS[i]; w,h=X-x,Y-y
-        # The four available digits use contours extracted from the original.
-        # Missing contours are draft, not approved artwork.
-        if d in REFERENCES:
-            m=face(REFERENCES[d])
-            ys,xs=np.where(m>0)
-            m=m[ys.min():ys.max()+1,xs.min():xs.max()+1]
-            mask=cv.resize(m,(w,h),interpolation=cv.INTER_CUBIC)
-        else:
-            img=Image.new("L",(220,220))
-            ImageDraw.Draw(img).text((10,-4),d,font=font,fill=255)
-            img=img.crop(img.getbbox())
-            width=round(w*.75) if d=="1" else w
-            m=np.array(img.resize((width*3,h*3),Image.Resampling.LANCZOS))
-            canvas=np.zeros((h*3,w*3),np.uint8)
-            offset=(w-width)*3//2
-            canvas[:,offset:offset+width*3]=m
-            if i<2: mat=np.float32([[1,0,0],[-.10,.91,.10*w*3]])
-            else: mat=np.float32([[1,0,0],[.10,.91,0]])
-            mask=cv.resize(cv.warpAffine(canvas,mat,(w*3,h*3),flags=cv.INTER_CUBIC),(w,h),interpolation=cv.INTER_AREA)
-        t=np.linspace(0,1,h)
-        shade=np.interp(t,[0,.20,.43,.65,.82,1],[254,245,251,181,192,226])
-        dist=cv.distanceTransform((mask>100).astype("uint8"),cv.DIST_L2,3)
-        shade=np.broadcast_to(shade[:,None],(h,w)).copy()
-        shade[dist<1.6]=245
+        src=face(SLOTS[i])
+        sy,sx=np.where(src>90)
+        xx,yy=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
+        flat=yy-bend(xx,w,i)
+        y0,y1=np.min(flat[sy,sx]),np.max(flat[sy,sx])
+        x0,x1=float(sx.min()),float(sx.max())
+        if d=="1":
+            delta=(x1-x0)*.15
+            x0+=delta;x1-=delta
+        m=right2 if d=="2" and i>=2 else neutral[d]
+        u=(xx-x0)/(x1-x0)*(m.shape[1]-1)
+        v=(flat-y0)/(y1-y0)*(m.shape[0]-1)
+        mask=cv.remap(m,u,v,cv.INTER_CUBIC,borderMode=cv.BORDER_CONSTANT)
+        # Sample the original silver shading in flattened coordinates, not
+        # along the global Y axis. Preserve the bright bevel and darker edge.
+        t=np.clip((flat-y0)/(y1-y0),0,1)
+        rgb=base[y:Y,x:X,:3].astype(float)
+        luminance=rgb.mean(2)
+        inner=cv.distanceTransform((src>100).astype(np.uint8),cv.DIST_L2,3)>2
+        bins=np.linspace(0,1,11)
+        profile=[]
+        for k,b in enumerate(bins):
+            vals=luminance[inner & (np.abs(t-b)<.075)]
+            profile.append(float(np.median(vals)) if len(vals) else np.interp(b,[0,.2,.48,.75,1],[245,252,238,172,226]))
+        shade=np.interp(t,bins,profile)
+        dist=cv.distanceTransform((mask>100).astype(np.uint8),cv.DIST_L2,3)
+        gx=cv.Sobel(mask.astype(np.float32)/255,cv.CV_32F,1,0,ksize=3)
+        gy=cv.Sobel(mask.astype(np.float32)/255,cv.CV_32F,0,1,ksize=3)
+        bevel=np.clip(1-dist/2.2,0,1)
+        shade=shade*(1-bevel)+np.clip(233+9*(gx+gy),185,255)*bevel
         rgba=np.zeros((h,w,4),np.uint8)
-        rgba[:,:,:3]=shade[:,:,None];rgba[:,:,3]=mask
+        rgba[:,:,:3]=np.clip(shade,0,255).astype(np.uint8)[:,:,None]
+        rgba[:,:,3]=mask
         return rgba
     # Compute each slot mask and glyph once. Full panel patches include background,
     # allowing an exact copy of unmodified pixels rather than a global re-render.
@@ -68,7 +147,7 @@ def build(source, target):
             m=np.zeros(region.shape[:2],np.uint8)
             m[y-b:Y-b,x-a:X-a]=face(SLOTS[i])
             faces.append(m)
-            m=cv.dilate(m,cv.getStructuringElement(cv.MORPH_ELLIPSE,(13,13)))
+            m=cv.dilate(m,cv.getStructuringElement(cv.MORPH_ELLIPSE,(17,17)))
             m[rim]=0
             masks.append(m)
             glyphs.append({str(n):glyph(str(n),i) for n in range(10)})
@@ -81,7 +160,7 @@ def build(source, target):
                 mask=np.zeros(region.shape[:2],np.uint8)
                 for j in changed: mask|=masks[j]
                 for j in range(2):
-                    if j not in changed: mask[faces[j]>0]=0
+                    if j not in changed: mask[cv.dilate(faces[j],cv.getStructuringElement(cv.MORPH_ELLIPSE,(7,7)))>0]=0
                 result[:,:,:3]=cv.inpaint(region[:,:,:3].copy(),mask,7,cv.INPAINT_TELEA)
                 im=Image.fromarray(result)
                 for j in changed:
@@ -94,7 +173,10 @@ def build(source, target):
                 result=np.array(im)
                 # Protect the face of the other existing digit when it did not change.
                 for j in range(2):
-                    if j not in changed: result[faces[j]>0]=region[faces[j]>0]
+                    if j not in changed:
+                        keep=cv.dilate(faces[j],cv.getStructuringElement(cv.MORPH_ELLIPSE,(7,7)))>0
+                        result[keep]=region[keep]
+                result[rim]=region[rim]
             Image.fromarray(result).save(target/f"{side}-{suffix}.png")
             if n%11==0:
                 k=n//11
@@ -108,7 +190,7 @@ def build(source, target):
         copy[b:d,a:c]=np.array(Image.open(target/f"{side}-{ORIGINAL[side]}.png").convert("RGBA"))
     assert np.array_equal(copy,base)
     assert len(list(target.glob("[01]-[0-9][0-9].png")))==200
-    print("OHC: 200 draft panel variants; original 2026–2027 exact.")
+    print("OHC: 200 curvature-aware v2 draft panel variants; original 2026–2027 exact.")
 
 if __name__=="__main__":
     build(Path(sys.argv[1]),Path(sys.argv[2]))
