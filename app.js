@@ -12,7 +12,7 @@ const modules = [
 function status(text){get('status').textContent=text||'';}
 function show(name){for(const id of ['login-panel','pending','dashboard'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function card(m){return '<article class="card" data-competition="'+m.id+'"><span class="symbol" aria-hidden="true">'+m.symbol+'</span><h3>'+m.title+'</h3><p>'+m.description+'</p><a class="card-link" href="'+m.url+'">Open competitie</a></article>';}
+function card(m){return '<article class="card"><span class="symbol" aria-hidden="true">'+m.symbol+'</span><h3>'+m.title+'</h3><p>'+m.description+'</p><a class="card-link" href="'+m.url+'">Open competitie</a></article>';}
 async function load(){
   if(refreshing)return; refreshing=true;
   try {
@@ -65,7 +65,7 @@ async function load(){
     ];
     get('role-text').textContent=roleLabels.join(' · ');
     if(isGeneralManager)await loadGuests();
-    get('archives').innerHTML='<a class="archive-link" data-competition="ranking" href="./ranking/">Ranking 2026</a>'+
+    get('archives').innerHTML='<a class="archive-link" href="./ranking/">Ranking 2026</a>'+
       '<a class="archive-link" href="./osc/">OSC-archief</a>'+
       '<a class="archive-link" href="./ohc/">OHC-archief</a>'+
       cupEditions.filter(e=>e.archived_at!==null).map(e=>

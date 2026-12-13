@@ -47,10 +47,3 @@ button:hover:not(:disabled),.button:hover{filter:brightness(1.13)}
 .approval-person button{padding:7px 10px;font-size:12px;white-space:nowrap}
 #approval-summary{font-weight:700}
 @media(max-width:850px){.approval-rows{grid-template-columns:1fr}}
-
-/* Shared calendar: only Ranking entries and approval groups change. */
-#competition-links article:has(#ranking-summary),.approval-group[data-competition="ranking"]{background:#211c1c;border:1px solid #80502e;border-radius:12px;padding:14px;color:#f4f3f2}
-#competition-links article:has(#ranking-summary) :is(h3,a),.approval-group[data-competition="ranking"] h3{color:#ffb36b}
-#competition-links article:has(#ranking-summary) a,.approval-group[data-competition="ranking"] button{background:#35231c;border-color:#80502e;color:#ffc58c}
-.calendar-table tr[data-competition="ranking"]{background:#2a201c}.calendar-table tr[data-competition="ranking"] td{border-color:#65412e}.calendar-table tr[data-competition="ranking"] td:nth-child(2){color:#ffb36b;font-weight:650}.calendar-table tr[data-competition="ranking"] input{background:#171719;border-color:#80502e}
-.filters button[data-filter="ranking"].chosen{background:#ff973f;border-color:#ff973f;color:#190f0a}

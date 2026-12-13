@@ -109,7 +109,7 @@ function renderApprovals(){
  const labels={ranking:'Ranking',osc:'OSC',supercup:'Supercup'};
  const groups=['ranking','osc','supercup'].map(competition=>{
    const approvers=required.filter(item=>item.competition===competition);
-   return '<div class="approval-group" data-competition="'+competition+'"><h3>'+labels[competition]+'</h3>'+
+   return '<div class="approval-group"><h3>'+labels[competition]+'</h3>'+
      (approvers.length?approvers.map(person=>{
        const status=person.approved?'Akkoord':'Nog geen akkoord';
        const button=person.my_approval&&operation!=='settings'?
@@ -209,7 +209,7 @@ function renderCalendar(){
    const disabled=(!isHeadAdmin||current.status==='active'||current.status==='archived')?' disabled':'';
    const double=editable?(event.double_points?'×2':'—'):'—';
    const label=eventLabel(event);
-   return '<tr'+(isRanking(event)||event.type==='ranking_final'?' data-competition="ranking"':'')+'><td><input data-date="'+index+'" type="date" value="'+esc(event.date)+'"'+disabled+' aria-label="Datum '+esc(label)+'"></td>'+
+   return '<tr><td><input data-date="'+index+'" type="date" value="'+esc(event.date)+'"'+disabled+' aria-label="Datum '+esc(label)+'"></td>'+
      '<td>'+esc(label)+'</td><td>'+esc(round)+'</td><td>'+double+'</td>'+
      '<td class="source-'+(event.source==='extra'?'extra':'cycle')+'">'+
        esc(event.source==='extra'?'Extra speeldag':event.source==='cycle-shift'?'Feestdagcorrectie':
