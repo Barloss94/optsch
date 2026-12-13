@@ -1,3 +1,4 @@
+import { rankingDisplayLogo } from '../utils/seasonLogo.mjs';
 import {
   useEffect,
   useMemo,
@@ -139,6 +140,13 @@ export default function FinaleRegistrationPage() {
       cancelled = true;
     };
   }, []);
+
+  const logoAssets = import.meta.glob('../assets/season-logos/*.png', { eager: true, query: '?url', import: 'default' });
+  const logoYear = Number(registrationWindow?.season_year ?? registrationWindow?.year)
+    || (registrationWindow?.response_deadline_at
+      ? new Date(registrationWindow.response_deadline_at).getFullYear()
+      : null);
+  const finaleLogo = rankingDisplayLogo(logoYear ? {year: logoYear} : null, logoAssets);
 
   const deadlineText =
     formatDeadline(
@@ -393,7 +401,7 @@ export default function FinaleRegistrationPage() {
           >
             OPTSCH Ranking
           </div>
-          <img src={import.meta.env.BASE_URL+'ranking-logo.png'} alt="OPTSCH Ranking" width="150" height="150" style={{display:'block',objectFit:'contain',margin:'0 auto 16px'}} onError={event=>{event.currentTarget.style.display='none';}}/>
+          {finaleLogo && <img src={finaleLogo.url} alt={finaleLogo.alt} width="150" height="150" style={{display:'block',objectFit:'contain',margin:'0 auto 16px'}}/>}
 
           <h1
             style={{

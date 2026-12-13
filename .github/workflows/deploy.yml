@@ -76,6 +76,8 @@ jobs:
           cd "$GITHUB_WORKSPACE/sources/ranking"
           npm ci
           npm run build -- --base ./ --outDir "$GITHUB_WORKSPACE/dist/ranking"
+          # Stable URL for the evaluation of season 2 (2026).
+          cp src/assets/season-logos/ranking-season-2.png "$GITHUB_WORKSPACE/dist/ranking/ranking-season-2.png"
           # Shared neutral emblem for non-React Ranking pages; optional until supplied.
           if [ -s src/assets/season-logos/ranking-logo.png ]; then
             cp src/assets/season-logos/ranking-logo.png "$GITHUB_WORKSPACE/dist/ranking/ranking-logo.png"

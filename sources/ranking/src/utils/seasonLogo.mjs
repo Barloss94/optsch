@@ -1,7 +1,7 @@
 // Ranking season 1 was 2025; keep historical artwork separate and never use a future season as fallback.
 export function rankingSeasonLogo(season, assets = {}) {
   const year = Number(season?.year);
-  if (!Number.isInteger(year) || year < 2027 || year > 2035) return null;
+  if (!Number.isInteger(year) || year < 2026 || year > 2035) return null;
   const number = year - 2024;
   const prefix = '../assets/season-logos/ranking-season-' + number;
   const regular = assets[prefix + '.png'];
@@ -23,15 +23,11 @@ export function rankingLogoRules(season, variant) {
 }
 
 // A season-independent emblem is the fallback for historic or not-yet-configured seasons.
-// While the generic PNG has not been uploaded, the next-season emblem is explicitly labelled.
+// Never label a known historical season with the artwork of another season.
 export function rankingDisplayLogo(season, assets = {}) {
   const exact = rankingSeasonLogo(season, assets);
   if (exact) return exact;
   const generic = assets['../assets/season-logos/ranking-logo.png'];
   if (generic) return {url: generic, number: null, alt: 'OPTSCH Ranking'};
-  if (!season || Number(season.year) < 2027) {
-    const next = rankingSeasonLogo({year: 2027}, assets);
-    if (next) return {...next, preview: true, alt: 'OPTSCH Ranking – logo volgend seizoen (2027)'};
-  }
   return null;
 }
