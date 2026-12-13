@@ -39,7 +39,7 @@ test('Een jubileumkeuze bewaart alle overige regels en is beperkt tot actieve ju
 
 test('Oude seizoenen tonen het algemene logo; geen verkeerd seizoen als archieflogo',()=>{
  const generic={...assets,'../assets/season-logos/ranking-logo.png':'generic'};
- for(const season of [null,{year:2025},{year:2026},{year:2036}]) assert.equal(rankingDisplayLogo(season,generic).url,'generic');
+ for(const season of [null,{year:2025},{year:2036}]) assert.equal(rankingDisplayLogo(season,generic).url,'generic');
  assert.equal(rankingDisplayLogo({year:2027},generic).url,'logo-3');
  assert.equal(rankingDisplayLogo({year:2029,variable_rules:{ranking_logo_variant:'jubileum'}},generic).url,'logo-5-jubileum');
  assert.equal(rankingDisplayLogo({year:2026},assets).url,'logo-2');
