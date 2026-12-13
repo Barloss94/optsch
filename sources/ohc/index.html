@@ -158,7 +158,7 @@ async function login(){
   try{
    await fetchPublic();
    await fetchPrivate();
-   tab='overzicht';location.hash='overzicht';
+   tab=isAdmin&&location.hash==='#beheer-logotest'?'beheer-logotest':'overzicht';location.hash=tab;
    subscribeToUpdates();
   }catch(error){
    loadError=authFailureMessage(error);
@@ -1092,6 +1092,7 @@ function adminView(){
   ['beheer-logotest','share-2','Logotest','Test alle seizoenslogo’s en jubileumvarianten zonder wijzigingen op te slaan.']
  ];
  return '<div class="admin-banner"><div><strong>Beheeromgeving</strong><p>Wijzigingen worden opgeslagen in de OPTSCH Ranking-database. Alleen beheerders zien deze functies.</p></div><span class="pill ok">Verbonden</span></div>'+
+  '<section class="panel"><div class="sectiontitle"><h2>Seizoenslogo’s testen</h2>'+button('Open logotest',"setTab('beheer-logotest')",'')+'</div><p class="muted smalltext">Probeer alle seizoenen en jubileumlogo’s uit zonder de actieve competitie te wijzigen.</p></section>'+
   tournamentSetupChecklist()+
   '<div class="quick-metrics"><div class="quick-metric"><b>'+data.players.length+' / 32</b><span>Deelnemers</span></div><div class="quick-metric"><b>'+(drawn?'Uitgevoerd':'Nog niet')+'</b><span>Officiële loting</span></div><div class="quick-metric"><b>'+played+' / '+(expectedMatches()||'—')+'</b><span>Gespeelde duels</span></div></div>'+
   '<section class="panel"><h2 style="margin-bottom:17px">Beheeronderdelen</h2>'+tileGrid(cards,'management-grid')+'</section>';
@@ -1875,7 +1876,7 @@ function render(){
   'beheer-bestanden':adminFilesPage,'beheer-logotest':logoTestPage,archief:archiveView,delen:typeof shareView==='function'?shareView:()=>'<section class="panel"><h2>Delen tijdelijk niet beschikbaar</h2><p class="muted">Laad deze pagina opnieuw om de deelfunctie te gebruiken.</p></section>'
  };
  if(!routes[tab])tab='overzicht';
- if(!isAdmin&&tab.startsWith('beheer'))tab='overzicht';
+ if(!loading&&!loadError&&authUser&&!isAdmin&&tab.startsWith('beheer'))tab='overzicht';
  nav();
  applyOhcSeasonLogo();
  if(loading){$('main').innerHTML='<section class="panel"><h2>OHC laden…</h2><p class="muted">Gegevens ophalen uit de Ranking-database.</p></section>';return}

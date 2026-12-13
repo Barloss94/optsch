@@ -92,3 +92,21 @@ test('Op desktop staat het menu onder het OHC-logo en de titel in een aparte rij
  assert.match(brand,/\.topinner \.nav\{[^}]*justify-content:center;/);
  assert.match(brand,/@media\(max-width:690px\)/,'Mobiele CSS blijft afzonderlijk bestaan');
 });
+
+test('Directe link naar logotest blijft behouden tijdens het ophalen van beheerrechten',()=>{
+ const nodes={nav:{innerHTML:''},main:{innerHTML:''}};
+ const browser={location:{hash:'#beheer-logotest'},window:{},structuredClone,Date,Intl,Math,console,
+ document:{getElementById(id){return nodes[id]||null}},addEventListener(){},setTimeout(){},clearTimeout(){}};
+ const ctx=vm.createContext(browser);
+ vm.runInContext(calendar,ctx);
+ vm.runInContext(poster,ctx);
+ vm.runInContext(loadOrder[mainIndex].inline.replace(/\ninitialize\(\);\s*$/,''),ctx);
+ vm.runInContext('loading=true;render()',ctx);
+ assert.equal(vm.runInContext('tab',ctx),'beheer-logotest');
+ vm.runInContext("loading=false;authUser={id:'admin'};isAdmin=true;render()",ctx);
+ assert.match(nodes.main.innerHTML,/id="ohcTestYear"/);
+ assert.match(nodes.main.innerHTML,/2035–2036/);
+ vm.runInContext('isAdmin=false;render()',ctx);
+ assert.equal(vm.runInContext('tab',ctx),'overzicht');
+ assert.doesNotMatch(nodes.main.innerHTML,/id="ohcTestYear"/);
+});
