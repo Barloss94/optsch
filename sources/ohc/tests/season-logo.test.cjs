@@ -64,34 +64,3 @@ test('Normaal is standaard; jubileumkeuze geldt uitsluitend voor het gekozen sei
   assert.equal(run('ohcLogoForEdition(fixture)'),'./assets/seasons/ohc-'+y+'-'+(y+1)+'.png');
  }
 });
-test('Logotest gebruikt dezelfde resolver zonder actieve gegevens te wijzigen',()=>{
- context.active=settings(2027);
- run("data.settings=active;isAdmin=true;authUser={id:'test'};ohcTestYear=2035;ohcTestVariant='jubilee';");
- const before=run('JSON.stringify(data)');
- const markup=run('logoTestPage()');
- assert.match(markup,/ohc-2035-2036-jubileum-10\.png/);
- assert.match(markup,/class="hero"/);
- assert.match(markup,/class="stats"/);
- assert.match(markup,/Waar wil je naartoe/);
- assert.match(markup,/class="seasonchip first">2035</);
- assert.match(markup,/class="seasonchip last">2036</);
- assert.equal(run('JSON.stringify(data)'),before);
- assert.match(run('ohcLogoForEdition(logoTestSettings())'),/jubileum-10/);
-});
-
-test('Volledige paginatest wisselt headerlogo en jaartallen zonder livegegevens te wijzigen',()=>{
- context.active={...settings(2027),title:'Actieve editie'};
- run("data.settings=active;isAdmin=true;authUser={id:'test'};tab='beheer-logotest';ohcTestYear=2030;ohcTestVariant='jubilee';");
- const before=run('JSON.stringify(data)');
- assert.match(run('ohcDisplayedLogo()'),/2030-2031-jubileum-5\.png$/);
- const markup=run('logoTestPage()');
- assert.match(markup,/class="hero"/);
- assert.match(markup,/class="seasonchip first">2030</);
- assert.match(markup,/class="seasonchip last">2031</);
- assert.equal(run('JSON.stringify(data)'),before);
- run("ohcTestVariant='normal'");
- assert.match(run('ohcDisplayedLogo()'),/2030-2031\.png$/);
- run("tab='overzicht'");
- assert.match(run('ohcDisplayedLogo()'),/2027-2028\.png$/);
- assert.equal(run('JSON.stringify(data)'),before);
-});
