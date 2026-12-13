@@ -43,18 +43,18 @@ def build(source, target):
         y,x=np.where(out>90)
         return out[y.min():y.max()+1,x.min():x.max()+1]
 
-    # The 8 is traced from the supplied 2027/28 PNG, in flattened coordinates.
-    # Preserve both counters; the remaining unobserved numerals are draft paths.
+    # Contours measured directly from the uploaded 2027/28 PNG at native
+    # resolution, after removing the local purple panel inclination.
     eight = [
-        [(56,4.8),(45,5.8),(30,9.3),(23,14.4),(19,19.1),(16,25.5),(16,34.5),(18,38.2),(24,43.3),(17,47.4),(11,52.3),(7,57.8),(4,65.3),(4,74.3),(6,80),(12,87.1),(20,90.9),(31,92.2),(44,89),(54,83.2),(59,78.2),(65,69.1),(67,62.7),(67,53.7),(64,47.3),(57,42.6),(64,37.3),(70,29.1),(72,23.7),(72,16.7),(70,12.1),(64,7.3)],
-        [(33,51.8),(41,50.5),(49,57.1),(49,62.1),(47,67.4),(42,73.3),(33,76.8),(26,75),(23,71.4),(23,62.4),(27,55.8)],
-        [(39,18.8),(45,17.1),(52,18.5),(54,21.2),(54,28.2),(51,32.7),(46,36.6),(41,37.5),(38,37),(33,32.8),(32,29),(33,24.8)]
+        [(60,2),(54,0),(44,0),(38,0),(33,2),(27,4),(22,7),(15,14),(12,21),(12,30),(14,34),(20,39),(16,41),(10,45),(6,49),(3,53),(0,61),(0,70),(2,76),(8,83),(14,86),(27,88),(33,87),(41,83),(48,80),(59,68),(63,58),(63,49),(60,42),(53,38),(64,28),(68,19),(68,12),(66,7)],
+        [(39,46),(45,53),(45,57),(43,63),(36,70),(29,72),(22,70),(19,67),(19,58),(22,52),(29,47),(34,46)],
+        [(48,14),(50,17),(50,23),(48,27),(42,32),(37,33),(32,31),(29,28),(28,24),(29,20),(35,14),(39,12)]
     ]
     def trace8():
         m=np.zeros((400,320),np.uint8)
         for j,p in enumerate(eight):
             cv.fillPoly(m,[np.round(np.array(p)*4).astype(np.int32)],255 if j==0 else 0)
-        m=cv.GaussianBlur(m,(5,5),.9)
+        m=cv.GaussianBlur(m,(9,9),2.1)
         y,x=np.where(m>90)
         return m[y.min():y.max()+1,x.min():x.max()+1]
 
@@ -99,42 +99,89 @@ def build(source, target):
           [("M",58,30),("L",32,62),("L",58,62)] if d=="4" else None)
     right2=flatten(face(SLOTS[2]),2)
 
+    # Measured luminance from the central silver faces of 2, 7, 2 and 8
+    # in the user-supplied PNG. Samples run along each local letter axis.
+    PROFILES = np.array([
+        [248,252,252,252,251,236,220,203,188,184,220],
+        [249,251,251,253,246,229,211,186,179,187,220],
+        [250,252,252,253,247,234,212,201,185,184,240],
+        [250,252,253,250,242,238,226,198,181,177,215]
+    ],dtype=np.float32)
+
     def glyph(d,i):
         x,y,X,Y=SLOTS[i]; w,h=X-x,Y-y
-        src=face(SLOTS[i])
-        sy,sx=np.where(src>90)
-        xx,yy=np.meshgrid(np.arange(w,dtype=np.float32),np.arange(h,dtype=np.float32))
-        flat=yy-bend(xx,w,i)
-        y0,y1=np.min(flat[sy,sx]),np.max(flat[sy,sx])
+        src=face(SLOTS[i]); sy,sx=np.where(src>90)
+        flat_src=sy-bend(sx,w,i)
+        y0,y1=float(flat_src.min()),float(flat_src.max())
         x0,x1=float(sx.min()),float(sx.max())
         if d=="1":
             delta=(x1-x0)*.15
             x0+=delta;x1-=delta
         m=right2 if d=="2" and i>=2 else neutral[d]
-        u=(xx-x0)/(x1-x0)*(m.shape[1]-1)
-        v=(flat-y0)/(y1-y0)*(m.shape[0]-1)
-        mask=cv.remap(m,u,v,cv.INTER_CUBIC,borderMode=cv.BORDER_CONSTANT)
-        # Sample the original silver shading in flattened coordinates, not
-        # along the global Y axis. Preserve the bright bevel and darker edge.
+        # Render the coverage and lighting at 4x resolution; do not threshold
+        # the final alpha. A thin, antialiased edge survives the reduction.
+        ss=4
+        xx,yy=np.meshgrid((np.arange(w*ss,dtype=np.float32)+.5)/ss-.5,
+                          (np.arange(h*ss,dtype=np.float32)+.5)/ss-.5)
+        flat=yy-bend(xx,w,i)
+        u=((xx-x0)/(x1-x0)*(m.shape[1]-1)).astype(np.float32)
+        v=((flat-y0)/(y1-y0)*(m.shape[0]-1)).astype(np.float32)
+        cover=cv.remap(m,u,v,cv.INTER_CUBIC,borderMode=cv.BORDER_CONSTANT)
+        cover=cv.GaussianBlur(cover,(5,5),.85)
+        inside=(cover>=128).astype(np.uint8)
+        din=cv.distanceTransform(inside,cv.DIST_L2,5)/ss
+        dout=cv.distanceTransform(1-inside,cv.DIST_L2,5)/ss
+        signed=din-dout
         t=np.clip((flat-y0)/(y1-y0),0,1)
-        rgb=base[y:Y,x:X,:3].astype(float)
-        luminance=rgb.mean(2)
-        inner=cv.distanceTransform((src>100).astype(np.uint8),cv.DIST_L2,3)>2
-        bins=np.linspace(0,1,11)
-        profile=[]
-        for k,b in enumerate(bins):
-            vals=luminance[inner & (np.abs(t-b)<.075)]
-            profile.append(float(np.median(vals)) if len(vals) else np.interp(b,[0,.2,.48,.75,1],[245,252,238,172,226]))
-        shade=np.interp(t,bins,profile)
-        dist=cv.distanceTransform((mask>100).astype(np.uint8),cv.DIST_L2,3)
-        gx=cv.Sobel(mask.astype(np.float32)/255,cv.CV_32F,1,0,ksize=3)
-        gy=cv.Sobel(mask.astype(np.float32)/255,cv.CV_32F,0,1,ksize=3)
-        bevel=np.clip(1-dist/2.2,0,1)
-        shade=shade*(1-bevel)+np.clip(233+9*(gx+gy),185,255)*bevel
-        rgba=np.zeros((h,w,4),np.uint8)
-        rgba[:,:,:3]=np.clip(shade,0,255).astype(np.uint8)[:,:,None]
-        rgba[:,:,3]=mask
-        return rgba
+        shade=np.interp(t,np.linspace(0,1,11),PROFILES[i]).astype(np.float32)
+        # A gentle lateral reflection gives the silver surface volume.
+        shade+=5*np.sin(np.pi*np.clip((xx-x0)/(x1-x0),0,1))
+        nx=cv.Sobel(signed,cv.CV_32F,1,0,ksize=3)
+        ny=cv.Sobel(signed,cv.CV_32F,0,1,ksize=3)
+        norm=np.maximum(np.sqrt(nx*nx+ny*ny),.0001)
+        light=(.42*nx+.91*ny)/norm
+        # Polished bright outer lip, sculpted inner bevel, and a narrow
+        # darker transition into the metallic face.
+        bevel=np.clip(1-din/2.6,0,1)
+        lip=np.exp(-((din-.8)/.55)**2)
+        edge=224+30*light
+        shade=shade*(1-bevel)+edge*bevel
+        shade=shade*(1-lip*.65)+255*lip*.65
+        shade-=9*np.exp(-((din-2.7)/.85)**2)
+        rgb=np.stack([shade+1,shade,shade-1],axis=2)
+        rgba=np.dstack([np.clip(rgb,0,255).astype(np.uint8),cover])
+        # Average premultiplied samples, avoiding dark antialias halos.
+        alpha=rgba[:,:,3].astype(np.float32)/255
+        small_a=cv.resize(alpha,(w,h),interpolation=cv.INTER_AREA)
+        premul=cv.resize(rgba[:,:,:3].astype(np.float32)*alpha[:,:,None],(w,h),interpolation=cv.INTER_AREA)
+        small_rgb=premul/np.maximum(small_a[:,:,None],1e-6)
+        return np.dstack([np.clip(small_rgb,0,255).astype(np.uint8),
+                          np.rint(small_a*255).astype(np.uint8)])
+
+    def paint_glyph(im, gl, xy, side):
+        # Cast shadow, dark extrusion and a reflected coloured lower rim,
+        # all derived from the exact same alpha silhouette as the face.
+        x,y=xy
+        W,H=im.size
+        m=np.zeros((H,W),np.uint8)
+        h,w=gl.shape[:2]
+        m[y:y+h,x:x+w]=gl[:,:,3]
+        def shifted(dx,dy):
+            return cv.warpAffine(m,np.float32([[1,0,dx],[0,1,dy]]),(W,H),
+                                 flags=cv.INTER_LINEAR,borderMode=cv.BORDER_CONSTANT)
+        def layer(mask, rgb, opacity=1):
+            image=Image.new("RGBA",(W,H),rgb+(0,))
+            image.putalpha(Image.fromarray(np.rint(mask.astype(float)*opacity).clip(0,255).astype(np.uint8)))
+            im.alpha_composite(image)
+        # The real digits cast a soft dark shadow well below their bevel.
+        layer(cv.GaussianBlur(shifted(3.2,6.0),(11,11),2.1),(2,1,4),.84)
+        layer(cv.GaussianBlur(shifted(1.7,3.8),(5,5),.7),(9,8,12),.96)
+        for k in (3.4,2.7,2.0):
+            layer(shifted(k*.45,k),(27,24,30) if side else (16,26,17))
+        color=(154,54,151) if side else (76,118,57)
+        layer(shifted(.7,1.8),color,.92)
+        layer(shifted(.4,1.0),(195,187,190),.96)
+        im.alpha_composite(Image.fromarray(gl),(x,y))
     # Compute each slot mask and glyph once. Full panel patches include background,
     # allowing an exact copy of unmodified pixels rather than a global re-render.
     for side,(a,b,c,d) in enumerate(REGIONS):
@@ -166,10 +213,7 @@ def build(source, target):
                 for j in changed:
                     x,y,X,Y=SLOTS[side*2+j]
                     gl=glyphs[j][suffix[j]]
-                    shadow=Image.new("RGBA",(X-x,Y-y),(0,0,0,0))
-                    shadow.putalpha(Image.fromarray(gl[:,:,3]).point(lambda p:int(p*.85)))
-                    im.alpha_composite(shadow,(x-a+3,y-b+5))
-                    im.alpha_composite(Image.fromarray(gl),(x-a,y-b))
+                    paint_glyph(im,gl,(x-a,y-b),side)
                 result=np.array(im)
                 # Protect the face of the other existing digit when it did not change.
                 for j in range(2):
@@ -190,7 +234,7 @@ def build(source, target):
         copy[b:d,a:c]=np.array(Image.open(target/f"{side}-{ORIGINAL[side]}.png").convert("RGBA"))
     assert np.array_equal(copy,base)
     assert len(list(target.glob("[01]-[0-9][0-9].png")))==200
-    print("OHC: 200 curvature-aware v2 draft panel variants; original 2026–2027 exact.")
+    print("OHC: 200 curvature-aware v3 metallic draft panel variants; original 2026–2027 exact.")
 
 if __name__=="__main__":
     build(Path(sys.argv[1]),Path(sys.argv[2]))
