@@ -857,3 +857,5 @@ body{background:radial-gradient(ellipse at 86% 0%,rgba(255,105,0,.13),transparen
 .ranking-header-actions summary,.ranking-content-panel h3{color:var(--ranking-ember)}
 input[type=checkbox],input[type=radio]{accent-color:var(--ranking-ember)}
 a:focus-visible,summary:focus-visible{outline:2px solid #ffb36b;outline-offset:3px}
+
+.ranking-logo-figure{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;align-self:center;margin:0}.ranking-logo-figure figcaption{font-size:12px;color:var(--optsch-text-muted);text-align:center}.ranking-logo-figure .ranking-season-hero-logo{width:clamp(145px,23vw,260px)}@media(max-width:850px){.ranking-logo-figure .ranking-season-hero-logo{width:clamp(140px,30vw,220px)}}@media(max-width:600px){.ranking-logo-figure{grid-row:2;justify-self:center;width:100%}.ranking-logo-figure .ranking-season-hero-logo{width:min(230px,75%);grid-row:auto}}

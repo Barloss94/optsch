@@ -1,5 +1,5 @@
 import LoginBox from './LoginBox';
-import { rankingSeasonLogo } from '../utils/seasonLogo.mjs';
+import { rankingDisplayLogo } from '../utils/seasonLogo.mjs';
 
 // Vite discovers only uploaded assets, so missing artwork never produces broken images.
 const seasonLogos = import.meta.glob('../assets/season-logos/*.png', { eager: true, query: '?url', import: 'default' });
@@ -9,7 +9,7 @@ export default function AppHeader({
   season, seasons = [], onSelectSeason, finaleLocked, onToggleFinaleLock,
   onUndoDecline, undoDisabled, onExport, onReset
 }) {
-  const logo = rankingSeasonLogo(season, seasonLogos);
+  const logo = rankingDisplayLogo(season, seasonLogos);
   return (
     <header className="ranking-portal-header">
       <div className="ranking-brand-row">
@@ -22,7 +22,7 @@ export default function AppHeader({
           <h1>OPTSCH <span>Ranking</span></h1>
           <p>Bekijk de stand, speelkalender, rondeuitslagen en jouw prestaties.</p>
         </div>
-        {logo && <img className="ranking-season-hero-logo" src={logo.url} alt={logo.alt} width="260" height="260"/>}
+        {logo && <figure className="ranking-logo-figure"><img className="ranking-season-hero-logo" src={logo.url} alt={logo.alt} width="260" height="260"/>{logo.preview && <figcaption>Logo volgend seizoen (2027)</figcaption>}</figure>}
         <div className="ranking-season-picker">
           <label htmlFor="ranking-season">Seizoen</label>
           <select id="ranking-season" aria-label="Selecteer Rankingseizoen" value={season?.id || ''} onChange={event=>onSelectSeason?.(event.target.value)}>

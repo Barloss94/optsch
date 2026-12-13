@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rankingSeasonLogo,rankingJubileeEligible,rankingLogoRules} from './seasonLogo.mjs';
+import {rankingSeasonLogo,rankingJubileeEligible,rankingLogoRules,rankingDisplayLogo} from './seasonLogo.mjs';
 import {readFileSync} from 'node:fs';
 const assets = Object.fromEntries([...Array.from({length:9},(_,i)=>i+3), '5-jubileum','10-jubileum'].map(n=>['../assets/season-logos/ranking-season-'+n+'.png','logo-'+n]));
 test('Seizoen 3 t/m 11 volgen het gekozen Rankingjaar',()=>{
@@ -35,4 +35,13 @@ test('Een jubileumkeuze bewaart alle overige regels en is beperkt tot actieve ju
  assert.equal(rankingJubileeEligible({year:2027}),false);
  for(const season of [{...original,is_active:false},{...original,year:2030}]) assert.throws(()=>rankingLogoRules(season,'jubileum'));
  assert.throws(()=>rankingLogoRules(original,'other'));
+});
+
+test('Oude seizoenen tonen het algemene logo; geen verkeerd seizoen als archieflogo',()=>{
+ const generic={...assets,'../assets/season-logos/ranking-logo.png':'generic'};
+ for(const season of [null,{year:2025},{year:2026},{year:2036}]) assert.equal(rankingDisplayLogo(season,generic).url,'generic');
+ assert.equal(rankingDisplayLogo({year:2027},generic).url,'logo-3');
+ assert.equal(rankingDisplayLogo({year:2029,variable_rules:{ranking_logo_variant:'jubileum'}},generic).url,'logo-5-jubileum');
+ assert.equal(rankingDisplayLogo({year:2026},assets).preview,true);
+ assert.equal(rankingDisplayLogo({year:2036},assets),null);
 });

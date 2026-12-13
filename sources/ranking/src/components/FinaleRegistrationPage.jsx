@@ -393,6 +393,7 @@ export default function FinaleRegistrationPage() {
           >
             OPTSCH Ranking
           </div>
+          <img src={import.meta.env.BASE_URL+'ranking-logo.png'} alt="OPTSCH Ranking" width="150" height="150" style={{display:'block',objectFit:'contain',margin:'0 auto 16px'}} onError={event=>{event.currentTarget.style.display='none';}}/>
 
           <h1
             style={{
