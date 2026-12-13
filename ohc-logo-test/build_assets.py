@@ -60,11 +60,19 @@ def build(source, target):
 
     # Hand-authored Bezier outlines, rather than a substituted system font.
     # Coordinates are normalized and slightly italicized like the observed 0/2.
+    # Individually drawn trial contours. The unknown glyphs are optically
+    # matched to the width, roundness and stroke contrast of the source 0/2/6/7.
+    # Unlike a rotated 6, the 9 has its own bowl, waist and descending terminal.
     outlines={
-      "1":[("M",12,22),("L",43,0),("L",70,0),("L",70,100),("L",43,100),("L",43,25),("L",22,39)],
-      "3":[("M",7,20),("C",18,-4,69,-8,85,12),("C",102,30,87,44,74,47),("C",96,51,104,75,88,91),("C",71,110,18,107,3,84),("L",22,67),("C",34,83,60,85,71,73),("C",80,61,64,56,40,58),("L",40,40),("C",65,41,77,32,68,23),("C",57,13,35,16,24,31)],
-      "4":[("M",57,0),("L",84,0),("L",84,62),("L",98,62),("L",98,82),("L",84,82),("L",84,100),("L",58,100),("L",58,82),("L",1,82),("L",1,62),("L",53,0)],
-      "5":[("M",19,0),("L",91,0),("L",91,20),("L",39,20),("L",36,40),("C",62,29,92,40,96,64),("C",105,101,47,114,5,86),("L",20,68),("C",42,87,70,83,72,69),("C",75,52,48,50,33,61),("L",10,53)]
+      "1":[("M",5,19),("L",43,0),("L",65,0),("L",65,100),("L",43,100),("L",43,25),("L",12,40)],
+      "3":[("M",6,17),("C",18,3,33,-2,49,-2),("C",76,-2,94,12,93,30),("C",93,41,85,49,73,53),("C",87,56,97,64,96,77),("C",95,95,78,103,50,103),("C",29,103,12,96,1,84),("L",17,68),("C",26,78,37,83,50,83),("C",64,83,72,78,72,69),("C",72,60,63,57,51,57),("L",36,57),("L",36,39),("L",51,39),("C",63,39,70,34,70,26),("C",70,19,62,15,49,15),("C",36,15,26,20,19,29)],
+      "4":[("M",57,0),("L",80,0),("L",80,62),("L",96,62),("L",96,81),("L",80,81),("L",80,100),("L",57,100),("L",57,81),("L",2,81),("L",2,63),("L",53,0)],
+      "5":[("M",18,0),("L",91,0),("L",91,19),("L",39,19),("L",36,40),("C",44,36,51,35,59,35),("C",81,35,96,47,96,68),("C",96,90,78,103,52,103),("C",30,103,13,96,2,84),("L",18,68),("C",27,78,38,83,51,83),("C",64,83,73,77,73,67),("C",73,56,64,52,52,52),("C",44,52,36,55,30,61),("L",11,53)],
+      "9":[("M",48,-2),("C",76,-2,94,16,94,43),("C",94,77,78,103,48,103),("C",30,103,15,97,5,85),("L",20,69),("C",27,78,36,83,47,83),("C",61,83,71,72,73,55),("C",65,62,55,65,43,65),("C",18,65,4,52,4,32),("C",4,12,22,-2,48,-2)]
+    }
+    holes={
+      "4":[("M",57,27),("L",29,62),("L",57,62)],
+      "9":[("M",48,17),("C",35,17,27,23,27,33),("C",27,43,35,49,48,49),("C",61,49,70,43,70,33),("C",70,23,61,17,48,17)]
     }
     def pathmask(commands, hole=None):
         def points(cmd):
@@ -76,12 +84,13 @@ def build(source, target):
                     for t in np.linspace(0,1,25)[1:]:
                         p.append((1-t)**3*a+3*(1-t)**2*t*b+3*(1-t)*t*t*d+t**3*e)
             p=np.array(p)
-            p[:,0]+= .23*(100-p[:,1])
+            p[:,0]+= .22*(100-p[:,1])
             return np.round((p+12)*4).astype(np.int32)
         m=np.zeros((500,600),np.uint8)
         cv.fillPoly(m,[points(commands)],255)
         if hole: cv.fillPoly(m,[points(hole)],0)
-        y,x=np.where(m>0)
+        m=cv.GaussianBlur(m,(5,5),.85)
+        y,x=np.where(m>32)
         return m[y.min():y.max()+1,x.min():x.max()+1]
 
     # References from the actual 2026/27 website artwork. For the 2, use the
@@ -93,10 +102,8 @@ def build(source, target):
        "7":flatten(face(SLOTS[3]),3),
        "8":trace8(),
     }
-    neutral["9"]=cv.rotate(neutral["6"],cv.ROTATE_180)
     for d,commands in outlines.items():
-        neutral[d]=pathmask(commands,
-          [("M",58,30),("L",32,62),("L",58,62)] if d=="4" else None)
+        neutral[d]=pathmask(commands,holes.get(d))
     right2=flatten(face(SLOTS[2]),2)
 
     # Measured luminance from the central silver faces of 2, 7, 2 and 8
@@ -114,9 +121,19 @@ def build(source, target):
         flat_src=sy-bend(sx,w,i)
         y0,y1=float(flat_src.min()),float(flat_src.max())
         x0,x1=float(sx.min()),float(sx.max())
+        # Optical widths per numeral, rather than forcing each outline into
+        # the same rectangle. Narrow glyphs keep a small side bearing, and
+        # round glyphs fill more of the available width.
+        width_factor={"0":.99,"1":.61,"2":1.0,"3":.95,"4":.96,
+                      "5":.96,"6":.99,"7":.99,"8":.99,"9":.98}[d]
+        full_width=x1-x0
+        center=(x0+x1)/2
+        # Slightly bias a narrow glyph inward, without changing the fixed 20
+        # or moving the neighboring original numeral.
         if d=="1":
-            delta=(x1-x0)*.15
-            x0+=delta;x1-=delta
+            center-=min(2.0,full_width*.035)
+        half=full_width*width_factor/2
+        x0,x1=center-half,center+half
         m=right2 if d=="2" and i>=2 else neutral[d]
         # Render the coverage and lighting at 4x resolution; do not threshold
         # the final alpha. A thin, antialiased edge survives the reduction.
@@ -234,7 +251,7 @@ def build(source, target):
         copy[b:d,a:c]=np.array(Image.open(target/f"{side}-{ORIGINAL[side]}.png").convert("RGBA"))
     assert np.array_equal(copy,base)
     assert len(list(target.glob("[01]-[0-9][0-9].png")))==200
-    print("OHC: 200 curvature-aware v3 metallic draft panel variants; original 2026–2027 exact.")
+    print("OHC: 200 optically spaced v4 metallic draft panel variants; original 2026–2027 exact.")
 
 if __name__=="__main__":
     build(Path(sys.argv[1]),Path(sys.argv[2]))
