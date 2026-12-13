@@ -15,7 +15,7 @@
     .roundperiods{display:grid;gap:9px;margin:15px 0}.periodrow{display:grid;grid-template-columns:170px 1fr;gap:14px;align-items:center;border:1px solid #304158;background:#152039;border-radius:12px;padding:13px 16px}@media(max-width:620px){.periodrow{grid-template-columns:1fr;gap:5px}}.progressbar{height:10px;border-radius:50px;overflow:hidden;background:#23314b;border:1px solid #354766}.progressbar>div{background:linear-gradient(90deg,#ff8b3b,#55c8d8);height:100%;border-radius:50px;transition:width .2s}.spotlight{padding-top:20px;padding-bottom:20px}.matchadmin{display:block;margin-bottom:10px}.deadlinegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin:14px 0}.rulesgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rulepending{padding:13px;border:1px solid #34455e;background:#142034;border-radius:12px;color:#c3d1e4;font-size:13px}.openbullet{color:#ffad68;margin-right:9px;font-weight:900}.scoreline{margin-top:6px;color:#bcebc9}.grouphead .headingline{margin-bottom:12px}.grouphead .pill{white-space:nowrap}@media(max-width:620px){.rulesgrid{grid-template-columns:1fr}.deadlinegrid{grid-template-columns:1fr}}
     .bracketwires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible}.bracketwires path{fill:none;stroke:#ff9b49;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.67}.bracketwires path.bronze-wire{stroke:#b6c1d1;stroke-width:1.4;stroke-dasharray:4 5;opacity:.5}.bracketroute{font-size:10px;color:#ffab68;letter-spacing:.2px;border-top:1px solid #304158;margin-top:5px;padding-top:7px}
   </style>
-  <link rel="stylesheet" href="./brand.css?v=5" />
+  <link rel="stylesheet" href="./brand.css?v=6" />
   <link rel="stylesheet" href="./layout.css?v=11" />
   <link rel="icon" href="./assets/ohc-logo.avif" type="image/avif" />
 </head>
@@ -26,7 +26,7 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
 <script src="./calendar.js?v=3"></script>
-<script src="./share.js?v=16"></script>
+<script src="./share.js?v=17"></script>
 <script>
 'use strict';
 const STORAGE='ohc.online.v1';
@@ -660,6 +660,54 @@ function nav(){
   '<button type="button" class="nav-signout" onclick="logout()">Uitloggen</button>';
 }
 function heading(title,aside=''){return `<div class="sectiontitle"><h2>${title}</h2>${aside}</div>`}
+// Static, approved season artwork. Selection uses edition data, never today's date.
+const OHC_ORIGINAL_LOGO='./assets/ohc-logo.avif';
+const OHC_SEASON_LOGOS=Object.freeze(Object.fromEntries(
+ Array.from({length:12},(_,i)=>{
+  const y=2027+i;
+  const jubilee=y===2030?'-jubileum-5':y===2035?'-jubileum-10':'';
+  return [y,'./assets/seasons/ohc-'+y+'-'+(y+1)+jubilee+'.png'];
+ })
+));
+function ohcSeasonStart(settings,archiveTitle=''){
+ const windows=settings?.roundWindows;
+ if(Array.isArray(windows)&&windows.length===5){
+  const first=String(windows[0]?.start||'').match(/^(\d{4})-\d{2}-\d{2}$/);
+  const last=String(windows[4]?.end||'').match(/^(\d{4})-\d{2}-\d{2}$/);
+  if(first&&last&&Number(last[1])===Number(first[1])+1)return Number(first[1]);
+ }
+ for(const title of [settings?.title,archiveTitle]){
+  const m=String(title||'').match(/\b(20\d{2}|21\d{2})\s*[-–—/]\s*(20\d{2}|21\d{2})\b/);
+  if(m&&Number(m[2])===Number(m[1])+1)return Number(m[1]);
+ }
+ return null;
+}
+function ohcLogoForEdition(settings,archiveTitle=''){
+ const start=ohcSeasonStart(settings,archiveTitle);
+ if(start===null||start===2026)return OHC_ORIGINAL_LOGO;
+ return OHC_SEASON_LOGOS[start]||null;
+}
+function ohcDisplayedLogo(){
+ if(tab==='archief'&&archiveRecord&&authUser)
+  return ohcLogoForEdition(archiveRecord.state?.settings,archiveRecord.title);
+ return ohcLogoForEdition(data?.settings);
+}
+function applyOhcSeasonLogo(){
+ const logo=ohcDisplayedLogo();
+ document.documentElement?.style?.setProperty('--ohc-season-logo',logo?'url("'+logo+'")':'none');
+ const emblem=document.querySelector?.('img.brand-emblem');
+ if(emblem){
+  emblem.style.display=logo?'':'none';
+  if(logo&&emblem.getAttribute('src')!==logo)emblem.setAttribute('src',logo);
+ }
+ const favicon=document.querySelector?.('link[rel="icon"]');
+ if(favicon){
+  const href=logo||'../optsch-icon.svg';
+  if(favicon.getAttribute('href')!==href)favicon.setAttribute('href',href);
+  favicon.setAttribute('type',!logo?'image/svg+xml':logo.endsWith('.png')?'image/png':'image/avif');
+ }
+}
+
 function seasonMarkers(){
  const periods=getRoundWindows();
  if(periods.length!==5)return '<span class="seasonchip first">NIEUWE EDITIE</span>';
@@ -1779,6 +1827,7 @@ function render(){
  if(!routes[tab])tab='overzicht';
  if(!isAdmin&&tab.startsWith('beheer'))tab='overzicht';
  nav();
+ applyOhcSeasonLogo();
  if(loading){$('main').innerHTML='<section class="panel"><h2>OHC laden…</h2><p class="muted">Gegevens ophalen uit de Ranking-database.</p></section>';return}
  if(loadError){$('main').innerHTML='<section class="panel"><h2>Verbinding mislukt</h2><p class="muted">'+esc(loadError)+'</p><div class="btnbar"><button class="btn" onclick="initialize()">Opnieuw proberen</button>'+(authUser?'<button class="btn alt" onclick="logout()">Uitloggen en opnieuw inloggen</button>':'')+'</div></section>';return}
  if(!authUser){$('main').innerHTML=loginScreen();return}

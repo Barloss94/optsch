@@ -22,7 +22,8 @@ const OHC_SHARE_COLORS={
 const OHC_SHARE_W=1080;
 const OHC_SHARE_SCALE=2;
 let ohcShareType='loting',ohcShareRound=0,ohcShareBusy=false,ohcShareMonth='';
-let ohcShareImage=null,ohcSharePoster=null,ohcShareRenderId=0;
+const ohcShareLogos=new Map();
+let ohcSharePoster=null,ohcShareRenderId=0;
 let ohcSharePosterKey='';
 
 function openShare(type='loting',round=null){
@@ -68,6 +69,7 @@ function shareView(){
   '<div class="btnbar share-actions">'+
   '<button type="button" class="btn" onclick="downloadSharePoster()" '+(!haveData?'disabled':'')+'>📸 Download als PNG</button>'+
   '<button type="button" class="btn alt" onclick="sharePosterNative()" '+(!haveData?'disabled':'')+'>Deel afbeelding (WhatsApp e.a.)</button>'+
+  (ohcLogoForEdition(data.settings)?'<a class="btn ghost" download href="'+esc(ohcLogoForEdition(data.settings))+'">Download seizoenslogo</a>':'')+
   '</div>'+
   '<p class="muted smalltext share-advice">'+(ohcShareType==='boom'?'Het complete toernooischema is een liggende afbeelding. Op je telefoon kun je horizontaal door het voorbeeld scrollen. ':'')+'De afbeelding bevat volledige spelersnamen. Deel deze alleen in groepen waarvoor de informatie bedoeld is. Op een telefoon kun je WhatsApp kiezen vanuit het deelmenu; op andere apparaten kun je het PNG-bestand versturen.</p>'+
   '<div class="share-preview-section"><div class="share-preview-head"><h3>Voorbeeld</h3><span class="tag">'+(ohcShareType==='boom'?'LIGGEND • HOGE RESOLUTIE':'1080 PX • HOGE RESOLUTIE')+'</span></div>'+
@@ -133,19 +135,23 @@ function shareFileLabel(info){
 function shareContextKey(info){
  return JSON.stringify({type:info.type,round:info.round,month:info.month||null,
   players:data.players,draw:data.draw,results:data.results,
-  schedule:data.schedule,settings:data.settings});
+  schedule:data.schedule,settings:data.settings,logo:ohcLogoForEdition(data.settings)});
 }
 async function getOhcShareLogo(){
- if(ohcShareImage)return ohcShareImage;
- if(!getOhcShareLogo.pending){
-  getOhcShareLogo.pending=new Promise(resolve=>{
+ const src=ohcLogoForEdition(data.settings);
+ if(!src)return null;
+ if(!ohcShareLogos.has(src)){
+  const pending=new Promise(resolve=>{
    const image=new Image();
-   image.onload=()=>{ohcShareImage=image;resolve(image)};
+   image.onload=()=>resolve(image);
    image.onerror=()=>resolve(null);
-   image.src='./assets/ohc-logo.avif';
+   image.src=src;
   });
+  ohcShareLogos.set(src,pending);
  }
- return getOhcShareLogo.pending;
+ const image=await ohcShareLogos.get(src);
+ if(!image)ohcShareLogos.delete(src);
+ return image;
 }
 function shareRoundedRect(ctx,x,y,w,h,r){
  const rr=Math.min(r,w/2,h/2);
