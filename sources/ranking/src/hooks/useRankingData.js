@@ -106,7 +106,11 @@ export function useRankingData() {
 
     const seasonId = seasonData.id;
 
-    setSeason(seasonData);
+    if(Number(seasonData.variable_rules?.regulation_version)===2027){
+      const {data:official,error:officialError}=await supabase.rpc('optsch_ranking_2027_official',{p_season:seasonId});
+      if(officialError)console.error('Officiële 2027-standen laden mislukt:',officialError);
+      setSeason({...seasonData,variable_rules:{...seasonData.variable_rules,official_standings:official||{}}});
+    }else setSeason(seasonData);
 
     const [
       playersResponse,
