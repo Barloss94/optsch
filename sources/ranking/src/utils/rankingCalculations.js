@@ -1279,6 +1279,6 @@ export const buildFinalStackList = (
     };
   }
 
-  if(Number(rules?.regulation_version)===2027)return stacks.map(p=>{const periodBonusStack=periodBonus2027(p.periodTitles);return {...p,periodBonusStack,finalStack:p.finalStack+periodBonusStack};});
+  if(Number(rules?.regulation_version)===2027)return stacks.map(p=>{const periodBonusStack=periodBonus2027(p.periodTitles);return {...p,periodBonusStack,bonusStack:p.bonusStack+periodBonusStack,finalStack:p.finalStack+periodBonusStack};});
   return stacks;
 };
