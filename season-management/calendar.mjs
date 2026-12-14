@@ -36,15 +36,16 @@ export function prohibitedDates(year){
 export function defaultSettings(year){
  const start=summerSaturday(year);
  return {
-   ranking:{copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:22,round_count:34,cycle_days:6,special_multiplier:2,summer_before_format:'pending',summer_after_format:'pending',max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
+   ranking:{copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:year===2027?24:22,round_count:34,cycle_days:6,special_multiplier:2,summer_before_format:'pending',summer_after_format:'pending',max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
    osc:{qualifiers:5,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
-   supercup:{event_date:''},
+   supercup:{event_date:'',...(year===2027?{qualification_sources:[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},...[1,2,3,4].map(n=>({key:'ranking_period_'+n,label:'Rankingperiode '+n})),{key:'ranking_finale',label:'Rankingfinale'}]}:{})},
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
  };
 }
 // Conceptregels worden vóór de gezamenlijke kalender vastgelegd.
 export function draftSettings(year){
  const cfg=defaultSettings(year);
+ if(year===2027)Object.assign(cfg.ranking,{regulation_version:2027,direct_period_finalists:true,period_bonus_stack:2000,summer_before_double:false,summer_after_double:false});
  // De voorgestelde 2027-indeling is gebaseerd op de reeds besproken 34 rondes.
  // Voor andere jaren stelt de Rankingbeheerder zelf de periode-indeling vast.
  cfg.ranking.periods=year===2027?[[1,2,3,4,5,6,7,8],[9,10,11,12,13,14,15,16],[17,18,19,22,23,24,25,26],[27,28,29,30,31,32,33,34]].map(rounds=>({rounds,best:6})):[];
@@ -172,7 +173,7 @@ export function applyRankingRoundRules(events,cfg){
    const name=String(rules['summer_'+slot+'_name']||'').trim();
    if(name)event.special_name=name;
    if(rules['summer_'+slot+'_format']==='team_event')event.type='team_event';
-   event.double_points=rules['summer_'+slot+'_double']===true;
+   event.double_points=Number(rules.regulation_version)===2027?false:rules['summer_'+slot+'_double']===true;
  }
  if(!Array.isArray(rules.periods)){
    const remaining=ranks.filter(e=>!e.special_slot).map(e=>e.round);
