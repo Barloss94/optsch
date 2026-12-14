@@ -17,3 +17,32 @@ jobs:
       - run: node --test season-management/calendar.test.mjs sources/ranking/src/utils/rules2027.test.mjs
       - run: npm ci && npm run build
         working-directory: sources/ranking
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: optsch_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d optsch_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local_test_only
+      PGDATABASE: optsch_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f database/tests/season-2027-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f database/season-2027-ranking.sql
+          psql -v ON_ERROR_STOP=1 -f database/season-2027-supercup.sql
+          psql -v ON_ERROR_STOP=1 -f database/season-2027-concept.sql
+          psql -v ON_ERROR_STOP=1 -f database/tests/season-2027-integration.sql
