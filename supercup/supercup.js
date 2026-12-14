@@ -19,6 +19,8 @@ function niceDate(value){
 const DEFAULT_SOURCES=[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},{key:'ranking_finale',label:'Rankingfinale'}];
 function currentEdition(){return editions.find(e=>e.id===activeEditionId);}
 function sources(){return currentEdition()?.qualification_sources||DEFAULT_SOURCES;}
+function uses2027(){return Number(currentEdition()?.year)===2027&&sources().some(s=>s.key==='ranking_period_1');}
+function qualificationFinalized(){const e=currentEdition();return uses2027()?Boolean(dateState?.qualifications_finalized||e?.status==='afgerond'||e?.archived_at):sortedEntries().length===sources().length;}
 function sortedEntries(){const priority=sources().map(s=>s.key);return qualifiers.filter(q=>q.player_id&&priority.includes(q.qualification)).sort((a,b)=>priority.indexOf(a.qualification)-priority.indexOf(b.qualification));}
 function competitionName(key){return sources().find(s=>s.key===key)?.label||key;}
 function qualificationLabel(q){
@@ -40,18 +42,19 @@ function render(){
  const done=edition.status==='afgerond';
  $('cup-status').textContent=edition.archived_at?'Gearchiveerd':done?'Einduitslag geregistreerd':'Uitslag nog niet geregistreerd';
  $('archive-note').hidden=!edition.archived_at;
- const entries=sortedEntries();
+ const entries=sortedEntries(),rules2027=uses2027(),finalized=qualificationFinalized();
  $('date-panel').hidden=Boolean(edition.archived_at)||done;
  renderDates();
- $('qualification-order').textContent=sources().map((s,i)=>(i+1)+'. '+s.label).join(' · ');
- $('competitors').innerHTML=sources().map(source=>{const kind=source.key;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label)+'</span><h3>Nog niet bekend</h3><p>Deze competitie levert één deelnemer.</p></article>';
+ $('qualification-order').textContent=sources().map((s,i)=>(rules2027?(s.key.startsWith('ranking_period_')?3:s.key==='ranking_finale'?4:i+1):i+1)+'. '+s.label).join(' · ');
+ $('qualification-rule-text').textContent=rules2027?'Zeven mogelijke plaatsen: Rankingseizoen, OSC, vier gelijkwaardige periodes en Rankingfinale. Bij dubbele kwalificatie behoudt de kampioen het lager gerangschikte ticket. Alleen nummers 2 kunnen doorschuiven. Vrijgekomen periodetickets worden gezamenlijk toegewezen binnen de door dezelfde kampioen gewonnen periodes. Een onvervulbaar ticket of afmelding vervalt.':'Elke competitie levert precies één kwalificatieplaats. De rangorde wordt per seizoen vastgelegd. Bij dubbele kwalificatie behoudt de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schuift door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag.';
+ $('competitors').innerHTML=sources().map(source=>{const kind=source.key;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label)+'</span><h3>'+(rules2027&&finalized?'Vervallen':'Nog niet bekend')+'</h3><p>'+(rules2027?'Maximaal één deelnemer.':'Deze competitie levert één deelnemer.')+'</p></article>';
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
    const medal=done&&place===1?'🏆 ':done&&place===2?'🥈 ':done&&place===3?'🥉 ':'';
    return '<article class="entrant"><span class="qualification">'+escapeHTML(qualificationLabel(q))+'</span>'+
      '<h3>'+medal+escapeHTML(q.player_name_snapshot)+'</h3>'+
      '<p>'+escapeHTML(qualificationDescription(q))+'</p>'+
-     (done&&place?'<span class="place">'+place+'e plaats</span>':'')+'</article>';
+     (done&&place?'<span class="place">'+place+'e plaats</span>':'')+(rules2027&&finalized&&isAdmin&&!done&&!edition.archived_at?'<button type="button" data-withdraw="'+escapeHTML(q.player_id)+'">Afmelding verwerken</button>':'')+'</article>';
  }).join('');
  const winner=entries.find(x=>Number(x.finish_position)===1);
  $('champion').hidden=!done||!winner;
@@ -60,10 +63,11 @@ function render(){
  $('pending-result').textContent=edition.archived_at
    ? 'De Supercup is afgesloten en gearchiveerd. De historische einduitslag is nog niet geregistreerd.'
    : 'De einduitslag is nog niet vastgelegd. Kwalificaties kunnen doorschuiven zolang de deelnemerslijst nog niet definitief is.';
- const total=sources().length;
- $('admin-panel').hidden=!isAdmin||entries.length!==total;
+ const total=rules2027&&finalized?entries.length:sources().length;
+ const canEnter=isAdmin&&finalized&&total>0&&entries.length===total;
+ $('admin-panel').hidden=!canEnter;
  $('extra-panel').hidden=!isAdmin||Boolean(edition.archived_at)||done||Boolean(edition.date_confirmed_at)||!sources().some(s=>s.key.startsWith('extra_'));
- if(isAdmin&&entries.length===total){
+ if(canEnter){
    $('admin-results').innerHTML=entries.map(q=>{
      const cat=TYPES[q.qualification]||{label:q.qualification};
      const options=['',...Array.from({length:total},(_,i)=>String(i+1))].map(pos=>
@@ -108,11 +112,11 @@ function renderDates(){
  if(!s.finale_date){$('date-status').textContent='De datum van de Rankingfinale is nog niet bekend.';return;}
  $('date-details').hidden=false;
  $('proposal-date').textContent=niceDate(s.proposal_date);
- $('date-responses').textContent=s.submitted+' / '+(s.target||sources().length)+' · '+s.qualified+' geplaatst';
+ $('date-responses').textContent=s.submitted+' / '+(s.target??sources().length)+' · '+s.qualified+' geplaatst';
  $('date-window').textContent='Beschikbare periode: '+niceDate(s.first_date)+' t/m '+niceDate(s.last_date)+'. Invullen uiterlijk '+niceDate(s.deadline)+' om 23:59.';
  if(s.confirmed_date){$('date-status').textContent='Definitieve speeldatum: '+niceDate(s.confirmed_date)+(s.start_time?' om '+s.start_time.slice(0,5)+' uur':'')+'. '+(reasons[s.reason]||'');$('reschedule-panel').hidden=!s.can_reschedule;if(s.can_reschedule){$('reschedule-date').min=s.today;$('reschedule-date').value=s.confirmed_date;}return;}
  if(s.late){$('date-status').textContent='De voorsteldatum is verstreken zonder datumvaststelling. Neem contact op met de organisatie.';return;}
- if(!s.mine&&s.qualified!==(s.target||sources().length)){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
+ if(!s.mine&&s.qualified!==(s.target??sources().length)){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
  if(!s.can_submit){$('date-status').textContent=s.mine?'De reactietermijn is verstreken. De datum wordt automatisch vastgesteld.':'De geplaatste spelers bepalen de speeldatum.';return;}
  $('date-status').textContent=s.my_dates!==null?'Je beschikbaarheid is opgeslagen. Je kunt deze aanpassen zolang de datumkeuze openstaat.':'Geef je beschikbaarheid door.';
  const start=new Date(s.first_date+'T12:00:00Z');const dates=Array.from({length:14},(_,i)=>{const dt=new Date(start);dt.setUTCDate(dt.getUTCDate()+i);return dt.toISOString().slice(0,10)});
@@ -128,7 +132,7 @@ async function loadDates(){
  const id=activeEditionId,request=++dateRequest,edition=editions.find(e=>e.id===id);
  if(!edition||edition.archived_at||edition.status==='afgerond')return;
  try{const {data,error}=await withTimeout(sb.rpc('optsch_supercup_date_state',{p_edition_id:id}),'Datumkeuze laden duurt te lang.');
- if(error)throw error;if(request!==dateRequest||id!==activeEditionId)return;dateState=data;renderDates();
+ if(error)throw error;if(request!==dateRequest||id!==activeEditionId)return;dateState=data;render();
  if(data.confirmed_date)$('event-date').textContent=niceDate(data.confirmed_date)+(data.start_time?' · '+data.start_time.slice(0,5)+' uur':'');
  }catch(error){if(request===dateRequest&&id===activeEditionId)$('date-status').textContent='Datumkeuze laden mislukt: '+(error.message||error);}
 }
@@ -220,7 +224,7 @@ $('date-form').addEventListener('submit',async e=>{
  try{
   const {data,error}=await withTimeout(sb.rpc('optsch_supercup_submit_dates',{p_edition_id:id,p_finale_date:finale,p_dates:dates,p_start_time:$('preferred-start').value||null}),'Het opslaan duurt te lang.');
   if(error)throw error;if(id!==activeEditionId)return;
-  dateState=data;renderDates();
+  dateState=data;render();
   if(data.confirmed_date){await loadCompetitions();alert('De Supercupdatum is definitief vastgesteld: '+niceDate(data.confirmed_date));}
   else alert('Je beschikbaarheid is opgeslagen.');
  }catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}
@@ -238,8 +242,8 @@ $('result-form').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!isAdmin||!approved)return;
  const selects=[...$('admin-results').querySelectorAll('select[data-qualifier]')];
- const total=sources().length;
- if(selects.length!==total){alert('Nog niet alle deelnemers zijn bekend.',true);return;}
+ const total=uses2027()&&qualificationFinalized()?sortedEntries().length:sources().length;
+ if(!qualificationFinalized()||!total||selects.length!==total){alert('Nog niet alle deelnemers zijn bekend.',true);return;}
  const values=selects.map(s=>({id:s.dataset.qualifier,position:Number(s.value)}));
  if(new Set(values.map(v=>v.position)).size!==total||values.some(v=>!Number.isInteger(v.position)||v.position<1||v.position>total)){
    alert('Geef iedere deelnemer een unieke eindpositie.',true);return;
@@ -254,6 +258,11 @@ $('result-form').addEventListener('submit',async e=>{
   alert('De Supercup-einduitslag is opgeslagen.');
  }catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}
  finally{button.disabled=false;}
+});
+$('competitors').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-withdraw]');if(!button||!isAdmin||!uses2027())return;
+ if(!window.confirm('Afmelding definitief verwerken? Deze plaats vervalt zonder vervanger.'))return;
+ button.disabled=true;try{const {error}=await withTimeout(sb.rpc('optsch_supercup_withdraw_2027',{p_edition_id:activeEditionId,p_player_id:button.dataset.withdraw}),'Afmelding duurt te lang.');if(error)throw error;await loadCompetitions();alert('Afmelding verwerkt. De plaats is vervallen.');}catch(error){alert('Afmelding mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
 });
 $('retry-load').addEventListener('click',()=>window.location.reload());
 void init();

@@ -53,9 +53,9 @@ test('Optioneel Team Event verandert geen periodeafsluiting',()=>{
  settings.ranking.summer_after_double=true;
  const {events}=generateSchedule(2027,settings);
  assert.equal(events.find(x=>x.special_slot==='after').type,'team_event');
- assert.equal(events.find(x=>x.special_slot==='after').double_points,true);
+ assert.equal(events.find(x=>x.special_slot==='after').double_points,false);
  assert.equal(events.filter(x=>x.period_end&&x.double_points).length,4);
- assert.equal(events.filter(x=>x.double_points).length,5);
+ assert.equal(events.filter(x=>x.double_points).length,4);
  assert.deepEqual(validateSchedule(2027,settings,events).errors,[]);
 });
 test('Nov einde is laatste zaterdag',()=>{
@@ -69,3 +69,5 @@ test('Oude extra zaterdag vóór de zomerstop wordt afgekeurd',()=>{
  events.find(e=>e.special_slot==='before').date='2027-07-24';
  assert.ok(validateSchedule(2027,settings,events).errors.some(e=>e.includes('cyclusdag 2027-07-20')));
 });
+
+test('Goedgekeurd 2027-reglement: 24 resultaten en zeven Supercup-bronnen',()=>{const cfg=defaultSettings(2027);assert.equal(cfg.ranking.best_results_count,24);assert.equal(cfg.ranking.period_bonus_stack,2000);assert.equal(cfg.supercup.qualification_sources.length,7);assert.equal(cfg.ranking.direct_period_finalists,true);});
