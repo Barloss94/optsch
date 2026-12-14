@@ -9,6 +9,8 @@ import {
   FINAL_PAYOUT_REFERENCE
 } from '../constants/rankingConstants';
 
+import { compareSporting, qualification2027, replaceFinalists2027, periodBonus2027 } from './rules2027.mjs';
+
 export const roundTo100 = (value) =>
   Math.round(value / 100) * 100;
 
@@ -1076,10 +1078,26 @@ export const buildRanking = ({
         roundDetails:
           roundDetailsWithCounted,
         totalPoints,
-        playedRounds
+        playedRounds,
+        countedPositions: roundDetailsWithCounted.filter(d=>d.isCounted).map(d=>d.pos)
       };
     });
 
+  if(Number(rules?.regulation_version)===2027){
+    const periods=buildPeriodRankings(data,rounds,roundResults,rules);
+    const titles=new Map();
+    for(const period of periods)if(period.complete&&period.players.length){
+      const id=period.players[0].id;
+      titles.set(id,(titles.get(id)||0)+1);
+    }
+    const official=rules.official_standings?.season||{};
+    return data.map(p=>({...p,periodTitles:titles.get(p.id)||0})).sort((a,b)=>{
+      const sporting=compareSporting(a,b);
+      if(sporting)return sporting;
+      // Until an official server draw exists, use a stable provisional display order.
+      return (official[a.id]??Infinity)-(official[b.id]??Infinity)||String(a.id).localeCompare(String(b.id));
+    });
+  }
   return data.sort(
     (a, b) => {
       if (
@@ -1114,9 +1132,16 @@ export const buildPeriodRankings = (ranking,rounds,roundResults,rules={}) => (ru
  const indexes=rounds.map((r,i)=>({r,i})).filter(x=>wanted.has(Number(x.r.round_number)));
  const complete=indexes.length===wanted.size&&indexes.every(({r})=>Number(r.player_count)>0&&(roundResults[r.round_number]||[]).filter(x=>x.player_id).length===Number(r.player_count));
  const players=ranking.map(p=>{
-   const scores=indexes.map(({i})=>p.roundDetails[i]).filter(x=>x?.hasData).map(x=>x.points).sort((a,b)=>b-a);
-   return {...p,periodPlayed:scores.length,periodPoints:scores.slice(0,period.best).reduce((a,b)=>a+b,0)};
- }).filter(p=>p.periodPlayed>0).sort((a,b)=>b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||(a.displayName<b.displayName?-1:a.displayName>b.displayName?1:0)||String(a.id).localeCompare(String(b.id)));
+   const scores=indexes.map(({i})=>({detail:p.roundDetails[i],i})).filter(x=>x.detail?.hasData).sort((a,b)=>b.detail.points-a.detail.points||a.i-b.i);
+   const counted=scores.slice(0,period.best);
+   return {...p,periodPlayed:scores.length,periodPoints:counted.reduce((sum,x)=>sum+x.detail.points,0),periodPositions:counted.map(x=>x.detail.pos)};
+ }).filter(p=>p.periodPlayed>0).sort((a,b)=>{
+   if(Number(rules?.regulation_version)===2027){
+     const official=rules.official_standings?.periods?.[index+1]||{};
+     return compareSporting(a,b,{period:true})||(official[a.id]??Infinity)-(official[b.id]??Infinity)||String(a.id).localeCompare(String(b.id));
+   }
+   return b.periodPoints-a.periodPoints||a.periodPlayed-b.periodPlayed||(a.displayName<b.displayName?-1:a.displayName>b.displayName?1:0)||String(a.id).localeCompare(String(b.id));
+ });
  return {number:index+1,rounds:period.rounds,best:period.best,complete,players};
 });
 export const buildFinalLists = ({
@@ -1126,7 +1151,8 @@ export const buildFinalLists = ({
   finaleQualifications = [],
   maxFinalists = MAX_FINALISTS,
   maxWaitlist = MAX_WAITLIST,
-  periodChampionIds = []
+  periodChampionIds = [],
+  rules = {}
 }) => {
   const declinedIds = new Set(declinedFinalists.map(item => item.player_id));
   const confirmedIds = new Set(finaleRegistrations
@@ -1134,6 +1160,13 @@ export const buildFinalLists = ({
     .map(item => item.player_id));
   const byId = new Map(ranking.map(player => [player.id, player]));
   const frozen = finaleQualifications.length > 0;
+  if(Number(rules?.regulation_version)===2027){
+    const frozenEntries=[...finaleQualifications].sort((a,b)=>a.rank_position-b.rank_position);
+    const provisional=qualification2027(ranking,periodChampionIds);
+    const baseFinalists=frozen?frozenEntries.filter(q=>q.qualification_type==='finalist').map(q=>byId.get(q.player_id)).filter(Boolean):provisional.finalists;
+    const reservePool=frozen?frozenEntries.filter(q=>q.qualification_type==='waitlist').map(q=>byId.get(q.player_id)).filter(Boolean).slice(0,5):provisional.reserves;
+    return {baseFinalists,reservePool,...replaceFinalists2027(baseFinalists,reservePool,[...declinedIds])};
+  }
   const championIds = new Set(periodChampionIds);
   const provisional = ranking.filter(p=>p.playedRounds>0).map((p,i)=>({p,rank:i+1})).sort((a,b)=>Number(championIds.has(b.p.id))-Number(championIds.has(a.p.id))||a.rank-b.rank);
   const qualifications = frozen
@@ -1167,7 +1200,8 @@ export const buildFinalLists = ({
 export const buildFinalStackList = (
   finalList,
   baseStack = BASE_FINAL_STACK,
-  totalStack = TOTAL_FINAL_STACK
+  totalStack = TOTAL_FINAL_STACK,
+  rules = {}
 ) => {
   const totalFinalistPoints =
     finalList.reduce(
@@ -1245,5 +1279,6 @@ export const buildFinalStackList = (
     };
   }
 
+  if(Number(rules?.regulation_version)===2027)return stacks.map(p=>{const periodBonusStack=periodBonus2027(p.periodTitles);return {...p,periodBonusStack,finalStack:p.finalStack+periodBonusStack};});
   return stacks;
 };

@@ -311,6 +311,7 @@ export default function App() {
       finaleRegistrations,
       finaleQualifications,
       periodChampionIds,
+      rules: season?.variable_rules ?? {},
       maxFinalists: season?.max_finalists ?? 27,
       maxWaitlist: season?.max_waitlist ?? 5
     });
@@ -321,12 +322,13 @@ export default function App() {
     finaleQualifications,
     season?.max_finalists,
     season?.max_waitlist,
-    periodChampionIds
+    periodChampionIds,
+    season?.variable_rules
   ]);
 
   const finalStackList = useMemo(() => {
-    return buildFinalStackList(finalList, season?.base_final_stack ?? 20000, season?.total_final_stack ?? 1350000);
-  }, [finalList,season?.base_final_stack,season?.total_final_stack]);
+    return buildFinalStackList(finalList, season?.base_final_stack ?? 20000, season?.total_final_stack ?? 1350000,season?.variable_rules ?? {});
+  }, [finalList,season?.base_final_stack,season?.total_final_stack,season?.variable_rules]);
 
   useEffect(() => {
     const interval =

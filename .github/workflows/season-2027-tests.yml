@@ -1,0 +1,19 @@
+name: Test seizoen 2027 (geen publicatie)
+on:
+  push:
+    branches: [season-2027-reglement]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test season-management/calendar.test.mjs sources/ranking/src/utils/rules2027.test.mjs
+      - run: npm ci && npm run build
+        working-directory: sources/ranking
