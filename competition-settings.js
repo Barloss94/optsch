@@ -215,7 +215,7 @@ function mount(){
    if(generation!==authGeneration)return;
    const uid=data.session?.user?.id||null;
    if(uid!==lastUser){lastUser=uid;authorized=false;loaded=false;toggle.hidden=true;seasonToggle.hidden=true;close();content.textContent='';}
-   const termsOk=uid&&(!['optsch.eu','www.optsch.eu'].includes(location.hostname)||Boolean(await globalThis.OPTSCHTerms.accepted(sb)));
+   const termsOk=uid&&(!['optsch.eu','www.optsch.eu'].includes(location.hostname)||Boolean(await globalThis.OPTSCHTerms.accepted(sb))&&Boolean(await globalThis.OPTSCHPrivacyStatement?.acknowledged(sb)));
    const manager=termsOk?await rpc('optsch_is_module_manager',{p_module:module}):false;
    if(generation!==authGeneration)return;
    authorized=manager===true;toggle.hidden=!authorized;seasonToggle.hidden=!authorized;
