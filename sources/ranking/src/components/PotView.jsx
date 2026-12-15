@@ -398,6 +398,7 @@ export default function PotView({
             </div>
 
             {supercupFunding?.total>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Afdracht Supercup</div><div>Vast: {formatEuro(supercupFunding.fixed)}</div><div>{supercupFunding.count} periodes × {formatEuro(supercupFunding.perPeriod)}</div><strong style={{color:'#ff8a80'}}>- {formatEuro(supercupFunding.total)}</strong></div>}
+            {supercupFunding?.shipping>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Verzendkosten Supercup</div><strong style={{color:'#ff8a80'}}>- {formatEuro(supercupFunding.shipping)}</strong><p style={{fontSize:12,color:'#aaa'}}>Automatisch gereserveerd; niet nogmaals als uitgave invoeren. De Supercupbokaal wordt meegenomen in de gezamenlijke werkelijke bokaalkosten.</p></div>}
             <div
               style={{
                 fontSize: 12,
