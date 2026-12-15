@@ -29,6 +29,9 @@ export default function FinalistsView({
   onUndoDecline,
   onSetFinaleResponseAdmin
 }) {
+  const formatStack=n=>Number(n||0).toLocaleString('nl-NL');
+  const displayedTotalStack=finalStackList.reduce((sum,p)=>sum+Number(p.finalStack||0),0);
+  const displayedBaseStack=finalStackList[0]?.baseStack??season?.base_final_stack??20000;
   const [
     plannedLastRoundNumber,
     setPlannedLastRoundNumber
@@ -530,7 +533,7 @@ export default function FinalistsView({
             margin: 0
           }}
         >
-          Finalisten / Waitlist
+          Finalisten / reserves
         </h2>
 
         <div
@@ -624,7 +627,7 @@ export default function FinalistsView({
                   lineHeight: 1.1
                 }}
               >
-                Finalisten & Waitlist
+                Finalisten & reserves
               </div>
             </div>
 
@@ -885,7 +888,7 @@ export default function FinalistsView({
                   color: '#ffd740'
                 }}
               >
-                🟡 Waitlist
+                🟡 Reserves
               </div>
 
               <div
@@ -905,7 +908,7 @@ export default function FinalistsView({
                       borderRadius: 8
                     }}
                   >
-                    Geen waitlist spelers.
+                    Geen reserves.
                   </div>
                 ) : (
                   reservePool.map(
@@ -942,10 +945,7 @@ export default function FinalistsView({
                           }}
                         >
                           <strong>
-                            #
-                            {maxFinalists +
-                              idx +
-                              1}{' '}
+                            Reserve {idx + 1}{' '}
                             {
                               player.displayName
                             }
@@ -1006,15 +1006,11 @@ export default function FinalistsView({
             }}
           >
             <span>
-              Totale finalestack:
-              1.350.000 · Basis:
-              20.000 per finalist
+              Totale finalestack: {formatStack(displayedTotalStack)} · Basis: {formatStack(displayedBaseStack)} per finalist
             </span>
 
             <span>
-              Waitlist blijft gekoppeld
-              aan rankingposities 28 t/m
-              32.
+              Reserves worden getoond in de volgorde waarin ze kunnen doorschuiven.
             </span>
           </div>
         </div>
@@ -1032,7 +1028,7 @@ export default function FinalistsView({
           <h3>
             🏆 Finalisten (
             {finalStackList.length}/
-            {maxFinalists})
+            {baseFinalists.length})
           </h3>
 
           <div
@@ -1042,9 +1038,7 @@ export default function FinalistsView({
               marginBottom: 10
             }}
           >
-            Totale stack: 1.350.000 ·
-            Basis: 20.000 per finalist ·
-            Rest op rankingpunten
+            Totale stack: {formatStack(displayedTotalStack)} · Basis: {formatStack(displayedBaseStack)} per finalist · Rest op rankingpunten{Number(season?.year)===2027?' en periodebonussen':''}
           </div>
 
           <div
@@ -1382,7 +1376,7 @@ export default function FinalistsView({
 
         <div>
           <h3>
-            🟡 Waitlist (28 t/m 32)
+            🟡 Reserves ({reservePool.length})
           </h3>
 
           <div
@@ -1398,7 +1392,7 @@ export default function FinalistsView({
                   color: '#888'
                 }}
               >
-                Geen waitlist spelers.
+                Geen reserves.
               </div>
             )}
 
@@ -1465,10 +1459,7 @@ export default function FinalistsView({
                     >
                       <div>
                         <strong>
-                          #
-                          {maxFinalists +
-                            idx +
-                            1}{' '}
+                          Reserve {idx + 1}{' '}
                           {
                             player.displayName
                           }
