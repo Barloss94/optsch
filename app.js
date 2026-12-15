@@ -98,6 +98,7 @@ async function load(){
     if(OPTSCHTerms.enabled()){
       activeTerms=await OPTSCHTerms.current(sb);
       if(!await OPTSCHTerms.accepted(sb,activeTerms)){get('terms-form').reset();OPTSCHTerms.renderRelease(activeTerms,get('terms-link'),get('terms-release'));status('');show('terms-pending');return;}
+      if(!await OPTSCHPrivacyStatement.require(sb,competitionReturn(location.href)||'/'))return;
     }
     window.optschTestRoles?.mount(sb);
     const allowed=['admin','player'];
