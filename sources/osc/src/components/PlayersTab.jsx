@@ -235,10 +235,12 @@ export default function PlayersTab({ season, players, onRefresh }) {
       return;
     }
 
+    let stamp=null;
+    try{stamp=originalRegistrationTime(registeredAt);}catch(err){setMsg(err.message);return;}
     const { data: registration, error } = await supabase.rpc("optsch_cup_register", {
       p_comp:"osc",p_name:naam.trim(),p_availability:buildAvailabilityJson({
         ronde1:[],kwartfinale:[],halveFinale:[],finale:[],
-      }),p_waitlist:forceWaitlist,p_registered_at:registeredAt?originalRegistrationTime(registeredAt):null,
+      }),p_waitlist:forceWaitlist,p_registered_at:stamp,
     });
 
     if (error) {
@@ -493,6 +495,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
 
       <p style={{ color: "#9fb3c8" }}>
         Voeg spelers handmatig toe of importeer de beschikbaarheid via een CSV.
+        Geef in de CSV zo mogelijk de oorspronkelijke inschrijftijd (Tijdstempel) en Status op. Zonder tijdstempel geldt het verwerkingsmoment.
         Zet in de CSV een <strong>X</strong> bij data waarop een speler
         verhinderd is. Leeg betekent beschikbaar.
       </p>
