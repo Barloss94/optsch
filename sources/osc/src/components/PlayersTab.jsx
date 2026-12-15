@@ -23,6 +23,19 @@ const labelStyle = {
   fontWeight: 700,
 };
 
+function originalRegistrationTime(raw){
+ const value=String(raw||'').trim();if(!value)return null;
+ if(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)){const t=new Date(value);if(!Number.isNaN(t.getTime()))return t.toISOString();}
+ let m=value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+ let local;if(m)local=m[1]+'-'+m[2]+'-'+m[3]+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');
+ else{m=value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(m)local=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');}
+ if(!local)throw Error('Ongeldig oorspronkelijk inschrijfmoment: '+value);
+ const formatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const matches=[1,2].map(h=>new Date(Date.parse(local+'Z')-h*3600000)).filter(d=>formatter.format(d).replace(' ','T')===local);
+ if(matches.length!==1)throw Error('Ongeldig of dubbel Nederlands inschrijfmoment: '+value);
+ return matches[0].toISOString();
+}
+
 function parseCsv(text) {
   const cleanText = text.replace(/^\uFEFF/, "");
   const firstLine = cleanText.split(/\r?\n/)[0] || "";
@@ -168,6 +181,8 @@ function buildAvailabilityJson({ ronde1, kwartfinale, halveFinale, finale }) {
 
 export default function PlayersTab({ season, players, onRefresh }) {
   const [naam, setNaam] = useState("");
+  const [forceWaitlist,setForceWaitlist]=useState(false);
+  const [registeredAt,setRegisteredAt]=useState("");
   const [msg, setMsg] = useState("");
   const [importing, setImporting] = useState(false);
 
@@ -220,16 +235,10 @@ export default function PlayersTab({ season, players, onRefresh }) {
       return;
     }
 
-    const { error } = await supabase.from("osc_players").insert({
-      season_id: season.id,
-      naam: naam.trim(),
-      status: "actief",
-      beschikbaarheid_json: buildAvailabilityJson({
-        ronde1: [],
-        kwartfinale: [],
-        halveFinale: [],
-        finale: [],
-      }),
+    const { data: registration, error } = await supabase.rpc("optsch_cup_register", {
+      p_comp:"osc",p_name:naam.trim(),p_availability:buildAvailabilityJson({
+        ronde1:[],kwartfinale:[],halveFinale:[],finale:[],
+      }),p_waitlist:forceWaitlist,p_registered_at:registeredAt?originalRegistrationTime(registeredAt):null,
     });
 
     if (error) {
@@ -238,7 +247,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
     }
 
     setNaam("");
-    setMsg("Speler toegevoegd.");
+    setMsg(registration?.status==="waiting"?"Speler op de wachtlijst geplaatst.":"Speler toegevoegd.");
     onRefresh?.();
   }
 
@@ -303,19 +312,19 @@ export default function PlayersTab({ season, players, onRefresh }) {
 
   async function deletePlayer(player) {
     const confirmed = window.confirm(
-      `Weet je zeker dat je ${player.naam} wilt verwijderen?`
+      `Weet je zeker dat je ${player.naam} wilt afmelden?`
     );
 
     if (!confirmed) return;
 
-    const { error } = await supabase.from("osc_players").delete().eq("id", player.id);
+    const { error } = await supabase.rpc("optsch_cup_withdraw",{p_comp:"osc",p_ref:player.id});
 
     if (error) {
       setMsg(error.message);
       return;
     }
 
-    setMsg("Speler verwijderd.");
+    setMsg("Speler afgemeld.");
     onRefresh?.();
   }
 
@@ -336,6 +345,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
       let imported = 0;
       let updated = 0;
       let skipped = 0;
+      let waiting = 0;
 
       for (const row of rows) {
         const naam =
@@ -407,7 +417,6 @@ export default function PlayersTab({ season, players, onRefresh }) {
             .from("osc_players")
             .update({
               naam: cleanName,
-              status: "actief",
               beschikbaarheid_json,
             })
             .eq("id", existing.id);
@@ -415,20 +424,19 @@ export default function PlayersTab({ season, players, onRefresh }) {
           if (error) throw error;
           updated++;
         } else {
-          const { error } = await supabase.from("osc_players").insert({
-            season_id: season.id,
-            naam: cleanName,
-            status: "actief",
-            beschikbaarheid_json,
+          const stamp=Object.entries(row).find(([key])=>/^(timestamp|tijdstempel|inschrijftijd|inschrijfmoment|inschrijfdatum)$/i.test(key.trim()))?.[1];
+          const requestedStatus=Object.entries(row).find(([key])=>/^status$/i.test(key.trim()))?.[1];
+          const { data: registration, error } = await supabase.rpc("optsch_cup_register",{
+            p_comp:"osc",p_name:cleanName,p_availability:beschikbaarheid_json,p_registered_at:originalRegistrationTime(stamp),p_waitlist:/wachtlijst|reserve/i.test(requestedStatus||"")
           });
 
           if (error) throw error;
-          imported++;
+          if(registration?.status==="waiting")waiting++;else imported++;
         }
       }
 
       setMsg(
-        `CSV geïmporteerd: ${imported} nieuw, ${updated} bijgewerkt${
+        `CSV geïmporteerd: ${imported} nieuw, ${waiting} wachtlijst, ${updated} bijgewerkt${
           skipped ? `, ${skipped} overgeslagen` : ""
         }.`
       );
@@ -481,6 +489,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
   return (
     <div className="card">
       <h2>Spelers</h2>
+      <p><a href="../inschrijven/?competitie=osc">Inschrijf- en wachtlijstbeheer openen</a></p>
 
       <p style={{ color: "#9fb3c8" }}>
         Voeg spelers handmatig toe of importeer de beschikbaarheid via een CSV.
@@ -516,6 +525,8 @@ export default function PlayersTab({ season, players, onRefresh }) {
             style={inputStyle}
           />
 
+          <label style={labelStyle}>Oorspronkelijk inschrijfmoment (Nederland)</label><input type="datetime-local" value={registeredAt} onChange={e=>setRegisteredAt(e.target.value)} style={inputStyle}/>
+          <label><input type="checkbox" checked={forceWaitlist} onChange={e=>setForceWaitlist(e.target.checked)}/> Op wachtlijst plaatsen</label>
           <button type="submit" style={{ marginTop: 14 }}>
             Speler toevoegen
           </button>
