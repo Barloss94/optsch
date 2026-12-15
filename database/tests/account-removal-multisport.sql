@@ -1,0 +1,43 @@
+BEGIN;
+DO $$
+DECLARE uid uuid:=gen_random_uuid(); sid0 uuid:=gen_random_uuid(); sid1 uuid:=gen_random_uuid(); c uuid;
+ rs uuid; rp uuid; person uuid; os uuid; op uuid; oround uuid; osng uuid; ohc_event uuid:=gen_random_uuid(); ohc_archive uuid:=gen_random_uuid(); cup uuid; state jsonb; label text:='Testverwijdering Multisport'; test_id uuid:=gen_random_uuid();
+BEGIN
+ INSERT INTO auth.users(id,email,raw_user_meta_data) VALUES(uid,'synthetic-multi-'||uid||'@example.invalid','{"first_name":"Testverwijdering","last_name":"Multisport","optsch_terms_version":"1.0","optsch_privacy_version":"1.0"}');
+ INSERT INTO public.seasons(name,year,is_active) VALUES('Synthetic deletion multi',2097,false) RETURNING id INTO rs;
+ INSERT INTO public.players(season_id,name,preferred_name) VALUES(rs,label,label) RETURNING id INTO rp;
+ SELECT player_id INTO STRICT person FROM public.optsch_player_sources WHERE source='ranking' AND source_player_id=rp;
+ INSERT INTO public.optsch_account_players(user_id,player_id) VALUES(uid,person);
+ UPDATE public.profiles SET role='player',player_id=rp WHERE id=uid;
+ INSERT INTO osc.seasons(naam,jaar,status) VALUES('Synthetic deletion multi',2097,'gearchiveerd') RETURNING id INTO os;
+ INSERT INTO osc.players(season_id,naam,beschikbaarheid_json,status) VALUES(os,label,'{"secret":"test"}','actief') RETURNING id INTO op;
+ IF NOT EXISTS(SELECT 1 FROM public.optsch_player_sources WHERE source='osc' AND source_player_id=op AND player_id=person) THEN RAISE EXCEPTION 'OSC fixture not linked';END IF;
+ INSERT INTO osc.rounds(season_id,ronde_type,status,sort_order) VALUES(os,'finale','afgerond',1) RETURNING id INTO oround;
+ INSERT INTO osc.sngs(round_id,naam,season_id,ronde_type,status) VALUES(oround,'Synthetic final',os,'finale','afgerond') RETURNING id INTO osng;
+ INSERT INTO osc.sng_players(sng_id,player_id,eindpositie,status,geplaatst) VALUES(osng,op,2,'uitgeschakeld',false);
+ state:=jsonb_build_object('players',jsonb_build_array(jsonb_build_object('id','own','name',label,'blocked',jsonb_build_array(2)),jsonb_build_object('id','other','name','Synthetic Tegenstander','blocked','[]'::jsonb)),'draw',jsonb_build_array('own','other'),'results',jsonb_build_object('0:0','other'),'settings','{}'::jsonb,'schedule','{}'::jsonb);
+ IF optsch_identity_internal.ohc_removal_has_pending(state,'own') THEN RAISE EXCEPTION 'Completed OHC falsely pending';END IF;
+ IF NOT optsch_identity_internal.ohc_removal_has_pending(jsonb_set(state,'{results}','{}'),'own') THEN RAISE EXCEPTION 'Unplayed OHC not detected';END IF;
+ INSERT INTO public.ohc_events(id,slug,state,version) VALUES(ohc_event,'synthetic-removal-'||ohc_event,state,1);
+ INSERT INTO public.ohc_public_events(event_id,slug,state) VALUES(ohc_event,'synthetic-removal-'||ohc_event,state);
+ UPDATE public.optsch_external_player_sources SET verified=true WHERE source='ohc' AND source_ref=ohc_event::text||':own' AND player_id=person;
+ IF NOT FOUND THEN RAISE EXCEPTION 'OHC fixture not linked';END IF;
+ INSERT INTO public.ohc_archives(id,source_event_id,source_slug,title,source_version,archived_at,archived_by,state) VALUES(ohc_archive,ohc_event,'synthetic','Synthetic',1,now(),test_id,state);
+ INSERT INTO public.ohc_archive_public(id,title,archived_at,state) VALUES(ohc_archive,'Synthetic',now(),state);
+ INSERT INTO public.supercup_editions(year,status,qualification_sources) VALUES(2097,'afgerond','[{"key":"ranking","label":"Ranking"}]') RETURNING id INTO cup;
+ INSERT INTO public.supercup_qualifiers(edition_id,qualification,player_id,player_name_snapshot,finish_position) VALUES(cup,'ranking',person,label,1);
+ INSERT INTO auth.sessions(id,user_id,created_at,updated_at) VALUES(sid0,uid,clock_timestamp()-interval '10 minutes',clock_timestamp()-interval '10 minutes');
+ PERFORM set_config('request.jwt.claim.sub',uid::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',uid,'session_id',sid0,'aal','aal1','amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',floor(extract(epoch from clock_timestamp()-interval '10 minutes')))))::text,true);
+ c:=public.optsch_begin_account_removal('anonymous');
+ INSERT INTO auth.sessions(id,user_id,created_at,updated_at) VALUES(sid1,uid,clock_timestamp(),clock_timestamp());
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',uid,'session_id',sid1,'aal','aal1','amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',floor(extract(epoch from clock_timestamp())))))::text,true);
+ IF NOT public.optsch_execute_account_removal(c,'VERWIJDER MIJN ACCOUNT',true) THEN RAISE EXCEPTION 'Removal failed';END IF;
+ IF NOT EXISTS(SELECT 1 FROM osc.players WHERE id=op AND naam='Anonieme speler' AND beschikbaarheid_json='{}' AND archived_after_account_removal)
+ OR NOT EXISTS(SELECT 1 FROM osc.sng_players WHERE player_id=op AND eindpositie=2) THEN RAISE EXCEPTION 'OSC result or identity changed incorrectly'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.supercup_qualifiers WHERE edition_id=cup AND player_id=person AND player_name_snapshot='Anonieme speler' AND finish_position=1) THEN RAISE EXCEPTION 'Supercup data changed incorrectly';END IF;
+ IF EXISTS(SELECT 1 FROM (SELECT e.state s FROM public.ohc_events e WHERE e.id=ohc_event UNION ALL SELECT e.state FROM public.ohc_public_events e WHERE e.event_id=ohc_event UNION ALL SELECT e.state FROM public.ohc_archives e WHERE e.id=ohc_archive UNION ALL SELECT e.state FROM public.ohc_archive_public e WHERE e.id=ohc_archive) all_states WHERE s#>>'{players,0,name}' IS DISTINCT FROM 'Anonieme speler' OR s#>>'{players,1,name}' IS DISTINCT FROM 'Synthetic Tegenstander' OR s#>>'{results,0:0}' IS DISTINCT FROM 'other' OR s#>'{players,0,blocked}' IS DISTINCT FROM '[]'::jsonb) THEN RAISE EXCEPTION 'OHC archive/public state changed incorrectly';END IF;
+ IF EXISTS(SELECT 1 FROM auth.users WHERE id=uid) THEN RAISE EXCEPTION 'Account still exists';END IF;
+END $$;
+ROLLBACK;
+SELECT 'OSC, OHC (four state copies), Supercup, result IDs, pending match checks: passed; fixture rolled back' AS result;
