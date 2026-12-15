@@ -393,9 +393,9 @@ export default function MyStatsView({
 
         const { data, error } =
           await supabase
-            .from('team_event_players')
+            .from('optsch_ranking_team_event_players')
             .select(
-              'id, round_id, prize, finish_position'
+              'id, round_id, itm, finish_position'
             )
             .eq(
               'player_id',
@@ -423,7 +423,7 @@ export default function MyStatsView({
                 null &&
               result.finish_position !==
                 undefined &&
-              Number(result.prize) > 0
+              result.itm === true
           )
         );
       };

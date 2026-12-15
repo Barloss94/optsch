@@ -4,6 +4,6 @@ export const formatEuro = (value) =>
     currency: 'EUR',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
-  }).format(value || 0);
+  }).format(value || 0).replace('€', '♤');
 
 export const normalizeName = (name) => String(name || '').trim().toLowerCase();

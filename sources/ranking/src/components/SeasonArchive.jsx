@@ -12,7 +12,7 @@ function publicName(name) {
   return last ? parts[0] + ' ' + last.charAt(0).toUpperCase() + '.' : parts[0];
 }
 function money(value) {
-  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0);
+  return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0).replace('€','♤');
 }
 function date(value) {
   if (!value) return 'Datum onbekend';

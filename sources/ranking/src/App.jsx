@@ -95,7 +95,7 @@ export default function App() {
     reloadData
   } = useRankingData();
 
-  const paymentsEnabled = season?.variable_rules?.payments_enabled === true;
+  const paymentsEnabled = isAdmin && season?.variable_rules?.payments_enabled === true;
   const [view, setView] = useState('overview');
   useEffect(() => { if (!paymentsEnabled && view === 'payments') setView('total'); }, [paymentsEnabled, view]);
   const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
@@ -135,7 +135,7 @@ export default function App() {
   const canAddPlayers = isHostOrAdmin;
   const canManagePlayers = isAdmin;
   const canEnterResults = isHostOrAdmin;
-  const canViewRoundPrizes = isHostOrAdmin;
+  const canViewRoundPrizes = isAdmin;
 
   const exportRoundReport = async (round) => {
     if (!isAdmin || loadingData || !season?.id) return;
@@ -415,14 +415,13 @@ export default function App() {
       totalFinalExpenses
   );
 
-  // Definitieve uitbetalingen voor de Ranking Finale 2026.
-  const finalPayouts =
-    Number(season?.year) === 2026
-      ? {
-          places: [495, 380, 320, 270, 225, 185, 155, 125, 105],
-          payoutPot: 2260,
-          removedRemainder: 0
-        }
+  // Historische finaleprijzen komen uit de opgeslagen uitslag, niet uit de openbare bundle.
+  const savedFinalPrizes = Array.from({length: 9}, (_, index) =>
+    Number(finalResults.find(row => row.position === index + 1)?.prize) || 0);
+  const finalPayouts = !isAdmin
+    ? { places: [], payoutPot: 0, removedRemainder: 0 }
+    : Number(season?.year) === 2026 && finalResults.length > 0
+      ? { places: savedFinalPrizes, payoutPot: savedFinalPrizes.reduce((a,b)=>a+b,0), removedRemainder: 0 }
       : getSafePayouts(finalPot,season?.variable_rules);
 
   const addAudit = async (message) => {
@@ -1995,7 +1994,7 @@ export default function App() {
 
     const overwrite = finalResults.some(row => row.player_id);
     const preview = results.slice(0, 3).map(row =>
-      row.position + '. ' + row.player_name + ' – € ' + row.prize).join('\n');
+      row.position + '. ' + row.player_name + ' – ♤ ' + row.prize).join('\n');
     if (!window.confirm(
       (overwrite ? 'Bestaande finale-uitslag vervangen?' : 'Finale-uitslag opslaan?') +
       '\n' + results.length + ' finalisten gevonden.\n\n' + preview +

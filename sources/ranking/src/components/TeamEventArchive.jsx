@@ -11,7 +11,7 @@ const table = { width: '100%', borderCollapse: 'collapse', textAlign: 'left' };
 const cell = { padding: '9px 10px', borderBottom: '1px solid rgba(255,255,255,.12)' };
 const money = (value) => new Intl.NumberFormat('nl-NL', {
   style: 'currency', currency: 'EUR'
-}).format(Number(value) || 0);
+}).format(Number(value) || 0).replace('€','♤');
 const points = (value) => Number.isFinite(Number(value)) ? Number(value) : '—';
 
 export default function TeamEventArchive({

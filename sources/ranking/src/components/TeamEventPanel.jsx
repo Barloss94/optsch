@@ -76,7 +76,7 @@ function formatPrize(value) {
       style: 'currency',
       currency: 'EUR'
     }
-  ).format(numericValue);
+  ).format(numericValue).replace('€', '♤');
 }
 
 function getPlayerForTeamTournament({
@@ -109,6 +109,7 @@ export default function TeamEventPanel({
   teamEventTeams = [],
   teamEventPlayers = [],
   canEnterResults = false,
+  canViewRoundPrizes = false,
   onEnsureTournaments,
   onSaveTeam,
   onDeleteTeam,
@@ -1465,13 +1466,11 @@ export default function TeamEventPanel({
                             Totaal
                           </th>
 
-                          <th
+                          {canViewRoundPrizes && <th
                             style={
                               thStyle
                             }
-                          >
-                            Prijs
-                          </th>
+                          >Prijs</th>}
                         </tr>
                       </thead>
 
@@ -1546,7 +1545,7 @@ export default function TeamEventPanel({
                                     ) || 0}
                                   </td>
 
-                                  <td
+                                  {canViewRoundPrizes && <td
                                     style={{
                                       ...tdStyle,
                                       color:
@@ -1570,7 +1569,7 @@ export default function TeamEventPanel({
                                     {formatPrize(
                                       entry.prize
                                     )}
-                                  </td>
+                                  </td>}
                                 </tr>
                               );
                             }
@@ -1581,9 +1580,7 @@ export default function TeamEventPanel({
                               style={
                                 tdStyle
                               }
-                              colSpan={
-                                6
-                              }
+                              colSpan={canViewRoundPrizes ? 6 : 5}
                             >
                               Nog geen
                               uitslag

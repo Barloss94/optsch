@@ -16,7 +16,7 @@ export function formatEuro(value) {
     currency: "EUR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(Number(value || 0));
+  }).format(Number(value || 0)).replace('€','♤');
 }
 
 export function getRoundPotPercentage(rondeType, season) {

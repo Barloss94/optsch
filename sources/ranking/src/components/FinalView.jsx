@@ -128,7 +128,7 @@ export default function FinalView({
     style: 'currency', currency: 'EUR',
     minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     maximumFractionDigits: 2
-  }).format(amount);
+  }).format(amount).replace('€', '♤');
 
   const downloadFinalResults = async () => {
     const element = document.getElementById('final-results-export');
@@ -147,6 +147,7 @@ export default function FinalView({
           card.style.width = '760px';
           card.style.maxWidth = 'none';
           card.style.margin = '0';
+          card.querySelectorAll('[data-financial]').forEach(node => node.remove());
         }
       });
       const link = document.createElement('a');
@@ -170,10 +171,8 @@ export default function FinalView({
       ...rankedResults.map(row => {
         const medal = ['🥇', '🥈', '🥉'][row.position - 1];
         const prefix = medal ? medal + ' ' : '';
-        return prefix + row.position + '. ' + row.player_name + ' – ' + formatResultPrize(row.prize);
-      }),
-      '',
-      '*Totale prijzenpot: ' + formatResultPrize(awardedTotal) + '*'
+        return prefix + row.position + '. ' + row.player_name;
+      })
     ].join('\n');
     try {
       await navigator.clipboard.writeText(message);
@@ -787,18 +786,18 @@ export default function FinalView({
             borderBottom: '1px solid #66552b', marginBottom: 12 }}>
             <div><div style={{ fontSize: 12, color: '#cfcfcf' }}>Finalisten</div>
               <strong style={{ fontSize: 20 }}>{finalList.length}</strong></div>
-            <div style={{ textAlign: 'right' }}>
+            {isAdmin && <div data-financial style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 12, color: '#cfcfcf' }}>{completeResults ? 'Totale prijzenpot' : 'Ingevulde prijzen'}</div>
               <strong style={{ fontSize: 22, color: '#ffd740' }}>{formatResultPrize(awardedTotal)}</strong>
-            </div>
+            </div>}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 15 }}>
-            <colgroup><col style={{ width: '16%' }} /><col /><col style={{ width: '26%' }} /></colgroup>
+            <colgroup><col style={{ width: '16%' }} /><col />{isAdmin && <col data-financial style={{ width: '26%' }} />}</colgroup>
             <thead>
               <tr style={{ color: '#ff8b38', fontSize: 12, textTransform: 'uppercase' }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>#</th>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>Speler</th>
-                <th scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Prijs</th>
+                {isAdmin && <th data-financial scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Prijs</th>}
               </tr>
             </thead>
             <tbody>
@@ -812,12 +811,12 @@ export default function FinalView({
                 }}>
                   <td style={{ padding: '9px 5px' }}>{row.position}</td>
                   <td style={{ padding: '9px 5px', overflowWrap: 'break-word' }}>{row.player_name}</td>
-                  <td style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
+                  {isAdmin && <td data-financial style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
                     color: row.prize ? '#ffd740' : '#aaa', fontWeight: row.prize ? 800 : 400 }}>
                     {formatResultPrize(row.prize)}
-                  </td>
+                  </td>}
                 </tr>;
-              }) : <tr><td colSpan={3} style={{ color: '#aaa', padding: '12px 5px' }}>
+              }) : <tr><td colSpan={isAdmin ? 3 : 2} style={{ color: '#aaa', padding: '12px 5px' }}>
                 Finale-uitslag is nog niet ingevuld.
               </td></tr>}
             </tbody>

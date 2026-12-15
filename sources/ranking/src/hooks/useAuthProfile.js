@@ -184,6 +184,6 @@ export function useAuthProfile() {
     isHost: false,
     isHostOrAdmin: isRankingManager,
     financialStatsEnabled:
-      currentProfile?.financial_stats_enabled === true
+      isRankingManager && currentProfile?.financial_stats_enabled === true
   };
 }

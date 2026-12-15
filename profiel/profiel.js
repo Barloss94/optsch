@@ -59,7 +59,7 @@ function renderEvents(data){
 }
 let history=null,historyModule='ranking',historyLoading=false;
 const editions={ranking:0,osc:0,ohc:0,supercup:0};
-const euro=v=>v==null?'—':new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(v));
+const euro=v=>v==null?'—':new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(v)).replace('€','♤');
 const number=v=>v==null?'—':Number(v).toLocaleString('nl-NL');
 const position=v=>Number(v)>0?number(v)+'e':'—';
 const shortDate=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString('nl-NL',{timeZone:'Europe/Amsterdam'});};
@@ -98,7 +98,7 @@ function renderHistory(){
  if(x.finale?.length)body+='<h3>Rankingfinale</h3>'+table(['Eindpositie',...(money?['Prijs']:[])],x.finale.map(r=>[position(r.position),...(money?[euro(r.prize)]:[])]));
  body+='<h3>Alle voorrondes</h3>'+table(['Ronde','Datum','Plaats','Punten','Meetellend',...(money?['Prijs']:['ITM'])],rows.map(r=>['Ronde '+r.round+(r.kind==='team_event'?' · Team Event':r.double_points?' · Dubbel':''),shortDate(r.date),r.kind==='team_event'?'Team '+position(r.team_position)+' · individueel '+position(r.position)+(r.field_size?' / '+r.field_size:''):position(r.position)+(r.field_size?' / '+r.field_size:''),number(r.points),duplicate?'—':countedRounds.has(r.round)?'Ja':'Nee',...(money?[euro(r.prize)]:[r.itm?'Ja':'Nee'])]));
  }else if(module==='osc'){
- const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0);
+ const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0),money=history.osc_financial_enabled===true;
  const completed=r=>String(r.status||'').toLowerCase()==='afgerond';
  const statusLabel=r=>completed(r)?'Afgerond':Number(r.position)>0?'Uitslag verwerkt':(r.status||'Ingepland');
  const resultLabel=r=>{
@@ -108,7 +108,7 @@ function renderHistory(){
  };
  body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>Number(r.position)===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.round!=='finale'&&r.qualified===true).length)]]);
  body+='<p class="muted tiny">De tafelplaats geldt alleen voor de gespeelde SNG. Pas in de finale wordt de eindpositie van het OSC-seizoen bepaald.</p>';
- body+=table(['Ronde / tafel','Datum','Tafelplaats','Status','Resultaat','Prijs'],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),resultLabel(r),euro(r.prize)]));
+ body+=table(['Ronde / tafel','Datum','Tafelplaats','Status','Resultaat',...(money?['Prijs']:[])],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),resultLabel(r),...(money?[euro(r.prize)]:[])]));
  }else if(module==='ohc'){
  const rows=x.results||[],wins=rows.filter(r=>r.outcome==='Gewonnen').length,losses=rows.filter(r=>r.outcome==='Verloren').length;
  body=stats([['Gespeelde duels',number(wins+losses)],['Gewonnen',number(wins)],['Verloren',number(losses)]]);

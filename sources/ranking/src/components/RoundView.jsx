@@ -1257,6 +1257,7 @@ export default function RoundView({
 
       {isTeamEvent ? (
         <TeamEventPanel
+          canViewRoundPrizes={canViewRoundPrizes}
           round={round}
           players={players}
           teamEventTournaments={

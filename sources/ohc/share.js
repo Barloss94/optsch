@@ -28,11 +28,12 @@ let ohcSharePosterKey='';
 
 function openShare(type='loting',round=null){
  if(!authUser)return;
- if(OHC_SHARE_TYPES[type])ohcShareType=type;
+ if(OHC_SHARE_TYPES[type]&&(type!=='prijzen'||isAdmin))ohcShareType=type;
  if(round!==null&&Number.isInteger(Number(round)))ohcShareRound=Math.max(0,Number(round));
  setTab('delen');
 }
 function shareView(){
+ if(ohcShareType==='prijzen'&&!isAdmin){ohcShareType='loting';ohcSharePoster=null;ohcSharePosterKey='';}
  const rounds=bracket().length;
  const roundTypes=['loting','schema','uitslagen'].includes(ohcShareType);
  const calendarTypes=ohcShareType==='kalender'||ohcShareType==='kalender-volledig';
@@ -44,7 +45,7 @@ function shareView(){
   (ohcShareType==='kalender'?calendarEntries.some(e=>e.date.startsWith(selectedMonth)):calendarEntries.length>0):
   ohcShareType==='deelnemers'?data.players.length>0:true;
  const value=rounds?Math.min(ohcShareRound,rounds-1):0;
- const opts=Object.entries(OHC_SHARE_TYPES).map(([k,v])=>
+ const opts=Object.entries(OHC_SHARE_TYPES).filter(([k])=>k!=='prijzen'||isAdmin).map(([k,v])=>
   '<option value="'+k+'"'+(ohcShareType===k?' selected':'')+'>'+esc(v.label)+'</option>').join('');
  return '<section class="panel share-panel"><div class="sectiontitle"><h2>Deelbare OHC-afbeeldingen</h2>'+
   '<span class="pill ok">PNG • WhatsApp-formaat</span></div>'+
@@ -79,7 +80,7 @@ function shareView(){
   '<div id="ohcShareStatus" class="smalltext muted" aria-live="polite"></div></div></section>';
 }
 function changeShareType(type){
- if(!OHC_SHARE_TYPES[type])return;
+ if(!OHC_SHARE_TYPES[type]||(type==='prijzen'&&!isAdmin))return;
  ohcShareType=type;ohcSharePoster=null;ohcSharePosterKey='';
  render();
 }
@@ -102,7 +103,7 @@ function shareActiveInfo(){
   if(!data.players.length)return null;
   return {type,matches:[],round:null,label:'Deelnemersoverzicht'};
  }
- if(type==='prijzen')return {type,matches:[],round:null,label:'Prijzenoverzicht'};
+ if(type==='prijzen')return isAdmin?{type,matches:[],round:null,label:'Prijzenoverzicht'}:null;
  if(type==='kalender'||type==='kalender-volledig'){
   const all=ohcCalendarEntries();
   if(!all.length)return null;
@@ -270,6 +271,7 @@ function sharePlayersPoster(ctx,info){
  });
 }
 function sharePrizesPoster(ctx){
+ if(!isAdmin)throw Error('Alleen beheerders kunnen financiële overzichten maken.');
  const C=OHC_SHARE_COLORS;
  const count=data.players.length,exact=count>=17&&count<=32;
  const info=projectedPrizes(exact?count:32,data.settings);
