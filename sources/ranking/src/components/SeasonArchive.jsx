@@ -34,7 +34,7 @@ export default function SeasonArchive({
   const [selectedRound, setSelectedRound] = useState('');
   const playerMap = new Map(players.map((player) => [player.id, player]));
   const displayName = (playerId, fallback) =>
-    publicName(playerMap.get(playerId)?.name || fallback || '');
+    playerMap.get(playerId)?.public_display_name || playerMap.get(playerId)?.name || fallback || 'Onbekend';
   const ranked = [...ranking].sort((a, b) => (Number(b.totalPoints) || 0) - (Number(a.totalPoints) || 0));
   const orderedRounds = [...rounds].sort((a, b) => a.round_number - b.round_number);
   const round = orderedRounds.find((r) => String(r.round_number) === String(selectedRound)) || orderedRounds[0];
