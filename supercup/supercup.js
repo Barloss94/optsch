@@ -68,6 +68,8 @@ function renderFunding(edition){
  $('cup-funding-title').textContent='Prijzenpot Supercup '+funding.year+(funding.status==='concept'?' · concept':'');
  $('cup-funding-detail').textContent='Ranking: '+money(funding.ranking_fixed)+' + '+funding.period_count+' × '+money(funding.ranking_per_period)+' = '+money(funding.ranking_total)+' · OSC: '+money(funding.osc_total);
  $('cup-funding-total').textContent=money(funding.total);
+ $('cup-funding-prizes').textContent=funding.first_prize==null&&funding.second_prize==null?'Prijsverdeling nog niet vastgesteld.':'1e plaats: '+money(funding.first_prize)+' · 2e plaats: '+money(funding.second_prize);
+ $('cup-funding-costs').textContent='Buiten de prijzenpot, ten laste van Ranking: verzending '+money(funding.shipping_cost)+'. De Supercupbokaal wordt samen met de overige bokalen geboekt.';
 }
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
