@@ -474,7 +474,7 @@ function ManagerApp() {
         )}
 
         {tab === "exports" && (
-          <ExportsTab season={season} players={players} sngs={sngs} />
+          <ExportsTab season={season} players={players} sngs={sngs} byeIds={byeIds} />
         )}
 
         {tab === "logs" && <LogsTab />}
