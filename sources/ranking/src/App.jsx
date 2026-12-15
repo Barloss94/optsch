@@ -16,7 +16,7 @@ import LiveSupercupImpact from './components/LiveSupercupImpact';
 import RoundView from './components/RoundView';
 import { buildReportData, downloadReportJSON } from './utils/reportExport';
 import { provisionalMinPlayed2027 } from './utils/rules2027.mjs';
-import { rankingSupercupFunding } from './utils/supercupFunding.mjs';
+import { rankingSupercupFunding, rankingTitleAwards } from './utils/supercupFunding.mjs';
 import FinalistsView from './components/FinalistsView';
 import FinalView from './components/FinalView';
 import PotView from './components/PotView';
@@ -416,11 +416,12 @@ export default function App() {
   }, [finalExpenses]);
 
   const supercupFunding = rankingSupercupFunding(season?.variable_rules);
+  const titleAwards = rankingTitleAwards(season?.variable_rules);
   const finalPot = Math.max(
     0,
     grossFinalPot +
       totalFinalAdditions -
-      totalFinalExpenses - supercupFunding.totalDeduction
+      totalFinalExpenses - supercupFunding.totalDeduction - titleAwards.total
   );
 
   // Historische finaleprijzen komen uit de opgeslagen uitslag, niet uit de openbare bundle.
@@ -2334,7 +2335,7 @@ export default function App() {
           showMyRounds={showMyRounds}
           grossFinalPot={grossFinalPot}
           totalFinalExpenses={
-            totalFinalExpenses + supercupFunding.totalDeduction
+            totalFinalExpenses + supercupFunding.totalDeduction + titleAwards.total
           }
           finalPot={finalPot}
           registrationNotificationCount={
@@ -2700,6 +2701,7 @@ export default function App() {
             isAdmin && (
               <PotView
                 supercupFunding={supercupFunding}
+                titleAwards={titleAwards}
                 finalPotBreakdown={
                   finalPotBreakdown
                 }
