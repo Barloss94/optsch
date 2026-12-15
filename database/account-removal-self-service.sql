@@ -115,6 +115,46 @@ LANGUAGE sql IMMUTABLE SET search_path='' AS $$
 $$;
 REVOKE ALL ON FUNCTION optsch_identity_internal.archive_ohc_name(uuid,jsonb,text[],text) FROM PUBLIC,anon,authenticated;
 
+-- Detect an unfinished OHC match involving this player, without changing the bracket.
+CREATE FUNCTION optsch_identity_internal.ohc_removal_has_pending(p_state jsonb,p_local text) RETURNS boolean
+LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $
+DECLARE slots text[]; nxt text[]; losers text[]; semi_losers text[]:='{}'; a text; b text; w text; i int; depth int:=0; total int;
+BEGIN
+ IF jsonb_typeof(p_state->'draw') IS DISTINCT FROM 'array' THEN RETURN false; END IF;
+ SELECT coalesce(array_agg(value ORDER BY ordinality),'{}') INTO slots FROM jsonb_array_elements_text(p_state->'draw') WITH ORDINALITY;
+ total:=cardinality(slots);
+ WHILE cardinality(slots)>=2 AND depth<10 LOOP
+  nxt:='{}'; losers:='{}';
+  FOR i IN 0..(cardinality(slots)/2-1+CASE WHEN cardinality(slots)=2 AND total>=4 AND cardinality(semi_losers)=2 THEN 1 ELSE 0 END) LOOP
+   IF cardinality(slots)=2 AND i=1 THEN a:=semi_losers[1]; b:=semi_losers[2]; ELSE a:=slots[2*i+1]; b:=slots[2*i+2]; END IF;
+   w:=p_state->'results'->>(depth||':'||i);
+   IF w IS NOT NULL AND w IS DISTINCT FROM a AND w IS DISTINCT FROM b THEN w:=NULL; END IF;
+   IF depth=0 AND (a IS NULL)<>(b IS NULL) THEN w:=coalesce(a,b); END IF;
+   IF (a=p_local OR b=p_local) AND w IS NULL THEN RETURN true; END IF;
+   IF NOT(cardinality(slots)=2 AND i=1) THEN nxt:=array_append(nxt,w); losers:=array_append(losers,CASE WHEN w IS NOT NULL AND a IS NOT NULL AND b IS NOT NULL THEN CASE WHEN w=a THEN b ELSE a END END); END IF;
+  END LOOP;
+  IF cardinality(slots)=4 THEN semi_losers:=losers; END IF;
+  slots:=nxt; depth:=depth+1;
+ END LOOP;
+ RETURN false;
+END $;
+REVOKE ALL ON FUNCTION optsch_identity_internal.ohc_removal_has_pending(jsonb,text) FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.optsch_player_link_choices(p_search text DEFAULT NULL) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+DECLARE v_items jsonb; v_search text;
+BEGIN
+ IF NOT (public.optsch_is_general_manager() OR public.optsch_is_module_manager('ohc') OR public.optsch_is_module_manager('cashgame')) THEN RAISE EXCEPTION 'Alleen algemene OPTSCH-beheerders mogen spelers koppelen'; END IF;
+ v_search:=lower(btrim(coalesce(p_search,'')));
+ IF length(v_search)>100 THEN RAISE EXCEPTION 'Zoekterm is te lang'; END IF;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',q.id,'name',q.display_name,'sources',q.sources,'has_account',q.has_account,
+ 'cash_ids',CASE WHEN public.optsch_is_module_manager('cashgame') THEN (SELECT coalesce(string_agg(e.source_ref,', ' ORDER BY e.source_ref),'') FROM public.optsch_external_player_sources e WHERE e.source='cashgame' AND e.player_id=q.id) ELSE '' END) ORDER BY q.display_name,q.id),'[]'::jsonb) INTO v_items
+ FROM (SELECT cp.id,cp.display_name,EXISTS(SELECT 1 FROM public.optsch_account_players ac WHERE ac.player_id=cp.id) has_account,
+ (SELECT coalesce(jsonb_agg(DISTINCT src.source),'[]'::jsonb) FROM (SELECT s.source FROM public.optsch_player_sources s WHERE s.player_id=cp.id UNION SELECT e.source FROM public.optsch_external_player_sources e WHERE e.player_id=cp.id AND (e.source<>'cashgame' OR public.optsch_is_module_manager('cashgame'))) src) sources
+ FROM public.optsch_players cp WHERE NOT cp.archived_after_account_removal AND (v_search='' OR lower(cp.display_name) LIKE '%'||v_search||'%') AND (cp.display_name<>'Cashgame-deelnemer' OR public.optsch_is_module_manager('cashgame')) ORDER BY cp.display_name LIMIT 150) q;
+ RETURN v_items;
+END $;
+
 CREATE FUNCTION public.optsch_execute_account_removal(p_challenge uuid,p_confirmation text,p_acknowledge_reset boolean) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE uid uuid:=auth.uid(); sid uuid; r optsch_identity_internal.account_removal_requests%rowtype;
@@ -166,6 +206,8 @@ BEGIN
   IF EXISTS(SELECT 1 FROM osc.sng_players s JOIN osc.sngs g ON g.id=s.sng_id WHERE s.player_id=ANY(osc_ids) AND coalesce(s.eindpositie,0)=0 AND lower(g.status)<>'afgerond')
   OR EXISTS(SELECT 1 FROM public.supercup_qualifiers q JOIN public.supercup_editions e ON e.id=q.edition_id WHERE q.player_id=person AND q.finish_position IS NULL AND lower(e.status)<>'afgerond')
   OR EXISTS(SELECT 1 FROM public.team_event_players t WHERE t.player_id=ANY(rank_ids) AND t.finish_position IS NULL)
+  OR EXISTS(SELECT 1 FROM public.ohc_events e CROSS JOIN LATERAL unnest(ohc_refs) x WHERE split_part(x,':',1)=e.id::text AND optsch_identity_internal.ohc_removal_has_pending(e.state,substr(x,length(e.id::text)+2)))
+  OR EXISTS(SELECT 1 FROM public.finale_qualifications q JOIN public.seasons s ON s.id=q.season_id WHERE q.player_id=ANY(rank_ids) AND s.is_active AND NOT EXISTS(SELECT 1 FROM public.final_results f WHERE f.season_id=s.id))
   OR EXISTS(SELECT 1 FROM public.payments WHERE player_id=ANY(rank_ids))
   OR EXISTS(SELECT 1 FROM public.payment_players WHERE player_id=ANY(rank_ids))
   OR EXISTS(SELECT 1 FROM public.round_payments WHERE player_id=ANY(rank_ids))
@@ -223,6 +265,9 @@ BEGIN
  DELETE FROM osc.app_users WHERE user_id=uid;
  DELETE FROM public.registration_notifications WHERE profile_id=uid OR (account_email IS NOT NULL AND lower(email)=lower(account_email));
  DELETE FROM optsch_notify.event_actors WHERE actor_id=uid;
+ -- Remove notification records addressed only to this account; shared messages remain.
+ DELETE FROM optsch_notify.events e WHERE EXISTS(SELECT 1 FROM optsch_notify.inbox i WHERE i.event_key=e.event_key AND i.user_id=uid)
+ AND NOT EXISTS(SELECT 1 FROM optsch_notify.inbox i WHERE i.event_key=e.event_key AND i.user_id<>uid);
  -- Cascades remove profile, preferences, acknowledgements, account links, sessions and auth identity.
  -- Any unexpected restrictive foreign key aborts EVERYTHING instead of producing partial removal.
  DELETE FROM auth.users WHERE id=uid;
@@ -230,4 +275,4 @@ BEGIN
  RETURN true;
 END $$;
 REVOKE ALL ON FUNCTION public.optsch_execute_account_removal(uuid,text,boolean) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.optsch_execute_account_removal(uuid,text,boolean) TO authenticated;
+-- Enable only after the transaction and isolation tests pass. No authenticated execute grant yet.
