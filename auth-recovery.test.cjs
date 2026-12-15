@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context=vm.createContext({URL,URLSearchParams,location:{href:'https://optsch.eu/',hash:''},document:{addEventListener(){}}});
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'app.js'),'utf8'),context);
+const msg=(error,stage)=>context.recoveryError(error,stage);
+test('same password exact reason',()=>assert.match(msg({code:'same_password'}),/hetzelfde als je huidige wachtwoord/));
+test('weak password reasons',()=>{for(const [reason,pattern] of [['length',/te kort/],['characters',/tekens/],['pwned',/datalek/]])assert.match(msg({code:'weak_password',reasons:[reason]}),pattern);});
+test('expired link and invalid session',()=>{assert.match(msg({code:'otp_expired'}),/herstellink is verlopen/);assert.match(msg({code:'refresh_token_not_found'}),/niet meer geldig/);assert.match(msg({name:'AuthSessionMissingError'}),/sessie ontbreekt/);});
+test('mail restrictions and rate limits',()=>{assert.match(msg({code:'email_address_not_authorized'},'request'),/mailserver/);assert.match(msg({code:'over_email_send_rate_limit'},'request'),/te veel herstelmails/);});
+test('public request does not reveal accounts',()=>{for(const code of ['user_not_found','user_banned','email_not_confirmed','invalid_credentials'])assert.equal(msg({code},'request'),msg({code:'user_not_found'},'request'));});
+test('network and unknown failures',()=>{assert.match(msg({name:'AuthRetryableFetchError'}),/verbinding/);assert.match(msg({status:503}),/storing/);assert.match(msg({code:'new_code',message:'PRIVATE'}),/new_code/);assert.doesNotMatch(msg({code:'new_code',message:'PRIVATE'}),/PRIVATE/);});
+test('validation',()=>{assert.match(msg({code:'validation_failed'},'request'),/e-mailadres/);assert.match(msg({code:'validation_failed'},'save'),/wachtwoord/);});

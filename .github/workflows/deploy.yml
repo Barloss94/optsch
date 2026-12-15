@@ -37,6 +37,7 @@ jobs:
       - name: Validate portal JavaScript
         run: |
           node --check app.js
+          node --test auth-recovery.test.cjs
           node --check registreren/registreren.js
           node --test registreren/registreren.test.cjs
           node --check optsch-nav.js

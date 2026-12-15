@@ -12,6 +12,54 @@ const modules = [
   {id:'ohc',title:'OPTSCH Heads-Up Cup',symbol:'♦',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'},
   {id:'supercup',title:'OPTSCH Supercup',symbol:'🏆',description:'De winnaars van OSC, Ranking en Rankingfinale spelen om de Supercup.',url:'./supercup/'}
 ];
+function recoveryError(error,stage='save'){
+  const code=error?.code;
+  const genericRequest='Als dit e-mailadres bij een account hoort, ontvang je een herstellink. Controleer ook je spammap.';
+  // Do not disclose whether a particular account exists on the public request form.
+  if(stage==='request'&&['user_not_found','email_not_confirmed','user_banned','invalid_credentials'].includes(code))return genericRequest;
+  if(code==='weak_password'||error?.name==='AuthWeakPasswordError'){
+    const reasons=Array.isArray(error?.reasons)?error.reasons:[];
+    const details=[];
+    if(reasons.includes('length'))details.push('het wachtwoord is te kort');
+    if(reasons.includes('characters'))details.push('het wachtwoord bevat niet alle vereiste soorten tekens');
+    if(reasons.includes('pwned'))details.push('het wachtwoord is bekend uit een datalek');
+    return details.length?'Kies een sterker wachtwoord: '+details.join('; ')+'.':'Je wachtwoord voldoet niet aan de beveiligingseisen. Kies een langer, uniek wachtwoord met letters, cijfers en speciale tekens.';
+  }
+  switch(code){
+    case 'same_password': return 'Je nieuwe wachtwoord is hetzelfde als je huidige wachtwoord. Kies een ander wachtwoord.';
+    case 'email_address_invalid': return 'Dit e-mailadres of e-maildomein wordt niet geaccepteerd. Controleer het adres.';
+    case 'email_address_not_authorized': return 'De mailserver mag geen herstelmail naar dit adres versturen. Neem contact op met een beheerder.';
+    case 'email_provider_disabled': case 'otp_disabled': case 'provider_disabled': return 'Wachtwoordherstel via e-mail is niet beschikbaar. Neem contact op met een beheerder.';
+    case 'email_send_failed': return 'Het versturen van de herstelmail is mislukt. Probeer het opnieuw of neem contact op met een beheerder.';
+    case 'otp_expired': case 'flow_state_expired': return 'De herstellink is verlopen. Vraag een nieuwe link aan.';
+    case 'flow_state_not_found': case 'bad_code_verifier': return 'De herstellink hoort niet bij deze herstelsessie of is al gebruikt. Vraag een nieuwe link aan en open die in dezelfde browser.';
+    case 'session_expired': return 'Je herstelsessie is verlopen. Vraag een nieuwe herstellink aan.';
+    case 'session_not_found': case 'refresh_token_not_found': case 'refresh_token_already_used': case 'bad_jwt': case 'no_authorization': return 'Je herstelsessie is niet meer geldig. Vraag een nieuwe herstellink aan.';
+    case 'reauthentication_needed': case 'reauthentication_not_valid': return 'Een aanvullende beveiligingsverificatie is vereist of mislukt. Vraag een nieuwe herstellink aan. Blijft dit gebeuren, neem contact op met een beheerder.';
+    case 'insufficient_aal': return 'Aanvullende tweestapsverificatie is vereist. Neem contact op met een beheerder als je deze niet kunt uitvoeren.';
+    case 'over_email_send_rate_limit': return 'Er zijn te veel herstelmails aangevraagd. Wacht enkele minuten voordat je opnieuw een link aanvraagt.';
+    case 'over_request_rate_limit': case 'over_sms_send_rate_limit': return 'Er zijn te veel aanvragen gedaan. Probeer het over enkele minuten opnieuw.';
+    case 'captcha_failed': return 'De beveiligingscontrole tegen bots is mislukt. Probeer opnieuw.';
+    case 'request_timeout': return 'De inlogserver reageert niet op tijd. Probeer opnieuw.';
+    case 'conflict': return 'Er wordt tegelijkertijd een andere wijziging verwerkt. Probeer opnieuw.';
+    case 'user_banned': return 'Je account is geblokkeerd. Neem contact op met een beheerder.';
+    case 'user_not_found': return 'Het account bij deze herstellink is niet meer beschikbaar. Neem contact op met een beheerder.';
+    case 'user_sso_managed': return 'Dit account wordt via een externe inlogdienst beheerd. Wijzig je wachtwoord via die dienst.';
+    case 'email_not_confirmed': return 'Je e-mailadres is nog niet bevestigd. Bevestig het eerst.';
+    case 'invalid_credentials': return 'De herstelsessie wordt niet geaccepteerd. Vraag een nieuwe herstellink aan.';
+    case 'validation_failed': return stage==='request'?'De ingevoerde gegevens worden niet geaccepteerd. Controleer het e-mailadres.':'De ingevoerde gegevens voldoen niet aan de eisen. Controleer je wachtwoord.';
+    case 'hook_timeout': case 'hook_timeout_after_retry': return 'Een beveiligingscontrole van de inlogserver reageert niet. Probeer het later opnieuw.';
+    case 'bad_json': case 'hook_payload_invalid_content_type': case 'hook_payload_over_size_limit': return 'De inlogserver kan de aanvraag niet verwerken door een technisch probleem. Neem contact op met een beheerder.';
+    case 'unexpected_failure': return 'De inlogserver meldt een onverwachte storing. Probeer het later opnieuw.';
+  }
+  if(error?.name==='AuthSessionMissingError'||error?.status===401)return 'Je herstelsessie ontbreekt of is verlopen. Vraag een nieuwe herstellink aan.';
+  if(error?.name==='AuthRetryableFetchError'||error?.name==='TypeError'||error?.status===0)return 'De verbinding met de inlogserver is mislukt. Controleer je internetverbinding en probeer opnieuw.';
+  if(error?.status===429)return 'Er zijn te veel aanvragen gedaan. Probeer het over enkele minuten opnieuw.';
+  if(error?.status===403)return 'De inlogserver staat deze handeling niet toe. Neem contact op met een beheerder.';
+  if(error?.status>=500)return 'Er is een technische storing bij de inlogserver. Probeer het later opnieuw.';
+  const reference=typeof code==='string'&&/^[a-z0-9_]{1,60}$/.test(code)?' (foutcode: '+code+')':Number.isInteger(error?.status)?' (HTTP '+error.status+')':'';
+  return 'De inlogserver of browser geeft een onbekende fout'+reference+'. Neem contact op met een beheerder als de fout blijft optreden.';
+}
 function status(text){get('status').textContent=text||'';}
 function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -22,6 +70,7 @@ async function load(){
     const {data:{session},error:sessionError}=await sb.auth.getSession();
     if(sessionError)throw sessionError;
     const user=session?.user;
+    if(forgotRequested){status('');show('forgot-panel');return;}
     if(!user){currentId=null;get('logout').hidden=true;get('session-name').textContent='';status('');show(forgotRequested?'forgot-panel':'login-panel');window.optschTestRoles?.mount(sb);return;}
     currentId=user.id;
     window.optschTestRoles?.mount(sb);
@@ -117,7 +166,7 @@ async function loadGuests(){
 async function start(){
   if(!window.supabase?.createClient){status('De inlogmodule kon niet worden geladen. Controleer de internetverbinding.');return;}
   sb=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);
-  if(recoveryRequested){recovering=true;status('');show('recovery-panel');if(initialRecovery.has('error_code'))get('recovery-status').textContent='De herstellink is ongeldig of verlopen. Vraag een nieuwe link aan.';}
+  if(recoveryRequested){recovering=true;status('');show('recovery-panel');if(initialRecovery.has('error_code'))get('recovery-status').textContent=recoveryError({code:initialRecovery.get('error_code')},'link');}
   sb.auth.onAuthStateChange((event,session)=>{
     if(event==='PASSWORD_RECOVERY'&&session?.user){
       recovering=true;status('');show('recovery-panel');get('recovery-form').hidden=false;get('recovery-status').textContent='';
@@ -128,14 +177,15 @@ async function start(){
     event.preventDefault();const form=event.currentTarget,button=form.querySelector('button');button.disabled=true;get('forgot-status').textContent='';
     try{const email=String(new FormData(form).get('email')).trim();const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:new URL('./',location.href).href});if(error)throw error;
       get('forgot-status').textContent='Als dit e-mailadres bij een account hoort, ontvang je een herstellink. Controleer ook je spammap.';
-    }catch(error){get('forgot-status').textContent='Aanvragen is momenteel niet gelukt. Probeer het later opnieuw.';}finally{button.disabled=false;}
+    }catch(error){get('forgot-status').textContent=recoveryError(error,'request');}finally{button.disabled=false;}
   });
   get('recovery-form').addEventListener('submit',async event=>{
     event.preventDefault();if(!recovering)return;const form=event.currentTarget,data=new FormData(form),password=String(data.get('password')),button=form.querySelector('button');
-    if(password.length<8||password!==String(data.get('confirm'))){get('recovery-status').textContent='Gebruik minimaal 8 tekens en zorg dat beide wachtwoorden gelijk zijn.';return;}
-    button.disabled=true;
-    try{const {error}=await sb.auth.updateUser({password});if(error)throw error;form.reset();form.hidden=true;get('recovery-status').textContent='Je wachtwoord is gewijzigd. Je kunt opnieuw inloggen.';await sb.auth.signOut();history.replaceState(null,'',new URL('./',location.href).href);const a=document.createElement('a');a.href='./';a.textContent='Opnieuw inloggen';get('recovery-status').append(' ',a);}
-    catch(error){get('recovery-status').textContent='Het wachtwoord kon niet worden gewijzigd. Vraag zo nodig een nieuwe herstellink aan.';}finally{button.disabled=false;}
+    if(password.length<8){get('recovery-status').textContent='Je wachtwoord moet minimaal 8 tekens bevatten.';return;}
+    if(password!==String(data.get('confirm'))){get('recovery-status').textContent='De twee wachtwoorden komen niet overeen.';return;}
+    button.disabled=true;get('recovery-status').textContent='Wachtwoord opslaan…';
+    try{const {error}=await sb.auth.updateUser({password});if(error)throw error;form.reset();form.hidden=true;get('recovery-status').textContent='Je wachtwoord is gewijzigd. Je kunt opnieuw inloggen.';try{await sb.auth.signOut();}catch{}history.replaceState(null,'',new URL('./',location.href).href);const a=document.createElement('a');a.href='./';a.textContent='Opnieuw inloggen';get('recovery-status').append(' ',a);}
+    catch(error){get('recovery-status').textContent=recoveryError(error,'save');}finally{button.disabled=false;}
   });
   get('login-form').addEventListener('submit',async(e)=>{
     e.preventDefault();get('login-error').textContent='';
