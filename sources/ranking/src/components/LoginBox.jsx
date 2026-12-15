@@ -1,3 +1,4 @@
+import PasswordInput from './PasswordInput';
 import { useRef, useState } from 'react';
 import PasswordRequirements,{validatePassword} from './PasswordRequirements';
 import { supabase } from '../lib/supabaseClient';
@@ -246,7 +247,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
           autoComplete="email"
         />
 
-        <input
+        <PasswordInput
           ref={passwordRef}
           value={password}
           onChange={(event) =>
@@ -259,7 +260,6 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
           }
           placeholder="Wachtwoord"
           aria-describedby={mode === 'register' ? 'ranking-register-requirements' : undefined}
-          type="password"
           autoComplete={
             mode === 'login'
               ? 'current-password'
@@ -268,7 +268,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
         />
 
         {mode==='register' && <>
-          <input type="password" autoComplete="new-password" placeholder="Herhaal wachtwoord" aria-describedby="ranking-register-requirements" value={confirmation} onChange={event=>setConfirmation(event.target.value)} />
+          <PasswordInput autoComplete="new-password" placeholder="Herhaal wachtwoord" aria-describedby="ranking-register-requirements" value={confirmation} onChange={event=>setConfirmation(event.target.value)} />
           <PasswordRequirements id="ranking-register-requirements" password={password} confirmation={confirmation} />
         </>}
         {mode === 'login' ? (

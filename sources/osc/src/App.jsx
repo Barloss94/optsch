@@ -1,3 +1,4 @@
+import PasswordInput from './components/PasswordInput';
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
@@ -550,8 +551,7 @@ function LoginForm() {
         onChange={(e) => setEmail(e.target.value)}
       />
 
-      <input
-        type="password"
+      <PasswordInput
         placeholder="Wachtwoord"
         value={password}
         onChange={(e) => setPassword(e.target.value)}

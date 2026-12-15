@@ -1,3 +1,4 @@
+import PasswordInput from './PasswordInput';
 import { useState } from 'react';
 import PasswordRequirements,{validatePassword} from './PasswordRequirements';
 import { supabase } from '../lib/supabaseClient';
@@ -152,8 +153,7 @@ export default function ChangePasswordPanel({
           maxWidth: 420
         }}
       >
-        <input
-          type="password"
+        <PasswordInput
           value={currentPassword}
           onChange={(event) =>
             setCurrentPassword(
@@ -165,8 +165,7 @@ export default function ChangePasswordPanel({
           disabled={saving}
         />
 
-        <input
-          type="password"
+        <PasswordInput
           value={newPassword}
           onChange={(event) =>
             setNewPassword(
@@ -179,8 +178,7 @@ export default function ChangePasswordPanel({
           disabled={saving}
         />
 
-        <input
-          type="password"
+        <PasswordInput
           value={confirmNewPassword}
           onChange={(event) =>
             setConfirmNewPassword(
