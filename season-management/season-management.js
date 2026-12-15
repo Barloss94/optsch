@@ -1,6 +1,6 @@
 'use strict';
 import {createClient} from '@supabase/supabase-js';
-import {draftSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules} from './calendar.mjs';
+import {draftSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules,maximumOscQualificationDays} from './calendar.mjs';
 
 const sb=createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI');
 const $=id=>document.getElementById(id);
@@ -36,7 +36,7 @@ function loadValues(){
  $('year').value=current.year;
  $('display-year').textContent=current.year;
  $('ranking-summary').textContent=(cfg.ranking.round_count??34)+' voorrondes · beste '+cfg.ranking.best_results_count+' resultaten · '+(cfg.ranking.periods?.length??0)+' periodes';
- $('osc-summary').textContent=cfg.osc.qualifiers+' kwalificatie-SNG’s · maximaal '+cfg.osc.max_players+' deelnemers';
+ $('osc-summary').textContent=maximumOscQualificationDays(cfg.osc.max_players??63)+' gereserveerde kwalificatiedagen · maximaal '+cfg.osc.max_players+' deelnemers';
  $('cup-summary').textContent='Voorsteldatum: 7 dagen na de Rankingfinale. De gekwalificeerde spelers bepalen de speeldag via de Supercup-app.';
  $('cycle-start').value=cfg.calendar.cycle_start;
  $('summer-start').value=cfg.calendar.summer_start;
@@ -186,7 +186,7 @@ function renderStats(){
  const data=[
   [`${count('ranking')+count('team_event')}/${current.settings.ranking.round_count??34}`,'Rankingrondes'],
   [String(current.calendar.filter(e=>e.special_slot).length),'Speciale zomerrondes'],
-  [String(count('osc_qual')),'OSC-kwalificaties'],
+  [String(count('osc_qual')),'OSC-kwalificatiereserveringen'],
   [String(count('osc_quarter')),'Kwartfinales'],
   [String(count('osc_semi')),'Halve finales']
  ];
@@ -208,7 +208,7 @@ function renderCalendar(){
    const editable=isRanking(event);
    const disabled=(!isHeadAdmin||current.status==='active'||current.status==='archived')?' disabled':'';
    const double=editable?(event.double_points?'×2':'—'):'—';
-   const label=eventLabel(event);
+   const label=eventLabel(event)+(event.type==='osc_qual'?' (gereserveerd)':'');
    return '<tr><td><input data-date="'+index+'" type="date" value="'+esc(event.date)+'"'+disabled+' aria-label="Datum '+esc(label)+'"></td>'+
      '<td>'+esc(label)+'</td><td>'+esc(round)+'</td><td>'+double+'</td>'+
      '<td class="source-'+(event.source==='extra'?'extra':'cycle')+'">'+
@@ -221,6 +221,17 @@ function renderHistory(){
    '<p class="muted tiny">Bestaande voorbereidingen:</p>'+
    plans.map(plan=>'<button type="button" data-plan-year="'+plan.year+'">'+plan.year+' · '+
      (plan.status==='active'?'Officieel':plan.status==='archived'?'Archief':'Concept')+'</button>').join(''):'';
+}
+async function renderOfficialOscDates(year){
+ const el=$('official-osc-dates');if(!el)return;
+ el.hidden=true;el.textContent='';
+ try{
+  const {data,error}=await timeout(sb.rpc('optsch_osc_qualification_calendar',{p_year:year}));
+  if(error)throw error;
+  if(current?.year!==year||!data?.dates?.length)return;
+  const labels={gereserveerd:'Gereserveerd',voorlopig_ingedeeld:'Voorlopig ingedeeld',definitief:'Definitief',vrijgevallen:'Vrijgevallen'};
+  el.innerHTML='<h3>OSC-kwalificatiedagen</h3><p class="muted">'+(data.definitive?'Definitieve loting vastgelegd. Vrijgevallen dagen worden niet gebruikt.':'De loting bepaalt welke dagen nodig zijn; extra dagen vervallen bij voorkeur.')+'</p><div class="table-wrap"><table class="calendar-table"><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>'+data.dates.map(d=>'<tr><td>'+esc(d.date)+'</td><td>'+esc(d.source==='extra'?'Extra speeldag':d.source==='cycle-shift'?'Feestdagcorrectie':'Speelcyclus')+'</td><td>'+esc(labels[d.status]||d.status)+'</td></tr>').join('')+'</tbody></table></div>';el.hidden=false;
+ }catch(error){if(current?.year===year){el.textContent='OSC-kwalificatiedagen konden niet worden geladen: '+(error.message||error);el.hidden=false;}}
 }
 function render(){
  if(!current)return;
@@ -240,6 +251,7 @@ function render(){
  $('plan-state').textContent=archived?'Gearchiveerd':official?'Officieel gestart':current.status==='concept'?'Concept opgeslagen':'Concept nog niet opgeslagen';
  $('editing').hidden=finalized;
  $('activated').hidden=!finalized;
+ if(finalized)void renderOfficialOscDates(current.year);
  $('year').disabled=finalized;
  $('lifecycle-title').textContent=archived?'Seizoen afgesloten en gearchiveerd':'Seizoen officieel gestart';
  $('lifecycle-description').textContent=archived
@@ -420,7 +432,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
      const idx=Number(dateInput.dataset.date);
      if(!dateInput.value)return;
      current.calendar[idx].date=dateInput.value;
-     current.calendar[idx].source='manual';
+     const moved=current.calendar[idx];if(moved.type==='osc_qual'){const start=current.settings.calendar.cycle_start,cycle=Number(current.settings.ranking.cycle_days??6);moved.source=diffDays(moved.date,start)%cycle===0?'cycle':'extra';}else moved.source='manual';
      renumber();
      markDirty();
      renderStats();renderCalendar();
