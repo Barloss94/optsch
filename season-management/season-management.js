@@ -354,6 +354,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const {data:{session},error:sessionError}=await timeout(sb.auth.getSession());
    if(sessionError)throw sessionError;
    if(!session?.user){$('deny').hidden=false;$('status').textContent='Log eerst in via OPTSCH.';return;}
+   if(!await globalThis.OPTSCHTerms.require(sb))return;
    const {data:profile,error}=await timeout(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
    if(error)throw error;
    isHeadAdmin=profile?.role==='admin';
