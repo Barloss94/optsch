@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {registrationPayload,registrationError}=require('./registreren.js');
-const fields={first_name:' Jan ',last_name:' de Test ',email:' jan@example.invalid ',password:'test-password',confirm_password:'test-password',role:'admin',player_id:'untrusted',terms_accepted:'yes'};
+const fields={first_name:' Jan ',last_name:' de Test ',email:' jan@example.invalid ',password:'test-password',confirm_password:'test-password',role:'admin',player_id:'untrusted',terms_accepted:'yes',privacy_acknowledged:'yes'};
 const make=(patch={})=>new Map(Object.entries({...fields,...patch}));
-test('Only safe name metadata is forwarded; no role or player link',()=>{const p=registrationPayload(make(),'https://optsch.eu/');assert.deepEqual(p,{email:'jan@example.invalid',password:'test-password',options:{emailRedirectTo:'https://optsch.eu/',data:{first_name:'Jan',last_name:'de Test',display_name:'Jan de Test',optsch_terms_version:'1.0'}}});});
+test('Only safe name metadata is forwarded; no role or player link',()=>{const p=registrationPayload(make(),'https://optsch.eu/');assert.deepEqual(p,{email:'jan@example.invalid',password:'test-password',options:{emailRedirectTo:'https://optsch.eu/',data:{first_name:'Jan',last_name:'de Test',display_name:'Jan de Test',optsch_terms_version:'1.0',optsch_privacy_version:'1.0'}}});});
 test('Reject empty names, invalid email, short and mismatched passwords',()=>{for(const patch of [{first_name:' '},{last_name:''},{email:'invalid'},{password:'short',confirm_password:'short'},{confirm_password:'wrong'}])assert.throws(()=>registrationPayload(make(patch),'https://optsch.eu/'));});
 test('Passwords are not trimmed',()=>{assert.equal(registrationPayload(make({password:' test-password ',confirm_password:' test-password '}),'https://optsch.eu/').password,' test-password ');});
 test('Rate limit and errors do not expose internal messages',()=>{assert.match(registrationError({status:429}),/te veel/);assert.doesNotMatch(registrationError({message:'internal secret'}),/secret/);});
@@ -13,3 +13,5 @@ test('Special character is mandatory',()=>assert.throws(()=>registrationPayload(
 test('Full names required, abbreviations rejected',()=>{for(const patch of [{first_name:'D.'},{last_name:'vd Wielen'},{last_name:'de B.'},{last_name:'F'}])assert.throws(()=>registrationPayload(make(patch),'https://optsch.eu/'),/zonder afkortingen/);for(const [first_name,last_name] of [['Daniël','van der Wielen'],['Barry','de Boer'],['Jordi','Freerks']])assert.equal(registrationPayload(make({first_name,last_name}),'https://optsch.eu/').options.data.display_name,first_name+' '+last_name);});
 
 test('Explicit unchecked terms must be rejected',()=>{for(const value of [undefined,'no',''])assert.throws(()=>registrationPayload(make({terms_accepted:value}),'https://optsch.eu/'),/algemene voorwaarden/);});
+
+test('Explicit privacy acknowledgement is required',()=>{for(const value of [undefined,'no',''])assert.throws(()=>registrationPayload(make({privacy_acknowledged:value}),'https://optsch.eu/'),/privacystatement/);});
