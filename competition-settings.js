@@ -35,7 +35,7 @@ let seasonDraft=null;
 async function seasonEditor(){
  if(module==='ohc')return section('Nieuwe editie','<p>In het OHC-beheer vind je alle editie-instellingen: toernooinaam, inschrijving, speelweken, uitgesloten dagen, buy-in, kosten en prijspercentages.</p><a href="#beheer-instellingen" data-close>Open OHC-editie-instellingen</a>');
  const v=await rpc('optsch_competition_season_draft',{p_competition:module});
- const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=20261211-3',base).href);
+ const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=osc-reservations1',base).href);
  const initial=draftSettings(v.draft?.year??v.next_year);
  const d=v.draft||{year:v.next_year,revision:null,settings:initial[module]};
  seasonDraft=v.draft;
@@ -61,7 +61,7 @@ async function seasonEditor(){
   fields+=group('Finale', (rules2027?'<p>2027: vier gereserveerde periodetickets, 50% van de overige gerechtigden, afronding op negen, vijf reserves en 2.000 extra chips per periodetitel.</p>':'')+num('max_finalists','Maximum finalisten',1,90,1,27)+num('max_waitlist','Aantal reserves',0,90,1,5)+num('base_final_stack','Basisstack',100,100000000,100,20000)+num('total_final_stack','Totale finalestack',1000,100000000,100,1350000)+check('custom_final_payout','Eigen finaleprijspercentages gebruiken')+arr('final_payout_percentages','Finaleprijzen 1 t/m 9 (%)',[22,17,14,12,10,8,7,5.5,4.5]));
  }else if(module==='osc'){
   fields+=group('Inschrijfperiode','<label>Openingsdatum en -tijd (Nederland)<input type="datetime-local" data-season-key="registration_opens_at" value="'+e(s.registration_opens_at||'')+'"></label><label>Sluitingsdatum en -tijd (Nederland)<input type="datetime-local" data-season-key="registration_closes_at" value="'+e(s.registration_closes_at||'')+'"></label>','De inschrijfknop verschijnt pas tijdens de ingestelde periode, nadat het seizoen officieel is gestart. Zonder sluitingsdatum blijft de inschrijving gesloten.');
-  fields+=group('Deelname en organisatie',num('qualifiers','Aantal kwalificatie-SNG’s',4,7,1,5)+num('max_players','Maximum deelnemers',9,100,1,63)+num('buy_in','Buy-in (♤)',0.5,1000,0.5,15)+num('costs','Organisatiekosten (♤)',0,10000,0.01,0));
+  fields+=group('Deelname en organisatie','<p style="grid-column:1/-1">De kalender reserveert automatisch het maximale aantal kwalificatie-SNG’s (bij 63 deelnemers: 7). Bij de definitieve loting vallen extra dagen buiten de cyclus zo veel mogelijk vrij.</p>'+num('max_players','Maximum deelnemers',9,63,1,63)+num('buy_in','Buy-in (♤)',0.5,1000,0.5,15)+num('costs','Organisatiekosten (♤)',0,10000,0.01,0));
   fields+=group('Afdracht Supercup','<p>De bijdrage vanuit de OSC-pot wordt centraal ingesteld in <a href="'+e(new URL('supercup/#optsch-season-settings',base).href)+'">Supercup · Seizoensinstellingen</a> en wordt afgetrokken vóór verdeling over de vier fases.</p>');
   fields+=group('Verdeling van de netto vereffening',arr('round_pot_percentages','Voorronde; kwartfinale; halve finale; finale (%)',[25,20,10,45]));
   fields+=group('Vereffeningen per fase',arr('voorronde_payout_percentages','Voorronde SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('kwartfinale_payout_percentages','Kwartfinale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('halve_finale_payout_percentages','Halve finale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('final_payout_percentages','Finale: plaats 1–9 (%)',[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]),'Iedere reeks percentages moet optellen tot 100%.');
@@ -233,7 +233,7 @@ function mount(){
     if(!field?.checkValidity()||!Number.isInteger(year))throw new Error('Kies een geldig jaar.');
     if(!confirm('Een nieuw gezamenlijk concept voor '+year+' aanmaken? Er worden nog geen competities gestart.'))return;
     const values=readSeasonFields(panel);
-    const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=20261211-3',base).href);
+    const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=osc-reservations1',base).href);
     const settings=draftSettings(year),calendar=[];
     const created=await rpc('optsch_save_joint_plan_checked',{p_year:year,p_settings:settings,p_calendar:calendar,p_revision:null});
     seasonDraft={year,revision:created.revision,settings:settings[module]};
