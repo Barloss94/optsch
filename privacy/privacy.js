@@ -17,6 +17,7 @@ async function init(){
  const {data:{session},error}=await db.auth.getSession();if(error)throw error;
  if(!session){location.replace(base.href);return;}
  $('logout').hidden=false;
+ if(!await OPTSCHTerms.require(db,location.pathname+location.search))return;
  const state=await rpc();
  if(!state.approved){location.replace(base.href);return;}
  $('full-name').textContent=state.full_name;$('short-name').textContent=state.short_name;
