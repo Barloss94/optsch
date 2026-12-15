@@ -178,3 +178,16 @@ test('Rondeposters houden dezelfde nummers aan als de kalender',()=>{
  const labels=drawn.filter(x=>x==='DUEL 1'||x==='DUEL 2');
  assert.deepEqual(labels,['DUEL 1','DUEL 2']);
 });
+
+test('Spelers zien alleen vastgestelde OHC-regels, geen openstaande beheerbepalingen',()=>{
+ seed();
+ const playerMarkup=run("isAdmin=false;return rulesPage()");
+ assert.match(playerMarkup,/Toernooireglement/);
+ assert.match(playerMarkup,/Hoe werkt de planning/);
+ assert.doesNotMatch(playerMarkup,/Nog vast te stellen|Geen definitieve afspraken|Startstack en blindstructuur|Vereffeningen/);
+ const adminMarkup=run("isAdmin=true;return rulesPage()");
+ assert.match(adminMarkup,/Nog vast te stellen/);
+ assert.match(adminMarkup,/Startstack en blindstructuur/);
+ const archiveMarkup=run("archiveReadonly=true;return rulesView()");
+ assert.doesNotMatch(archiveMarkup,/Nog vast te stellen/);
+});
