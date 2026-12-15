@@ -16,8 +16,10 @@ BEGIN
   UPDATE public.profiles SET role='player',player_id=player_id_test WHERE id=uid;
   INSERT INTO public.player_aliases(season_id,player_id,alias_name,source) VALUES(season_id_test,player_id_test,label||' alias','test');
   INSERT INTO public.round_results(season_id,round_id,round_number,position,player_id,player_name,points,prize) VALUES(season_id_test,rid,1,i,player_id_test,label,100-i,0);
+  UPDATE public.seasons SET is_active=true,variable_rules='{"payments_enabled":true}' WHERE id=season_id_test;
   INSERT INTO public.payment_transactions(season_id,amount,payment_reference,source,status,paid_at) VALUES(season_id_test,7.50,label||' reference','manual','paid',now()) RETURNING id INTO tx;
   INSERT INTO public.round_payments(transaction_id,season_id,round_id,player_id,amount,status,paid_at) VALUES(tx,season_id_test,rid,player_id_test,7.50,'paid',now());
+  UPDATE public.seasons SET is_active=false WHERE id=season_id_test;
   INSERT INTO optsch_identity_internal.name_preferences(user_id,choice) VALUES(uid,'full');
   expected:=CASE choice WHEN 'full' THEN label WHEN 'short' THEN optsch_identity_internal.short_display_name(label,'Testverwijdering') ELSE 'Anonieme speler' END;
   INSERT INTO auth.sessions(id,user_id,created_at,updated_at) VALUES(sid0,uid,clock_timestamp()-interval '10 minutes',clock_timestamp()-interval '10 minutes');
