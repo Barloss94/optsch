@@ -66,7 +66,7 @@ export default function RankingTable({
       ? playedRoundIndexes.slice(0, -1)
       : [];
 
-  const STATUS_WIDTH = 120;
+  const STATUS_WIDTH = 158;
   const TOTAL_WIDTH = 80;
   const PLAYED_WIDTH = 100;
   const LAST_ROUND_WIDTH = 55;
@@ -864,7 +864,7 @@ export default function RankingTable({
                     </td>
 
                     <td
-                      style={getStickyCellStyle({
+                      style={{...getStickyCellStyle({
                         right:
                           statusRight,
                         width:
@@ -872,7 +872,7 @@ export default function RankingTable({
                         background:
                           rowBackground,
                         zIndex: 15
-                      })}
+                      }),whiteSpace:'normal',overflowWrap:'anywhere',lineHeight:1.3}}
                     >
                       {getStatusDisplay(
                         player,
