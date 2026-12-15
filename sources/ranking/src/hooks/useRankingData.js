@@ -11,7 +11,7 @@ async function fetchAllRoundResults(seasonId) {
     const to = from + ROUND_RESULTS_PAGE_SIZE - 1;
 
     const { data, error } = await supabase
-      .from('optsch_ranking_round_results')
+      .from('optsch_ranking_display_round_results')
       .select('*')
       .eq('season_id', seasonId)
       .order('round_number', { ascending: true })
@@ -201,7 +201,7 @@ export function useRankingData() {
         .single(),
 
       supabase
-        .from('optsch_ranking_final_results')
+        .from('optsch_ranking_display_final_results')
         .select('*')
         .eq('season_id', seasonId)
         .order('position', { ascending: true }),
