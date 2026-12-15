@@ -42,7 +42,7 @@ BEGIN
  LEFT JOIN optsch_identity_internal.name_preferences np ON np.user_id=a.user_id
  WHERE p.id=p_person;
  full_name:=coalesce(nullif(btrim(full_name),''),nullif(btrim(p_fallback),''),'Onbekend');
- IF preference='full' THEN RETURN full_name; END IF;
+ IF preference IS DISTINCT FROM 'short' THEN RETURN full_name; END IF;
  RETURN optsch_identity_internal.short_display_name(full_name,first_hint);
 END $$;
 
@@ -79,7 +79,7 @@ BEGIN
   ON CONFLICT(user_id) DO UPDATE SET choice=excluded.choice,chosen_at=now();
  END IF;
  SELECT choice INTO selected FROM optsch_identity_internal.name_preferences WHERE user_id=me.id;
- RETURN jsonb_build_object('approved',true,'needs_choice',selected IS NULL,'choice',selected,'full_name',full_name,'short_name',short_name);
+ RETURN jsonb_build_object('approved',true,'needs_choice',selected IS NULL,'choice',coalesce(selected,'full'),'full_name',full_name,'short_name',short_name);
 END $$;
 REVOKE ALL ON FUNCTION public.optsch_my_name_privacy(text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.optsch_my_name_privacy(text) TO authenticated;
@@ -490,3 +490,28 @@ BEGIN
 END
 $function$
 ;
+
+-- Reject initials and abbreviated registration names at the authentication boundary.
+CREATE OR REPLACE FUNCTION optsch_identity_internal.valid_registration_name(p_first text,p_last text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=''
+AS $$
+ SELECT coalesce(length(btrim(p_first)) BETWEEN 2 AND 80 AND length(btrim(p_last)) BETWEEN 2 AND 100
+ AND btrim(p_first) ~ '^[[:alpha:]]+([ ''’-][[:alpha:]]+)*$'
+ AND btrim(p_last) ~ '^[[:alpha:]]+([ ''’-][[:alpha:]]+)*$'
+ AND NOT EXISTS(SELECT 1 FROM regexp_split_to_table(btrim(p_first),'[[:space:]-]+') t WHERE length(t)<2)
+ AND NOT EXISTS(SELECT 1 FROM regexp_split_to_table(btrim(p_last),'[[:space:]-]+') t WHERE length(t)<2 AND lower(t) NOT IN ('o','d','l','''t'))
+ AND lower(btrim(p_last)) !~ '(^|[[:space:]])(vd|v/d|vdr)([[:space:]]|$)',false)
+$$;
+CREATE OR REPLACE FUNCTION optsch_identity_internal.validate_signup_name()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+ IF NOT optsch_identity_internal.valid_registration_name(NEW.raw_user_meta_data->>'first_name',NEW.raw_user_meta_data->>'last_name') THEN
+  RAISE EXCEPTION 'Vul je volledige voor- en achternaam in, zonder afkortingen.' USING ERRCODE='22023';
+ END IF;
+ NEW.raw_user_meta_data:=jsonb_set(NEW.raw_user_meta_data,'{display_name}',to_jsonb(btrim(NEW.raw_user_meta_data->>'first_name')||' '||btrim(NEW.raw_user_meta_data->>'last_name')),true);
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS optsch_validate_signup_name ON auth.users;
+CREATE TRIGGER optsch_validate_signup_name BEFORE INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION optsch_identity_internal.validate_signup_name();
+REVOKE ALL ON FUNCTION optsch_identity_internal.valid_registration_name(text,text),optsch_identity_internal.validate_signup_name() FROM PUBLIC,anon,authenticated;
