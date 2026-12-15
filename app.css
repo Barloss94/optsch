@@ -46,3 +46,22 @@ footer{padding:28px 0;border-top:1px solid var(--line);text-align:center;font-si
 @media(max-width:620px){.optsch-home-hero{grid-template-columns:1fr;gap:12px;padding:24px 0}.optsch-home-hero .optsch-hero-logo{grid-row:1;width:min(180px,50vw)}.optsch-home-brand{width:56px;height:56px}.header{min-height:82px}.wordmark strong{font-size:19px}.wordmark small{font-size:9px;letter-spacing:1px}}
 
 .registration-link{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}.registration-link p{margin:0 0 10px}.register-button{display:block;text-align:center;color:var(--gold);background:var(--panel2);font-weight:750}.register-button:hover{border-color:var(--gold)}
+
+/* Individual competition identities on the central dashboard. */
+#competition-cards.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#competition-cards .competition-card{position:relative;overflow:hidden;isolation:isolate;min-width:0;min-height:320px;gap:12px;padding:24px;border:1px solid var(--competition-border);background:var(--competition-bg);box-shadow:inset 0 1px 0 #ffffff0d,0 8px 20px #0002}
+#competition-cards .competition-card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--competition-stripe)}
+#competition-cards .competition-brand{height:148px;display:flex;align-items:center;justify-content:center}
+#competition-cards .competition-logo{width:144px;height:144px;max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 12px #0007)}
+#competition-cards .competition-card h3{color:var(--competition-heading);font-size:clamp(20px,2.4vw,25px);overflow-wrap:anywhere}
+#competition-cards .competition-card p{color:#d2cbd0}
+#competition-cards .competition-card .card-link{background:var(--competition-button);border-color:var(--competition-accent);color:var(--competition-ink,#17110c)}
+#competition-cards .competition-card .card-link:focus-visible{outline:2px solid white;outline-offset:3px}
+#competition-cards .competition-ranking{--competition-bg:radial-gradient(ellipse at 50% 0%,#4b231c 0%,transparent 65%),linear-gradient(145deg,#241a17,#101013);--competition-border:#855034;--competition-stripe:linear-gradient(90deg,#9e3138,#ff8b38,#b97044);--competition-heading:#ffc58c;--competition-accent:#ff8b38;--competition-button:linear-gradient(110deg,#ffb675,#ff8b38)}
+#competition-cards .competition-osc{--competition-bg:radial-gradient(ellipse at 0% 0%,#65391c55,transparent 58%),radial-gradient(ellipse at 100% 0%,#1f7cff33,transparent 65%),linear-gradient(145deg,#101827,#05070d);--competition-border:#63504b;--competition-stripe:linear-gradient(90deg,#ff7a00,#1f7cff);--competition-heading:#ffb36b;--competition-accent:#ff7a00;--competition-button:linear-gradient(110deg,#ff9b32,#ff7a00)}
+#competition-cards .competition-ohc{--competition-bg:radial-gradient(ellipse at 0% 0%,#1d6b3b40,transparent 55%),radial-gradient(ellipse at 100% 0%,#713f8d55,transparent 60%),linear-gradient(145deg,#1d1b27,#08090f);--competition-border:#755d64;--competition-stripe:linear-gradient(90deg,#46ee7c,#ffda77,#bc62e8);--competition-heading:#ffebc1;--competition-accent:#f4bd53;--competition-button:linear-gradient(115deg,#fff0b3,#f0bd50,#d29b41)}
+#competition-cards .competition-supercup{--competition-bg:radial-gradient(ellipse at 50% 0%,#53471a55,transparent 65%),linear-gradient(145deg,#252529,#0b0b0d);--competition-border:#75672e;--competition-stripe:linear-gradient(90deg,#c9a13b,#ffdc19,#d7d9de);--competition-heading:#fff1a1;--competition-accent:#ffdc19;--competition-button:#ffdc19}
+#competition-cards .competition-cashgame{--competition-bg:radial-gradient(ellipse at 50% 0%,#53402155,transparent 65%),linear-gradient(145deg,#192439,#0a1020);--competition-border:#64543b;--competition-stripe:linear-gradient(90deg,#f5b94f,#a3834d);--competition-heading:#f5b94f;--competition-accent:#f5b94f;--competition-button:#f5b94f}
+#competition-cards .cashgame-wordmark{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:30px;font-weight:850;letter-spacing:-1px;color:#e8edf6}
+#competition-cards .cashgame-wordmark span{color:#f5b94f}
+@media(max-width:600px){#competition-cards.cards{grid-template-columns:minmax(0,1fr);gap:14px}#competition-cards .competition-card{min-height:270px;padding:18px}#competition-cards .competition-brand{height:118px}#competition-cards .competition-logo{width:116px;height:116px}}
