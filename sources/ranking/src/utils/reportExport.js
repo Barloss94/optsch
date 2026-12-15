@@ -1,4 +1,5 @@
 import { buildRanking, buildPeriodRankings, buildFinalLists } from './rankingCalculations';
+import { provisionalMinPlayed2027 } from './rules2027.mjs';
 
 // Export a round without sending data to an external service. Only explicitly
 // selected competition fields are included, never accounts or payment records.
@@ -123,7 +124,7 @@ export function buildReportData({
     ranking:after, declinedFinalists:historical?[]:declinedFinalists,
     finaleRegistrations:historical?[]:finaleRegistrations,
     finaleQualifications:historical?[]:finaleQualifications,
-    periodChampionIds:championIds,maxFinalists:season.max_finalists??27,maxWaitlist:season.max_waitlist??5
+    periodChampionIds:championIds,rules,provisionalMinPlayed:provisionalMinPlayed2027(afterRounds,rankingResults),maxFinalists:season.max_finalists??27,maxWaitlist:season.max_waitlist??5
   });
   const qual = p => ({naam:name(p),rankingpositie:current.get(p.id)?.position??null,punten:p.totalPoints});
   const scheduled = schedule.filter(s=>s.round_number!=null && Number(s.round_number)>number &&
