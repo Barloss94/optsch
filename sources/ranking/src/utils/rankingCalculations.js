@@ -1073,7 +1073,7 @@ export const buildRanking = ({
       return {
         ...player,
         displayName:
-          player.preferred_name ||
+          player.public_display_name || player.preferred_name ||
           player.name,
         roundDetails:
           roundDetailsWithCounted,
