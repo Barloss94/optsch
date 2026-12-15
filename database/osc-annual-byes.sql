@@ -14,9 +14,14 @@ BEGIN
  SELECT s.id INTO STRICT rs FROM public.seasons s WHERE s.year=y-1 AND NOT s.is_active;
  SELECT s.id INTO STRICT os FROM osc.seasons s WHERE s.jaar=y-1 AND s.status='gearchiveerd';
  SELECT array_agg(ps.player_id ORDER BY q.rank_position) INTO top_ids
- FROM public.finale_qualifications q LEFT JOIN public.optsch_player_sources ps
- ON ps.source='ranking' AND ps.source_player_id=q.player_id
- WHERE q.season_id=rs AND q.rank_position BETWEEN 1 AND 3;
+ FROM (
+  SELECT w.player_id,w.rank_position FROM optsch_season_internal.rule2027_standings w
+  WHERE w.season_id=rs AND w.scope=0 AND w.rank_position BETWEEN 1 AND 3
+  UNION ALL
+  SELECT fq.player_id,fq.rank_position FROM public.finale_qualifications fq
+  WHERE fq.season_id=rs AND fq.rank_position BETWEEN 1 AND 3
+  AND NOT EXISTS(SELECT 1 FROM optsch_season_internal.rule2027_standings w WHERE w.season_id=rs AND w.scope=0)
+ ) q LEFT JOIN public.optsch_player_sources ps ON ps.source='ranking' AND ps.source_player_id=q.player_id;
  IF cardinality(top_ids) IS DISTINCT FROM 3 OR array_position(top_ids,NULL) IS NOT NULL
  OR (SELECT count(DISTINCT x) FROM unnest(top_ids) x)<>3 THEN
  RAISE EXCEPTION 'Definitieve Ranking-top 3 of spelerkoppelingen ontbreken voor %',y-1; END IF;
