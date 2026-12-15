@@ -1,5 +1,6 @@
 import Structure2027 from './Structure2027';
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "../supabase";
 import "./PlayerOverview.css";
 
 const roundNames={voorronde:"Voorronde",kwartfinale:"Kwartfinale",halve_finale:"Halve finale",finale:"Finale"};
@@ -27,6 +28,35 @@ function SngCard({r,t,draw=false,query=""}){
  <Table head={[r.type==="finale"?"Eindpositie":"Tafelplaats","Speler","KO’s",...(r.type==="finale"?[]:["Resultaat"])]}>{rows.map(p=><tr key={p.player_id} className={p.mine?"mine":""}><td>{p.position>0?p.position+"e":"—"}</td><td><PlayerName p={p}/></td><td>{p.busts??"—"}</td>{r.type!=="finale"&&<td><Result p={p}/></td>}</tr>)}</Table>}
  </article>;
 }
+function RegistrationActions({userId,active,refreshing}){
+ const [snapshot,setSnapshot]=useState(null),[now,setNow]=useState(Date.now());
+ useEffect(()=>{
+  let alive=true,loading=false;
+  setSnapshot(null);
+  if(!userId||!active)return;
+  async function load(){
+   if(loading)return;loading=true;
+   try{const {data,error}=await supabase.rpc("optsch_cup_registration_state",{p_comp:"osc"});if(!alive)return;if(error)throw error;setSnapshot(data?.available?{...data,offset:Date.parse(data.server_now)-Date.now()}:null);setNow(Date.now());}
+   catch{if(alive)setSnapshot(null);}finally{loading=false;}
+  }
+  void load();
+  const poll=setInterval(load,15000),tick=setInterval(()=>setNow(Date.now()),1000);
+  const onVisible=()=>{if(!document.hidden){setNow(Date.now());void load();}};
+  document.addEventListener("visibilitychange",onVisible);
+  return()=>{alive=false;clearInterval(poll);clearInterval(tick);document.removeEventListener("visibilitychange",onVisible);};
+ },[userId,active,refreshing]);
+ if(!snapshot||!active)return null;
+ const serverNow=now+(snapshot.offset||0);
+ const open=Boolean(snapshot.window_enabled&&snapshot.deadline&&serverNow<Date.parse(snapshot.deadline)&&(!snapshot.opens_at||serverNow>=Date.parse(snapshot.opens_at)));
+ const own=(snapshot.roster||[]).some(r=>r.own&&!r.withdrawn)||(snapshot.entries||[]).some(e=>e.own&&["waiting","offered","accepted"].includes(e.status));
+ const link="../inschrijven/?competitie=osc";
+ if(!open&&!own&&!snapshot.manager)return null;
+ return <div className="osc-public-actions" style={{marginTop:12,flexWrap:"wrap"}}>
+ {open&&!own&&<button type="button" onClick={()=>location.assign(link)}>Inschrijven</button>}
+ {own&&<button className="osc-public-secondary" type="button" onClick={()=>location.assign(link)}>Mijn deelname</button>}
+ {snapshot.manager&&<button className="osc-public-secondary" type="button" onClick={()=>location.assign(link)}>Inschrijfbeheer</button>}
+ </div>;
+}
 export default function PlayerOverview({data,onRefresh,refreshing,onLogout}){
  const seasons=data?.seasons||[];
  const [selected,setSelected]=useState(null),[tab,setTab]=useState("overview"),[stage,setStage]=useState("all"),[search,setSearch]=useState("");
@@ -43,7 +73,7 @@ export default function PlayerOverview({data,onRefresh,refreshing,onLogout}){
  function chooseTab(t){setTab(t);setSearch("");setStage("all");requestAnimationFrame(()=>document.getElementById("osc-current-content")?.scrollIntoView({block:"start"}))}
  const selectedRounds=tab==="final"?[final].filter(Boolean):rounds.filter(r=>stage==="all"||r.type===stage);
  return <main className="osc-public">
- <section className="card osc-public-hero"><div><p className="osc-public-kicker">OPTSCH · SIT &amp; GO FOR IT!</p><h1>OSC</h1><p><a href="../inschrijven/?competitie=osc">Inschrijven, afmelden en wachtlijst</a></p><p>Volg de deelnemers, definitieve lotingen, speeldata, kwalificaties en uitslagen van iedere editie.</p></div><img src={import.meta.env.BASE_URL+"logo.png"} alt="OSC"/></section>
+ <section className="card osc-public-hero"><div><p className="osc-public-kicker">OPTSCH · SIT &amp; GO FOR IT!</p><h1>OSC</h1><RegistrationActions userId={data?.sessionUserId} active={season?.status==="actief"} refreshing={refreshing}/><p>Volg de deelnemers, definitieve lotingen, speeldata, kwalificaties en uitslagen van iedere editie.</p></div><img src={import.meta.env.BASE_URL+"logo.png"} alt="OSC"/></section>
  <section className="card"><div className="osc-public-row"><h2>{season?"OSC "+(season.year??season.name)+" · "+status(season.status):"OSC"}</h2><div className="osc-public-actions"><button type="button" disabled={refreshing} onClick={onRefresh}>{refreshing?"Laden…":"Vernieuwen"}</button><button type="button" className="osc-public-secondary" onClick={onLogout}>Uitloggen</button></div></div>
  {seasons.length>0&&<label className="osc-public-field">Seizoen / editie<select value={idx} onChange={e=>{setSelected(Number(e.target.value));setStage("all")}}>{seasons.map((s,i)=><option key={i} value={i}>{s.year??s.name} · {status(s.status)}</option>)}</select></label>}
  <nav className="osc-public-tabs" aria-label="OSC onderdelen">{tabs.map(([t,l])=><button key={t} type="button" aria-current={tab===t?"page":undefined} aria-pressed={tab===t} onClick={()=>chooseTab(t)}>{l}</button>)}</nav><div id="osc-current-content" style={{scrollMarginTop:16}}/>
