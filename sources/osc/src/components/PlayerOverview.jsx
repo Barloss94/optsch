@@ -1,3 +1,4 @@
+import Structure2027 from './Structure2027';
 import { useMemo, useState } from "react";
 import "./PlayerOverview.css";
 
@@ -51,7 +52,7 @@ export default function PlayerOverview({data,onRefresh,refreshing,onLogout}){
  {["draw","results"].includes(tab)&&<label className="osc-public-field">Ronde<select value={stage} onChange={e=>setStage(e.target.value)}><option value="all">Alle rondes</option>{rounds.map(r=><option key={r.type} value={r.type}>{round(r)}</option>)}</select></label>}
  {["players","draw","results","final"].includes(tab)&&<label className="osc-public-field">Zoek een speler<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Naam"/></label>}
  </div>
- {tab==="overview"&&<><div className="osc-launch-grid">{[["players","Deelnemers","Bekijk spelers en hun voortgang."],["draw","Indelingen","Bekijk de lotingen en speeldagen."],["results","Uitslagen","Alle afgeronde SNG’s."],["final","Finale","Bekijk de finale en kampioen."]].map(([key,title,desc])=><button type="button" key={key} onClick={()=>chooseTab(key)}><strong>{title}</strong><span>{desc}</span><b>Open onderdeel →</b></button>)}</div>
+ {tab==="overview"&&<>{Number(season.year)===2027&&<details><summary>Structuur speelschema 2027</summary><Structure2027/></details>}<div className="osc-launch-grid">{[["players","Deelnemers","Bekijk spelers en hun voortgang."],["draw","Indelingen","Bekijk de lotingen en speeldagen."],["results","Uitslagen","Alle afgeronde SNG’s."],["final","Finale","Bekijk de finale en kampioen."]].map(([key,title,desc])=><button type="button" key={key} onClick={()=>chooseTab(key)}><strong>{title}</strong><span>{desc}</span><b>Open onderdeel →</b></button>)}</div>
  {champion&&<div className="osc-public-champion"><small>OSC-kampioen</small><strong><PlayerName p={champion}/></strong></div>}
  <div className="osc-public-stats"><Stat name="Deelnemers" value={season.participants.length}/><Stat name="Vastgestelde SNG’s" value={all.length}/><Stat name="Afgerond" value={done.length+" / "+all.length}/><Stat name="Verwerkte uitslagen" value={done.reduce((sum,x)=>sum+x.t.players.filter(p=>p.position>0).length,0)}/></div>
  {next&&<article className="osc-public-sng"><h3>Eerstvolgende SNG</h3><p>{next.t.title} · {date(next.t.date)}</p></article>}

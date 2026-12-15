@@ -9,6 +9,7 @@ import {
   getSngCountForRound,
 } from "../../utils/rounds";
 import { buildSmartLoting } from "../../utils/loting";
+import {usesStructure2027,tableSizes2027,matchesSizes} from "../../utils/structure2027.js";
 
 const inputStyle = {
   width: "100%",
@@ -63,7 +64,8 @@ export default function RoundLoting({
   const dateKey = ROUND_DATE_KEYS[rondeType] || DATE_KEY_MAP[rondeType] || rondeType;
   const roundSngs = filterSngsByRound(sngs, rondeType);
   const inputPlayers = sourcePlayers || [];
-  const targetSngCount = getSngCountForRound(rondeType, inputPlayers.length);
+  const exactSizes=usesStructure2027(season?.jaar,players.length)?tableSizes2027(rondeType,players.length):null;
+  const targetSngCount = exactSizes?.length ?? getSngCountForRound(rondeType, inputPlayers.length);
 
   const isLocked = roundSngs.some((sng) => sng.locked);
 
@@ -153,6 +155,7 @@ export default function RoundLoting({
   }
 
   async function lockRound() {
+    if(exactSizes&&(!matchesSizes(roundSngs.map(t=>(t.sng_players||[]).length),exactSizes)||roundSngs.some(t=>t.status==='geannuleerd')))return setMsg('De loting voldoet niet aan de verplichte tafelindeling van 2027. Genereer een geldige loting.');
     const confirmed = window.confirm(
       `Weet je zeker dat je ${label} wilt locken?`
     );
@@ -209,6 +212,7 @@ export default function RoundLoting({
       dates: datesForRound,
       sngCount: targetSngCount,
       maxPerSng: 9,
+      exactSizes,
     });
 
     if (result.error) {
@@ -300,6 +304,7 @@ export default function RoundLoting({
   return (
     <div className="card">
       <h2>{label} loting</h2>
+      {exactSizes&&<p>Reglement 2027 · verplichte tafelgroottes: {exactSizes.join(' / ')} spelers.</p>
 
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 18 }}>
         <div style={{ padding: 12, borderRadius: 12, background: "rgba(255,255,255,0.05)" }}>

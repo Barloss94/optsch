@@ -1,3 +1,4 @@
+import Structure2027 from './Structure2027';
 const cardStyle = {
   padding: 18,
   borderRadius: 18,
@@ -12,7 +13,7 @@ const stepStyle = {
   border: "1px solid rgba(47,147,255,0.18)",
 };
 
-export default function UitlegTab() {
+export default function UitlegTab({season}) {
   return (
     <div className="card">
       <h2>Uitleg OSC Cup Manager</h2>
@@ -22,6 +23,7 @@ export default function UitlegTab() {
         beschikbaarheid, loting, uitslagen, plaatsing en exports.
       </p>
 
+      {Number(season?.jaar)===2027&&<Structure2027/>}
       <div style={{ display: "grid", gap: 18, marginTop: 22 }}>
         <div style={cardStyle}>
           <h3>1. Spelers</h3>
@@ -52,8 +54,8 @@ export default function UitlegTab() {
         <div style={cardStyle}>
           <h3>4. Uitslagen</h3>
           <p>
-            In de uitslagen-tab voer je per SNG de eindposities, busts en stack
-            bij eliminatie in. Daarna kan de kwalificatie naar de volgende ronde
+            In de uitslagen-tab voer je per SNG de eindposities, busts en gespeelde
+            handen in. Daarna kan de kwalificatie naar de volgende ronde
             berekend worden.
           </p>
         </div>

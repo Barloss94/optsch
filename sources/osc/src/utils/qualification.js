@@ -1,4 +1,5 @@
-import { getTargetQualifiers } from "./rounds";
+import { getTargetQualifiers } from "./rounds.js";
+import {usesStructure2027,qualification2027} from "./structure2027.js";
 
 function getTableSizeFromResult(result) {
   return result.tableSize || result.sngSpelers || result.aantalSpelers || 0;
@@ -30,7 +31,9 @@ export function calculateQualification({
   totalPlayers,
   sngs,
   allSngs = sngs,
+  seasonYear,
 }) {
+  if(usesStructure2027(seasonYear,totalPlayers))return qualification2027({rondeType,totalPlayers,sngs,allSngs});
   const aantalSngs = sngs.length;
 
   const alleResultaten = sngs.flatMap((sng) =>

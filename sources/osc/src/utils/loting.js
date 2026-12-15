@@ -1,4 +1,4 @@
-import { getBeschikbareData } from "./availability";
+import { getBeschikbareData } from "./availability.js";
 
 export function shuffle(list) {
   const arr = [...list];
@@ -12,7 +12,8 @@ export function shuffle(list) {
   return arr;
 }
 
-export function buildSmartLoting({ players, rondeType, dates, sngCount, maxPerSng = 9 }) {
+export function buildSmartLoting({ players, rondeType, dates, sngCount, maxPerSng = 9, exactSizes = null }) {
+  if(exactSizes)return exactLoting({players,rondeType,dates,exactSizes});
   if (!players?.length) return { groups: [], unplaced: [], error: "Geen spelers beschikbaar." };
   if (!dates?.length) return { groups: [], unplaced: [], error: "Geen speeldata beschikbaar." };
 
@@ -119,4 +120,49 @@ export function buildSmartLoting({ players, rondeType, dates, sngCount, maxPerSn
     return b.spelers.length - a.spelers.length;
   });
   return { groups, unplaced, error: null };
+}
+
+// Enumerate date assignments, then use augmenting-path seat matching. Never save an invalid distribution.
+export function exactLoting({players,rondeType,dates,exactSizes}){
+ const fail=error=>({groups:[],unplaced:players||[],error});
+ if(!players?.length||players.length!==exactSizes.reduce((a,b)=>a+b,0))return fail('Het aantal spelers wijkt af van de verplichte tafelindeling.');
+ if(new Set(players.map(p=>p.id)).size!==players.length)return fail('Dubbele spelers in de loting.');
+ const days=shuffle([...new Set((dates||[]).map(d=>String(d).split('T')[0]).filter(Boolean))]);
+ const infos=shuffle(players).map(player=>({player,available:new Set(getBeschikbareData(player,rondeType,days))}));
+ if(infos.some(p=>!p.available.size))return fail('Niet iedere speler heeft een beschikbare speeldag.');
+ const limit=rondeType==='voorronde'?2:1;
+ if(days.length*limit<exactSizes.length)return fail('Onvoldoende speeldata voor de verplichte tafelindeling.');
+ const sizes=[...exactSizes].sort((a,b)=>b-a),groups=[],used=new Map();
+ let attempts=0,stopped=false;
+ function match(){
+  const seats=groups.flatMap((g,index)=>Array.from({length:g.size},()=>({index,day:g.datum,owner:-1})));
+  function assign(i,seen){
+   for(let j=0;j<seats.length;j++){
+    const slot=seats[j];
+    if(seen.has(j)||!infos[i].available.has(slot.day))continue;
+    seen.add(j);
+    if(slot.owner===-1||assign(slot.owner,seen)){slot.owner=i;return true;}
+   }
+   return false;
+  }
+  for(let i=0;i<infos.length;i++)if(!assign(i,new Set()))return null;
+  return groups.map((g,index)=>({datum:g.datum,spelers:seats.filter(s=>s.index===index).map(s=>infos[s.owner].player)}));
+ }
+ function search(i,minIndex=0){
+  if(++attempts>100000){stopped=true;return null;}
+  if(i===sizes.length)return match();
+  for(let j=minIndex;j<days.length&&!stopped;j++){
+   const day=days[j],n=used.get(day)||0;
+   if(n>=limit||infos.filter(p=>p.available.has(day)).length<sizes[i])continue;
+   groups.push({datum:day,size:sizes[i]});used.set(day,n+1);
+   const answer=search(i+1,sizes[i+1]===sizes[i]?j:0);
+   if(answer)return answer;
+   groups.pop();used.set(day,n);
+  }
+  return null;
+ }
+ const result=search(0);
+ if(!result)return fail(stopped?'Zoeklimiet bereikt. Pas de speeldata of beschikbaarheid aan en probeer opnieuw.':'Geen geldige loting mogelijk met deze beschikbaarheid en verplichte tafelgroottes.');
+ result.sort((a,b)=>a.datum.localeCompare(b.datum)||b.spelers.length-a.spelers.length);
+ return {groups:result,unplaced:[],error:null};
 }

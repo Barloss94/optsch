@@ -470,7 +470,7 @@ function ManagerApp() {
           />
         )}
 
-        {tab === "uitleg" && <UitlegTab />}
+        {tab === "uitleg" && <UitlegTab season={season} />}
 
         {tab !== "dashboard" &&
           tab !== "spelers" &&

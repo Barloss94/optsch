@@ -1,4 +1,4 @@
-import { ROUND_DATE_KEYS } from "./rounds";
+import { ROUND_DATE_KEYS } from "./rounds.js";
 
 function normalizeDate(date) {
   if (!date) return "";

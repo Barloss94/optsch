@@ -102,6 +102,7 @@ export default function RoundResults({
     const result = calculateQualification({
       rondeType,
       totalPlayers: players.length,
+      seasonYear: season?.jaar,
       sngs: roundSngs,
       allSngs: sngs,
     });
