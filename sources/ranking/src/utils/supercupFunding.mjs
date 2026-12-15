@@ -5,6 +5,11 @@ export function rankingSupercupFunding(rules = {}) {
  const perPeriod=cents(rules?.supercup_period_contribution);
  const shipping=cents(rules?.supercup_shipping_cost);
  const count=Array.isArray(rules?.periods)?rules.periods.length:0;
+ if(Array.isArray(rules?.supercup_source_contributions)){
+  const sources=rules.supercup_source_contributions.map(x=>({key:x.key,label:x.label,contribution:cents(x.contribution)/100}));
+  const total=sources.reduce((sum,x)=>sum+cents(x.contribution),0);
+  return {fixed:fixed/100,perPeriod:perPeriod/100,count,total:total/100,shipping:shipping/100,totalDeduction:(total+shipping)/100,sources};
+ }
  return {fixed:fixed/100,perPeriod:perPeriod/100,count,total:(fixed+perPeriod*count)/100,shipping:shipping/100,totalDeduction:(fixed+perPeriod*count+shipping)/100};
 }
 
