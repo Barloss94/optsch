@@ -480,7 +480,7 @@ function ManagerApp() {
         )}
 
         {tab === "exports" && (
-          {displayNames?<ExportsTab season={season} players={displayPlayers} sngs={displaySngs} byeIds={byeIds} />:<p>Weergavenamen laden mislukt of zijn nog niet beschikbaar. Vernieuw de pagina.</p>}
+          displayNames?<ExportsTab season={season} players={displayPlayers} sngs={displaySngs} byeIds={byeIds} />:<p>Weergavenamen laden mislukt of zijn nog niet beschikbaar. Vernieuw de pagina.</p>
         )}
 
         {tab === "logs" && <LogsTab />}
