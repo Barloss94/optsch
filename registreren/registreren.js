@@ -14,7 +14,8 @@ function registrationPayload(values,redirect){
  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Vul een geldig e-mailadres in.');
  const validation=passwordRules.validate(password,String(values.get('confirm_password')||''));
  if(validation)throw Error(validation);
- return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last}}};
+ if(values.get('terms_accepted')!=='yes')throw Error('Ga akkoord met de algemene voorwaarden om te registreren.');
+ return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last,optsch_terms_version:'1.0'}}};
 }
 function registrationError(error){
  const code=error?.code;
