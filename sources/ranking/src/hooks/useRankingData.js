@@ -135,7 +135,7 @@ export function useRankingData() {
       registrationNotificationsResponse
     ] = await Promise.all([
       supabase
-        .from('players')
+        .from('optsch_ranking_display_players')
         .select('*')
         .eq('season_id', seasonId)
         .order('preferred_name', { ascending: true }),
