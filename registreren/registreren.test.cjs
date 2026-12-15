@@ -1,0 +1,9 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {registrationPayload,registrationError}=require('./registreren.js');
+const fields={first_name:' Jan ',last_name:' de Test ',email:' jan@example.invalid ',password:'test-password',confirm_password:'test-password',role:'admin',player_id:'untrusted'};
+const make=(patch={})=>new Map(Object.entries({...fields,...patch}));
+test('Only safe name metadata is forwarded; no role or player link',()=>{const p=registrationPayload(make(),'https://optsch.eu/');assert.deepEqual(p,{email:'jan@example.invalid',password:'test-password',options:{emailRedirectTo:'https://optsch.eu/',data:{first_name:'Jan',last_name:'de Test',display_name:'Jan de Test'}}});});
+test('Reject empty names, invalid email, short and mismatched passwords',()=>{for(const patch of [{first_name:' '},{last_name:''},{email:'invalid'},{password:'short',confirm_password:'short'},{confirm_password:'wrong'}])assert.throws(()=>registrationPayload(make(patch),'https://optsch.eu/'));});
+test('Passwords are not trimmed',()=>{assert.equal(registrationPayload(make({password:' test-password ',confirm_password:' test-password '}),'https://optsch.eu/').password,' test-password ');});
+test('Rate limit and errors do not expose internal messages',()=>{assert.match(registrationError({status:429}),/te veel/);assert.doesNotMatch(registrationError({message:'internal secret'}),/secret/);});

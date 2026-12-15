@@ -1,0 +1,48 @@
+'use strict';
+const PROJECT_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
+const PUBLISHABLE_KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
+const $=id=>document.getElementById(id);
+function registrationPayload(values,redirect){
+ const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
+ if(!first||!last||first.length>80||last.length>100)throw Error('Vul je voor- en achternaam in.');
+ if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Vul een geldig e-mailadres in.');
+ if(password.length<8)throw Error('Gebruik minimaal 8 tekens voor je wachtwoord.');
+ if(password!==String(values.get('confirm_password')||''))throw Error('De wachtwoorden komen niet overeen.');
+ return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last}}};
+}
+function registrationError(error){
+ const code=error?.code;
+ if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit'||error?.status===429)return 'Er zijn te veel pogingen gedaan. Probeer het later opnieuw.';
+ if(code==='signup_disabled')return 'Registreren is momenteel niet beschikbaar. Neem contact op met een OPTSCH-beheerder.';
+ if(code==='weak_password')return 'Kies een sterker wachtwoord dat aan de beveiligingseisen voldoet.';
+ if(code==='user_already_exists'||code==='email_exists')return 'Registreren is niet gelukt. Heb je al een account? Probeer in te loggen.';
+ return 'Registreren is niet gelukt. Controleer je gegevens of probeer het later opnieuw.';
+}
+async function start(){
+ const status=$('register-status'),form=$('register-form'),button=$('register-submit'),errorBox=$('register-error');
+ if(!window.supabase?.createClient){status.textContent='De registratiemodule kon niet worden geladen. Vernieuw de pagina.';return;}
+ const sb=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);
+ const home=new URL('../',location.href).href;
+ try{
+  const {data,error}=await sb.auth.getSession();
+  if(error)throw error;
+  if(data?.session?.user){location.replace(home);return;}
+ }catch{status.textContent='Je sessie kon niet worden gecontroleerd. Vernieuw de pagina.';return;}
+ status.hidden=true;form.hidden=false;
+ let busy=false;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy)return;errorBox.textContent='';
+  let payload;try{payload=registrationPayload(new FormData(form),home);}catch(error){errorBox.textContent=error.message;return;}
+  busy=true;button.disabled=true;button.textContent='Registreren…';
+  try{
+   const {data,error}=await sb.auth.signUp(payload);
+   if(error)throw error;
+   if(data?.session){location.replace(home);return;}
+   form.reset();form.hidden=true;$('register-complete').hidden=false;
+   $('register-next').textContent='Controleer je inbox en spammap voor een eventuele bevestigingsmail. Bevestig je e-mailadres als daarom wordt gevraagd. Heb je al een account, log dan in. Nieuwe gastaccounts moeten eerst door een beheerder worden goedgekeurd.';
+  }catch(error){errorBox.textContent=registrationError(error);}
+  finally{busy=false;button.disabled=false;button.textContent='Registreren';}
+ });
+}
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{void start();});
+if(typeof module!=='undefined')module.exports={registrationPayload,registrationError};

@@ -44,3 +44,5 @@ footer{padding:28px 0;border-top:1px solid var(--line);text-align:center;font-si
 .optsch-home-hero .hero-copy{max-width:760px}.optsch-home-hero .hero-copy>p:last-child{font-size:18px;line-height:1.7;color:var(--muted)}
 .optsch-hero-logo{width:100%;height:auto;max-width:300px;justify-self:center;filter:drop-shadow(0 10px 24px #0007)}
 @media(max-width:620px){.optsch-home-hero{grid-template-columns:1fr;gap:12px;padding:24px 0}.optsch-home-hero .optsch-hero-logo{grid-row:1;width:min(180px,50vw)}.optsch-home-brand{width:56px;height:56px}.header{min-height:82px}.wordmark strong{font-size:19px}.wordmark small{font-size:9px;letter-spacing:1px}}
+
+.registration-link{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}.registration-link p{margin:0 0 10px}.register-button{display:block;text-align:center;color:var(--gold);background:var(--panel2);font-weight:750}.register-button:hover{border-color:var(--gold)}

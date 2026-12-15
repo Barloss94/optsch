@@ -37,6 +37,8 @@ jobs:
       - name: Validate portal JavaScript
         run: |
           node --check app.js
+          node --check registreren/registreren.js
+          node --test registreren/registreren.test.cjs
           node --check optsch-nav.js
           node --check competition-settings.js
           test -s supercup/supercup.js
@@ -112,6 +114,8 @@ jobs:
         run: |
           set -euo pipefail
           cp index.html app.css app.js optsch-nav.js competition-settings.js competition-settings.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
+          cp -R registreren dist/registreren
+          rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
@@ -130,7 +134,7 @@ jobs:
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=18" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
+          for path in ('dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
           PY
       - name: Bundel lokale Supabase-client
