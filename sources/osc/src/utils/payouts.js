@@ -62,13 +62,16 @@ export function calculatePrizePool({ players = [], season }) {
   const kosten = Number(season?.kosten || 0);
 
   const brutoPot = totalPlayers * buyIn;
-  const nettoPot = Math.max(0, brutoPot - kosten);
+  const rawContribution=Number(season?.instellingen_json?.payout_rules?.supercup_contribution??0);
+  const supercupContribution=Number.isFinite(rawContribution)&&rawContribution>=0?Math.round(rawContribution*100)/100:0;
+  const nettoPot = Math.max(0, brutoPot - kosten - supercupContribution);
 
   return {
     totalPlayers,
     buyIn,
     kosten,
     brutoPot,
+    supercupContribution,
     nettoPot,
   };
 }
