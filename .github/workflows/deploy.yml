@@ -78,7 +78,7 @@ jobs:
           set -euo pipefail
           test -s sources/ranking/package-lock.json
           test -s sources/ranking/src/utils/reportExport.js
-          node --test sources/ranking/src/utils/seasonLogo.test.mjs sources/ranking/src/utils/rules2027.test.mjs
+          node --test sources/ranking/src/utils/seasonLogo.test.mjs sources/ranking/src/utils/rules2027.test.mjs sources/ranking/src/utils/supercupFunding.test.mjs
           test -s sources/osc/package-lock.json
           test -s sources/ohc/index.html
       - name: Bouw Ranking en OSC onder OPTSCH
@@ -103,7 +103,7 @@ jobs:
             cp src/assets/season-logos/ranking-logo.png "$GITHUB_WORKSPACE/dist/ranking/ranking-logo.png"
           fi
           cd "$GITHUB_WORKSPACE/sources/osc"
-          node --test src/utils/structure2027.test.js src/utils/annualByes.test.js src/utils/annualIntegration.test.js
+          node --test src/utils/structure2027.test.js src/utils/annualByes.test.js src/utils/annualIntegration.test.js src/utils/supercupFunding.test.js
           npm ci
           npm run build -- --base ./ --outDir "$GITHUB_WORKSPACE/dist/osc"
       - name: Kopieer originele OHC inclusief beheerfuncties
@@ -159,7 +159,7 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=registration-period2" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=privacy1"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=supercup-funding1" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=privacy1"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
               file = Path('dist') / module / 'index.html'
