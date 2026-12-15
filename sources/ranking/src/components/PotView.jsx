@@ -3,6 +3,7 @@ import { formatEuro } from '../utils/formatters';
 
 export default function PotView({
   supercupFunding,
+  titleAwards,
   finalPotBreakdown,
   grossFinalPot,
   finalExpenses,
@@ -397,6 +398,7 @@ export default function PotView({
               )}
             </div>
 
+            {titleAwards?.total>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Prijzen periodekampioenen en eindklassement</div><div>{titleAwards.count} periodekampioenen × {formatEuro(titleAwards.perPeriod)} = {formatEuro(titleAwards.periodTotal)}</div>{titleAwards.podium.map((amount,i)=><div key={i}>{i+1}e plaats Ranking: {formatEuro(amount)}</div>)}<strong style={{color:'#ff8a80'}}>- {formatEuro(titleAwards.total)}</strong><p style={{fontSize:12,color:'#aaa'}}>Bokalen en schalen worden eenmaal bij de gezamenlijke werkelijke kosten ingevoerd.</p></div>}
             {supercupFunding?.total>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Afdracht Supercup</div><div>Vast: {formatEuro(supercupFunding.fixed)}</div><div>{supercupFunding.count} periodes × {formatEuro(supercupFunding.perPeriod)}</div><strong style={{color:'#ff8a80'}}>- {formatEuro(supercupFunding.total)}</strong></div>}
             {supercupFunding?.shipping>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Verzendkosten Supercup</div><strong style={{color:'#ff8a80'}}>- {formatEuro(supercupFunding.shipping)}</strong><p style={{fontSize:12,color:'#aaa'}}>Automatisch gereserveerd; niet nogmaals als uitgave invoeren. De Supercupbokaal wordt meegenomen in de gezamenlijke werkelijke bokaalkosten.</p></div>}
             <div
