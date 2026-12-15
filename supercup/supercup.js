@@ -226,6 +226,7 @@ async function init(){
     'Je accountgegevens konden niet tijdig worden geladen.'
   );
   if(profileError)throw profileError;
+  if(!await globalThis.OPTSCHTerms.require(sb))return;
   approved=Boolean(profile&&['admin','player'].includes(profile.role));
   if(!approved){$('need-approval').hidden=false;$('loading').hidden=true;return;}
   if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}
