@@ -63,6 +63,25 @@ async function loadExternal(source){
  ).join(''):'<p class="empty">Alle huidige '+'OHC'+'-identiteiten zijn gecontroleerd.</p>';
 }
 const aliasLabels={ranking:'Ranking',osc:'OSC',ohc:'OHC'};
+let registerRows=[];
+function filterRegister(rows,search='',source='',account=''){
+ const query=String(search).trim().toLocaleLowerCase('nl-NL').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+ return rows.filter(p=>(!query||String(p.name).toLocaleLowerCase('nl-NL').normalize('NFD').replace(/\p{Diacritic}/gu,'').includes(query))&&(!source||p.sources.includes(source))&&(!account||p.has_account===(account==='yes')));
+}
+function renderRegister(){
+ const rows=filterRegister(registerRows,$('register-search').value,$('register-source').value,$('register-account').value);
+ const linked=registerRows.filter(p=>p.has_account).length;
+ $('register-total').textContent='('+registerRows.length+')';
+ $('register-summary').textContent=rows.length+' van '+registerRows.length+' spelers · '+linked+' met account · '+(registerRows.length-linked)+' zonder account';
+ $('register-rows').innerHTML=rows.length?rows.map(p=>'<article class="request-row"><strong>'+esc(p.name)+'</strong><p class="muted tiny">'+esc(p.sources.map(s=>aliasLabels[s]||s).join(' · '))+' · '+(p.has_account?'Account gekoppeld':'Geen websiteaccount')+'</p></article>').join(''):'<p class="empty">Geen spelers gevonden.</p>';
+}
+async function loadRegister(){
+ if(!canGeneral)return;
+ const data=await rpc('optsch_central_player_register');
+ if(!Array.isArray(data))throw new Error('Ongeldig antwoord spelersregister.');
+ registerRows=data;
+ renderRegister();
+}
 function installAliasPanel(){
  const panel=document.createElement('section');
  panel.id='alias-controle';panel.className='panel';panel.hidden=!canAlias;
@@ -97,6 +116,7 @@ async function loadAliases(){
  }).join(''):'<p class="empty">Geen openstaande aliasmeldingen.</p>';
 }
 async function loadAll(){
+ if(canGeneral)await loadRegister();
  await loadAliases();
  if(canGeneral||canOhc)await loadChoices();
  if(canGeneral)await loadAccounts();
@@ -115,16 +135,20 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(!canGeneral&&!canOhc&&!canAlias){
    $('status').textContent='';$('denied').hidden=false;return;
   }
-  $('workspace').hidden=false;$('accounts').hidden=!canGeneral;
+  $('workspace').hidden=false;$('accounts').hidden=!canGeneral;$('register').hidden=!canGeneral;
   $('external-ohc').hidden=!canOhc;
 
   await loadAll();
   $('status').textContent='';
  }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
 
+ $('register-search').addEventListener('input',renderRegister);
+ $('register-source').addEventListener('change',renderRegister);
+ $('register-account').addEventListener('change',renderRegister);
+ $('refresh-register').addEventListener('click',async()=>{try{await loadRegister();status('Spelersregister bijgewerkt.');}catch(e){status(e.message||String(e),true);}});
  $('refresh-accounts').addEventListener('click',async()=>{
   if(busy)return;
-  try{await loadChoices();await loadAccounts();status('Lijst bijgewerkt.');}
+  try{await loadAll();status('Lijst bijgewerkt.');}
   catch(error){status(error.message||String(error),true);}
  });
  $('search-player').addEventListener('change',async()=>{
@@ -145,7 +169,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     p_user_id:button.dataset.linkAccount,p_player_id:id,
     p_approve:button.dataset.approve==='true'
    });
-   await loadAccounts();
+   await loadAll();
    status('Account gekoppeld aan '+result.name+(result.approved?' en als speler goedgekeurd.':'.'));
   }catch(error){status('Koppelen mislukt: '+(error.message||error),true);}
   finally{busy=false;button.disabled=false;}
