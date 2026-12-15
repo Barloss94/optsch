@@ -396,6 +396,7 @@ export default function PlayersTab({ season, players, onRefresh }) {
           .from("osc_players")
           .select("id")
           .eq("season_id", season.id)
+          .eq("archived_after_account_removal", false)
           .ilike("naam", cleanName)
           .maybeSingle();
 
