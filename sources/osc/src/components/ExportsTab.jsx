@@ -168,7 +168,7 @@ function getPlayerRows(players, sngs, season) {
     });
 }
 
-export default function ExportsTab({ season, players = [], sngs }) {
+export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) {
   const exportRef = useRef(null);
 
   const [exportType, setExportType] = useState("loting");
@@ -194,7 +194,7 @@ export default function ExportsTab({ season, players = [], sngs }) {
     0
   );
 
-  const placedPlayers = roundSngs
+  const playedPlaced = roundSngs
     .flatMap((sng) =>
       (sng.sng_players || [])
         .filter((sp) => sp.geplaatst)
@@ -208,6 +208,7 @@ export default function ExportsTab({ season, players = [], sngs }) {
       (a.player?.naam || "").localeCompare(b.player?.naam || "")
     );
 
+  const placedPlayers=[...playedPlaced,...(rondeType==='voorronde'?players.filter(p=>byeIds.includes(p.id)&&!playedPlaced.some(q=>q.player_id===p.id)).map(p=>({id:'bye-'+p.id,player_id:p.id,player:p,sngNaam:'Bye — rechtstreeks geplaatst'})):[])].sort((a,b)=>(a.player?.naam||'').localeCompare(b.player?.naam||''));
   const isPlayersExport =
     exportType === "spelersoverzicht" ||
     exportType === "spelersoverzicht_geld";
