@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getAnnualByeSourceYear,annualByeEntitlements,resolveParticipatingByes} from './annualByes.js';
+const ranking=['a','b','c','d','e'].map((personId,i)=>({personId,position:i+1}));
+test('source year follows each edition',()=>{assert.equal(getAnnualByeSourceYear(2026),null);assert.equal(getAnnualByeSourceYear(2027),2026);assert.equal(getAnnualByeSourceYear(2028),2027);assert.equal(getAnnualByeSourceYear(2035),2034)});
+test('unique OSC champion gets fourth bye',()=>{assert.deepEqual(annualByeEntitlements({year:2027,ranking,oscWinnerId:'e'}).map(x=>x.personId),['a','b','c','e'])});
+test('overlap goes to ranking fourth, for any top three',()=>{for(const winner of ['a','b','c'])assert.deepEqual(annualByeEntitlements({year:2028,ranking,oscWinnerId:winner}).map(x=>x.personId),['a','b','c','d'])});
+test('participation uses stable identities, no substitute on absence',()=>{const e=annualByeEntitlements({year:2029,ranking,oscWinnerId:'b'});assert.deepEqual(resolveParticipatingByes(e,[{id:'current-a',personId:'a'},{id:'current-d',personId:'d'},{id:'current-e',personId:'e'}]).map(x=>x.playerId),['current-a','current-d'])});
+test('incomplete or duplicate identity fails closed',()=>{assert.throws(()=>annualByeEntitlements({year:2027,ranking:ranking.slice(0,3),oscWinnerId:'a'}));assert.throws(()=>annualByeEntitlements({year:2027,ranking,oscWinnerId:null}));const e=annualByeEntitlements({year:2027,ranking,oscWinnerId:'e'});assert.throws(()=>resolveParticipatingByes(e,[{id:'1',personId:'a'},{id:'2',personId:'a'}]))});
+test('historical editions unchanged',()=>assert.deepEqual(annualByeEntitlements({year:2026,ranking:[],oscWinnerId:null}),[]));
