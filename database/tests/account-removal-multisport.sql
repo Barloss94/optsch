@@ -24,7 +24,7 @@ BEGIN
  IF NOT FOUND THEN RAISE EXCEPTION 'OHC fixture not linked';END IF;
  INSERT INTO public.ohc_archives(id,source_event_id,source_slug,title,source_version,archived_at,archived_by,state) VALUES(ohc_archive,ohc_event,'synthetic','Synthetic',1,now(),test_id,state);
  INSERT INTO public.ohc_archive_public(id,title,archived_at,state) VALUES(ohc_archive,'Synthetic',now(),state);
- INSERT INTO public.supercup_editions(year,status,qualification_sources) VALUES(2097,'afgerond','[{"key":"ranking","label":"Ranking"}]') RETURNING id INTO cup;
+ INSERT INTO public.supercup_editions(year,status,qualification_sources) VALUES(2097,'afgerond','[{"key":"ranking","label":"Ranking"},{"key":"osc","label":"OSC"},{"key":"ranking_finale","label":"Rankingfinale"}]') RETURNING id INTO cup;
  INSERT INTO public.supercup_qualifiers(edition_id,qualification,player_id,player_name_snapshot,finish_position) VALUES(cup,'ranking',person,label,1);
  INSERT INTO auth.sessions(id,user_id,created_at,updated_at) VALUES(sid0,uid,clock_timestamp()-interval '10 minutes',clock_timestamp()-interval '10 minutes');
  PERFORM set_config('request.jwt.claim.sub',uid::text,true);
