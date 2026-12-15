@@ -74,7 +74,7 @@ export default function App() {
     setRefreshing(true);
     let timer;
     Promise.race([
-      Promise.resolve(supabase.rpc("optsch_osc_player_overview")),
+      Promise.resolve().then(async()=>{if(["optsch.eu","www.optsch.eu"].includes(location.hostname)){const {data,error}=await supabase.rpc("optsch_my_name_privacy");if(error)throw error;if(data?.needs_choice){location.replace("../privacy/?next="+encodeURIComponent(location.pathname+location.search));throw Error("Kies eerst je weergavenaam.");}}return supabase.rpc("optsch_osc_player_overview");}),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("De server reageert niet. Probeer opnieuw.")),15000)})
     ]).then(({data,error})=>{
       if(!active)return;
