@@ -79,7 +79,7 @@ export function useRankingData() {
 
     // Alle seizoenen laden: ook zonder actief seizoen moet het archief bereikbaar blijven.
     const { data: seasonList, error: seasonError } = await supabase
-      .from('seasons')
+      .from('optsch_ranking_seasons')
       .select('*')
       .order('year', { ascending: false });
 

@@ -74,7 +74,7 @@ function validation(){
    extra.push('Aantal meetellende Rankingresultaten moet tussen 1 en het aantal voorrondes liggen.');
  if(!Number.isFinite(current.settings.ranking.buy_in)||current.settings.ranking.buy_in<=0)
    extra.push('Ranking buy-in moet groter dan nul zijn.');
- if(!Number.isFinite(current.settings.ranking.final_pot_contribution)||current.settings.ranking.final_pot_contribution<0||current.settings.ranking.final_pot_contribution>=current.settings.ranking.buy_in||!Number.isInteger(current.settings.ranking.final_pot_contribution*4)||!Number.isInteger(current.settings.ranking.buy_in*4))extra.push('De Ranking-finalepotbijdrage moet lager zijn dan de buy-in; gebruik stappen van €0,25.');
+ if(!Number.isFinite(current.settings.ranking.final_pot_contribution)||current.settings.ranking.final_pot_contribution<0||current.settings.ranking.final_pot_contribution>=current.settings.ranking.buy_in||!Number.isInteger(current.settings.ranking.final_pot_contribution*4)||!Number.isInteger(current.settings.ranking.buy_in*4))extra.push('De Ranking-finalepotbijdrage moet lager zijn dan de buy-in; gebruik stappen van ♤0,25.');
  if(!Number.isFinite(current.settings.osc.buy_in)||current.settings.osc.buy_in<=0)
    extra.push('OSC buy-in moet groter dan nul zijn.');
  if(!Number.isFinite(current.settings.osc.costs)||current.settings.osc.costs<0||current.settings.osc.costs>10000)extra.push('OSC-organisatiekosten moeten tussen 0 en 10.000 euro liggen.');
