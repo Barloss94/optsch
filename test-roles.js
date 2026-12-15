@@ -8,7 +8,7 @@ async function mount(client){
  const old=document.getElementById('optsch-test-role-switch');
  if(!session?.user){old?.remove();mountedFor=null;return;}
  if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
-  try{if(!globalThis.OPTSCHTerms||!await globalThis.OPTSCHTerms.accepted(client)){old?.remove();mountedFor=null;return;}}catch{old?.remove();mountedFor=null;return;}
+  try{if(!globalThis.OPTSCHTerms||!await globalThis.OPTSCHTerms.accepted(client)||!await globalThis.OPTSCHPrivacyStatement?.acknowledged(client)){old?.remove();mountedFor=null;return;}}catch{old?.remove();mountedFor=null;return;}
  }
  if(old&&mountedFor===session.user.id)return;
  const {data,error}=await client.rpc('optsch_test_role_state');
