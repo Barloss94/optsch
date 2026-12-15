@@ -1152,6 +1152,7 @@ export const buildFinalLists = ({
   maxFinalists = MAX_FINALISTS,
   maxWaitlist = MAX_WAITLIST,
   periodChampionIds = [],
+  provisionalMinPlayed = 5,
   rules = {}
 }) => {
   const declinedIds = new Set(declinedFinalists.map(item => item.player_id));
@@ -1162,7 +1163,7 @@ export const buildFinalLists = ({
   const frozen = finaleQualifications.length > 0;
   if(Number(rules?.regulation_version)===2027){
     const frozenEntries=[...finaleQualifications].sort((a,b)=>a.rank_position-b.rank_position);
-    const provisional=qualification2027(ranking,periodChampionIds);
+    const provisional=qualification2027(ranking,periodChampionIds,{minPlayed:provisionalMinPlayed});
     const baseFinalists=frozen?frozenEntries.filter(q=>q.qualification_type==='finalist').map(q=>byId.get(q.player_id)).filter(Boolean):provisional.finalists;
     const reservePool=frozen?frozenEntries.filter(q=>q.qualification_type==='waitlist').map(q=>byId.get(q.player_id)).filter(Boolean).slice(0,5):provisional.reserves;
     return {baseFinalists,reservePool,...replaceFinalists2027(baseFinalists,reservePool,[...declinedIds])};
