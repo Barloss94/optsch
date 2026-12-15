@@ -12,3 +12,11 @@ test('mail restrictions and rate limits',()=>{assert.match(msg({code:'email_addr
 test('public request does not reveal accounts',()=>{for(const code of ['user_not_found','user_banned','email_not_confirmed','invalid_credentials'])assert.equal(msg({code},'request'),msg({code:'user_not_found'},'request'));});
 test('network and unknown failures',()=>{assert.match(msg({name:'AuthRetryableFetchError'}),/verbinding/);assert.match(msg({status:503}),/storing/);assert.match(msg({code:'new_code',message:'PRIVATE'}),/new_code/);assert.doesNotMatch(msg({code:'new_code',message:'PRIVATE'}),/PRIVATE/);});
 test('validation',()=>{assert.match(msg({code:'validation_failed'},'request'),/e-mailadres/);assert.match(msg({code:'validation_failed'},'save'),/wachtwoord/);});
+
+test('central return only permits same-origin OSC and OHC pages',()=>{
+ const home='https://optsch.eu/';
+ const next=value=>context.competitionReturn(home+'?next='+encodeURIComponent(value));
+ assert.equal(next('/osc/?beheer=1#uitslagen'),home+'osc/?beheer=1#uitslagen');
+ assert.equal(next('/ohc/#schema'),home+'ohc/#schema');
+ for(const value of ['https://evil.example/osc/','//evil.example/ohc/','javascript:alert(1)','/ranking/','/osc/../','/osc/other','https://user@optsch.eu/ohc/'])assert.equal(next(value),null,value);
+});

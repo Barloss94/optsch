@@ -1,4 +1,3 @@
-import PasswordInput from './components/PasswordInput';
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
@@ -97,7 +96,7 @@ export default function App() {
     window.scrollTo({top:0,behavior:"instant"});
   }
   if(session===undefined)return <div className="page center">Toegang controleren…</div>;
-  if(!session)return <AuthScreen/>;
+  if(!session)return <CentralLoginRedirect/>;
   const scoped=data?.sessionUserId===userId?data:null;
   if(!scoped)return <div className="page center"><section className="card"><h2>OSC</h2><p>{error||"OSC-gegevens laden…"}</p>{error&&<button onClick={()=>setRevision(r=>r+1)}>Opnieuw proberen</button>} <button onClick={()=>supabase.auth.signOut()}>Uitloggen</button></section></div>;
   const canManage=scoped.can_manage===true,managerMode=canManage&&mode==="manage";
@@ -308,7 +307,7 @@ function ManagerApp() {
   }
 
   if (!session) {
-    return <AuthScreen />;
+    return <CentralLoginRedirect />;
   }
 
   if (!profile || !profile.active || profile.role !== "admin") {
@@ -500,66 +499,9 @@ function Placeholder({ title }) {
   );
 }
 
-function AuthScreen() {
-  return (
-    <div className="page center">
-      <div className="auth-card">
-        <div style={{
-          display: "flex", flexDirection: "column", alignItems: "center",
-          gap: 14, marginBottom: 20,
-        }}>
-          <img src={logoSrc} alt="OSC Logo"
-            style={{ width: 84, height: 84, objectFit: "contain" }} />
-          <div style={{ textAlign: "center" }}>
-            <h1 style={{ margin: 0 }}>OPTSCH OSC</h1>
-            <p className="slogan">Sit&amp;Go for it!</p>
-          </div>
-        </div>
-        <p>Log in met het account en wachtwoord van OPTSCH Ranking.
-          OSC gebruikt nu dezelfde beveiligde inlogdatabase.</p>
-        <LoginForm />
-        <p><a href="../?wachtwoord=vergeten">Wachtwoord vergeten?</a></p>
-        <p>Accounts en beheerdersrechten worden centraal door OPTSCH beheerd.</p>
-      </div>
-    </div>
-  );
-}
-
-function LoginForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, setMsg] = useState("");
-
-  async function login(e) {
-    e.preventDefault();
-    setMsg("");
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) setMsg(error.message);
-  }
-
-  return (
-    <form onSubmit={login} className="form">
-      <input
-        type="email"
-        placeholder="E-mailadres"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-
-      <PasswordInput
-        placeholder="Wachtwoord"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-
-      <button type="submit">Inloggen</button>
-
-      {msg && <p className="error">{msg}</p>}
-    </form>
-  );
+function CentralLoginRedirect(){
+  const target=new URL('../',window.location.href);
+  target.searchParams.set('next',window.location.pathname+window.location.search+window.location.hash);
+  useEffect(()=>{window.location.replace(target.href);},[target.href]);
+  return <div className="page center"><p>Je wordt doorgestuurd naar OPTSCH…</p><a href={target.href}>Naar centraal inloggen</a></div>;
 }

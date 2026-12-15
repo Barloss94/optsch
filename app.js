@@ -61,6 +61,17 @@ function recoveryError(error,stage='save'){
   return 'De inlogserver of browser geeft een onbekende fout'+reference+'. Neem contact op met een beheerder als de fout blijft optreden.';
 }
 function status(text){get('status').textContent=text||'';}
+function competitionReturn(href){
+  const home=new URL('./',href);
+  const next=new URL(href).searchParams.get('next');
+  if(!next)return null;
+  try{
+    const target=new URL(next,home);
+    const allowed=['osc/','ohc/'].map(path=>new URL(path,home).pathname);
+    if(target.origin!==home.origin||target.username||target.password||!allowed.includes(target.pathname))return null;
+    return target.href;
+  }catch{return null;}
+}
 function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function card(m){return '<article class="card"><span class="symbol" aria-hidden="true">'+m.symbol+'</span><h3>'+m.title+'</h3><p>'+m.description+'</p><a class="card-link" href="'+m.url+'">Open competitie</a></article>';}
@@ -81,6 +92,8 @@ async function load(){
     if(profileError)throw profileError;
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
+    const returnUrl=competitionReturn(location.href);
+    if(returnUrl){location.replace(returnUrl);return;}
     const isHeadAdmin=profile.role==='admin';
     // Functierechten staan per onderdeel in een eigen tabel en veranderen de
     // basisrol Speler niet. Alleen technische admin krijgt een globale override.
@@ -174,13 +187,13 @@ async function start(){
   });
   get('forgot-link').addEventListener('click',event=>{event.preventDefault();get('forgot-form').elements.email.value=get('login-form').elements.email.value;status('');show('forgot-panel');});
   get('forgot-form').addEventListener('submit',async event=>{
-    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button');button.disabled=true;get('forgot-status').textContent='';
+    event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;get('forgot-status').textContent='';
     try{const email=String(new FormData(form).get('email')).trim();const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:new URL('./',location.href).href});if(error)throw error;
       get('forgot-status').textContent='Als dit e-mailadres bij een account hoort, ontvang je een herstellink. Controleer ook je spammap.';
     }catch(error){get('forgot-status').textContent=recoveryError(error,'request');}finally{button.disabled=false;}
   });
   get('recovery-form').addEventListener('submit',async event=>{
-    event.preventDefault();if(!recovering)return;const form=event.currentTarget,data=new FormData(form),password=String(data.get('password')),button=form.querySelector('button');
+    event.preventDefault();if(!recovering)return;const form=event.currentTarget,data=new FormData(form),password=String(data.get('password')),button=form.querySelector('button[type="submit"]');
     const validation=globalThis.OPTSCHPasswordRules.validate(password,String(data.get('confirm')));
     if(validation){get('recovery-status').textContent=validation;return;}
     button.disabled=true;get('recovery-status').textContent='Wachtwoord opslaan…';
@@ -190,7 +203,7 @@ async function start(){
   get('login-form').addEventListener('submit',async(e)=>{
     e.preventDefault();get('login-error').textContent='';
     const data=new FormData(e.currentTarget);
-    const button=e.currentTarget.querySelector('button');button.disabled=true;
+    const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
     try{const response=await sb.auth.signInWithPassword({email:String(data.get('email')).trim(),password:String(data.get('password'))});
       if(response.error)throw response.error;await load();
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}

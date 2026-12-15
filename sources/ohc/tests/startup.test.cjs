@@ -24,14 +24,16 @@ test('De share-module laadt voordat de hoofdapp initialiseert',()=>{
  assert.match(loadOrder[mainIndex].inline,/initialize\(\);\s*$/);
 });
 
-test('Website toont het inlogformulier direct bij anonieme eerste opening',async()=>{
+test('Anonieme bezoeker gaat naar centrale OPTSCH-inlogpagina',async()=>{
  const nodes={
   nav:{innerHTML:''},
   main:{innerHTML:''},
   toast:{textContent:'',classList:{add(){},remove(){}}}
  };
+ let destination='';
  const browser={
-  location:{hash:''},
+  URL,
+  location:{href:'https://optsch.eu/ohc/#schema',pathname:'/ohc/',search:'',hash:'#schema',replace(value){destination=value;}},
   console,
   structuredClone,
   setTimeout,
@@ -53,7 +55,8 @@ test('Website toont het inlogformulier direct bij anonieme eerste opening',async
  vm.runInContext(inline,ctx,{filename:'index-inline.js'});
  await vm.runInContext('initialize()',ctx);
  assert.match(nodes.main.innerHTML,/Inloggen/);
- assert.match(nodes.main.innerHTML,/loginEmail/);
+ assert.doesNotMatch(nodes.main.innerHTML,/loginEmail|type="password"/);
+ assert.equal(destination,'https://optsch.eu/?next=%2Fohc%2F%23schema');
  assert.doesNotMatch(nodes.main.innerHTML,/Verbinding mislukt/);
 });
 

@@ -26,7 +26,7 @@ test('reset and page navigation can hide all fields',()=>{
  assert.equal(a.input.type,'password');assert.equal(b.input.type,'password');
 });
 test('static password fields all have non-submit toggles',()=>{
- for(const [path,count] of [['index.html',3],['registreren/index.html',2],['sources/ohc/index.html',1]]){
+ for(const [path,count] of [['index.html',3],['registreren/index.html',2]]){
   const html=fs.readFileSync(path,'utf8');
   assert.equal((html.match(/<input[^>]*type="password"/g)||[]).length,count,path);
   assert.equal((html.match(/<button type="button" class="password-toggle" data-password-toggle/g)||[]).length,count,path);
