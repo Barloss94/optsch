@@ -515,3 +515,36 @@ END $$;
 DROP TRIGGER IF EXISTS optsch_validate_signup_name ON auth.users;
 CREATE TRIGGER optsch_validate_signup_name BEFORE INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION optsch_identity_internal.validate_signup_name();
 REVOKE ALL ON FUNCTION optsch_identity_internal.valid_registration_name(text,text),optsch_identity_internal.validate_signup_name() FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE VIEW public.optsch_ranking_final_results AS
+ SELECT id,
+    season_id,
+    "position",
+    player_id,
+    optsch_identity_internal.source_display_name('ranking',r.player_id,r.player_name) AS player_name,
+CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM final_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
+
+CREATE OR REPLACE VIEW public.optsch_ranking_round_results AS
+ SELECT id,
+    season_id,
+    round_id,
+    round_number,
+    "position",
+    player_id,
+    optsch_identity_internal.source_display_name('ranking',r.player_id,r.player_name) AS player_name,
+points,
+        CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM round_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
