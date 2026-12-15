@@ -2,6 +2,7 @@ import { thStyle, tdStyle } from '../styles/tableStyles';
 import { formatEuro } from '../utils/formatters';
 
 export default function PotView({
+  supercupFunding,
   finalPotBreakdown,
   grossFinalPot,
   finalExpenses,
@@ -381,7 +382,7 @@ export default function PotView({
                 marginTop: 10
               }}
             >
-              Totaal uitgaven
+              Overige uitgaven
             </div>
             <div
               style={{
@@ -396,6 +397,7 @@ export default function PotView({
               )}
             </div>
 
+            {supercupFunding?.total>0&&<div style={{marginTop:12}}><div style={{fontSize:12,color:'#aaa'}}>Afdracht Supercup</div><div>Vast: {formatEuro(supercupFunding.fixed)}</div><div>{supercupFunding.count} periodes × {formatEuro(supercupFunding.perPeriod)}</div><strong style={{color:'#ff8a80'}}>- {formatEuro(supercupFunding.total)}</strong></div>}
             <div
               style={{
                 fontSize: 12,
