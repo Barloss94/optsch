@@ -243,7 +243,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       $('status').textContent='';$('not-allowed').hidden=false;return;
    }
    const privacy=await rpc('optsch_my_name_privacy');
-   if(privacy.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname));return;}
+   if(['optsch.eu','www.optsch.eu'].includes(location.hostname)&&privacy.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname));return;}
    await load();
    $('workspace').hidden=false;
    void loadHistory();
