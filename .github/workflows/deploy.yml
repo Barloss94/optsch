@@ -154,7 +154,7 @@ jobs:
               file = Path('dist') / module / 'index.html'
               html = file.read_text(encoding='utf-8')
               assert '</head>' in html, f'{module}: ontbrekende HTML-head'
-              html = html.replace('</head>', '<script src="../terms.js?v=1"></script>\n</head>', 1)
+              html = html.replace('</head>', '<script src="../terms.js?v=2"></script>\n</head>', 1)
               file.write_text(html, encoding='utf-8')
           for path in ('dist/terms.js','dist/voorwaarden/index.html','dist/voorwaarden/akkoord.html','dist/voorwaarden/v1.0.html','dist/password-visibility.js','dist/password-visibility.css','dist/password-rules.js','dist/password-rules.css','dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
