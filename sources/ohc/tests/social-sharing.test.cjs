@@ -98,11 +98,12 @@ test('Prijzenposter toont prijzen zonder buy-in en organisatiekosten',()=>{
  seed(32);
  run("ohcShareType='prijzen';buildOhcSharePoster(shareActiveInfo(),null)");
  assert.ok(drawn.some(x=>x.includes('PRIJZENPOT')));
- assert.ok(drawn.some(x=>x.includes('€')));
+ assert.ok(drawn.some(x=>x.includes('♤')));
+ assert.ok(!drawn.some(x=>x.includes('€')));
  assert.ok(drawn.includes('1E PRIJS')&&drawn.includes('GEDEELD 5E'));
  assert.ok(!drawn.some(x=>/BUY-IN|ORGANISATIEKOSTEN/i.test(x)));
  const prices=run("return projectedPrizes(data.players.length,data.settings)");
- assert.ok(drawn.includes(new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(prices.netPrizeCents/100)));
+ assert.ok(drawn.includes(new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(prices.netPrizeCents/100).replace('€','♤')));
 });
 test('Zonder inloggen kan geen gedeelde poster worden geopend',()=>{
  seed(4);
@@ -340,7 +341,7 @@ test('Prijzenposter gebruikt actuele editiepercentages, kosten en afronding',()=
  const values=run("data.settings.fixedCostsCents=7200;data.settings.prizes={...data.settings.prizes,firstPercent:32.1,secondPercent:22.5,thirdPercent:14.4,fourthPercent:9.4,round3LosersPercent:5.4,method:'spreadsheet_first_place_remainder'};ohcShareType='prijzen';const info=shareActiveInfo();buildOhcSharePoster(info,null);return projectedPrizes(32,data.settings);");
  assert.equal(values.netPrizeCents,32800);
  assert.deepEqual(Array.from(values.payouts),[10600,7400,4700,3100,1750,1750,1750,1750]);
- const fmt=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100);
+ const fmt=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100).replace('€','♤');
  for(const cents of [32800,10600,7400,4700,3100])assert.ok(drawn.includes(fmt(cents)),'Posterbedrag ontbreekt: '+fmt(cents));
  assert.equal(drawn.filter(x=>x===fmt(1750)).length,4);
  assert.ok(!drawn.includes(fmt(34350)),'Oude standaardprijzenpot mag niet verschijnen');
@@ -349,4 +350,15 @@ test('Prijzenposter gebruikt actuele editiepercentages, kosten en afronding',()=
  run("data.settings.fixedCostsCents=8000;buildOhcSharePoster(shareActiveInfo(),null)");
  assert.notEqual(run("return shareContextKey(shareActiveInfo())"),key);
  assert.ok(drawn.includes(fmt(32000)),'Ook latere kostenwijziging moet zichtbaar zijn');
+});
+
+test('Gewone spelers kunnen geen financieel overzicht of prijzenposter openen',()=>{
+ seed(32);
+ run("isAdmin=false;ohcShareType='prijzen'");
+ assert.equal(run("return shareActiveInfo()"),null);
+ const markup=run("return shareView()");
+ assert.doesNotMatch(markup,/Prijzenoverzicht/);
+ assert.match(run("return prizePanel()"),/Geen toegang/);
+ assert.doesNotMatch(run("return prizePanel()"),/♤/);
+ assert.throws(()=>run("sharePrizesPoster(null)"),/Alleen beheerders/);
 });
