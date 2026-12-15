@@ -22,7 +22,7 @@ async function accepted(db,release){
 }
 async function requireTerms(db,next){
  if(!enabled())return true;
- if(await accepted(db))return true;
+ if(await accepted(db))return requirePrivacy(db,next);
  const u=new URL('/voorwaarden/akkoord.html',root.location.origin);
  u.searchParams.set('next',safeNext(next||root.location.pathname+root.location.search,root.location.origin));
  root.location.replace(u.href);
@@ -40,6 +40,38 @@ function renderRelease(release,link,notice){
  if(link)link.href=termsUrl(release);
  if(notice)notice.textContent='Versie '+release.version+' · geldig vanaf '+new Date(release.effective_on+'T12:00:00').toLocaleDateString('nl-NL')+'. '+release.summary;
 }
+async function privacyCurrent(db){
+ const {data,error}=await db.from('optsch_privacy_releases').select('version,effective_on,summary').order('release_id',{ascending:false}).limit(1).single();
+ if(error)throw error;
+ if(!validVersion(data?.version))throw Error('Het actuele privacystatement kon niet worden bepaald.');
+ return data;
+}
+const statementUrl=release=>{if(!validVersion(release?.version))throw Error('Ongeldige privacyversie.');return new URL('/privacystatement/v'+release.version+'.html',root.location.origin).href;};
+async function acknowledged(db,release){
+ release=release||await privacyCurrent(db);
+ const {data,error}=await db.from('optsch_privacy_acknowledgements').select('version,acknowledged_at').eq('version',release.version).maybeSingle();
+ if(error)throw error;return data||null;
+}
+async function requirePrivacy(db,next){
+ if(!enabled())return true;
+ if(await acknowledged(db))return true;
+ const u=new URL('/privacystatement/kennisname.html',root.location.origin);
+ u.searchParams.set('next',safeNext(next||root.location.pathname+root.location.search,root.location.origin));
+ root.location.replace(u.href);return false;
+}
+async function acknowledge(db,shown){
+ const release=await privacyCurrent(db);
+ if(!shown||release.version!==shown.version)throw Error('Het privacystatement is gewijzigd. Vernieuw de pagina.');
+ const existing=await acknowledged(db,release);if(existing)return existing;
+ const {error}=await db.from('optsch_privacy_acknowledgements').insert({version:release.version});
+ if(error&&error.code!=='23505')throw error;
+ const row=await acknowledged(db,release);if(!row)throw Error('Kennisname is niet opgeslagen.');return row;
+}
+function renderPrivacy(release,link,notice){
+ if(link)link.href=statementUrl(release);
+ if(notice)notice.textContent='Versie '+release.version+' · geldig vanaf '+new Date(release.effective_on+'T12:00:00').toLocaleDateString('nl-NL')+'. '+release.summary;
+}
+root.OPTSCHPrivacyStatement={current:privacyCurrent,statementUrl,acknowledged,acknowledge,require:requirePrivacy,renderRelease:renderPrivacy};
 const api={enabled,termsUrl,safeNext,current,accepted,require:requireTerms,accept,renderRelease};
 root.OPTSCHTerms=api;
 if(typeof module!=='undefined')module.exports=api;
