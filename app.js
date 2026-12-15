@@ -99,6 +99,7 @@ async function load(){
       activeTerms=await OPTSCHTerms.current(sb);
       if(!await OPTSCHTerms.accepted(sb,activeTerms)){get('terms-form').reset();OPTSCHTerms.renderRelease(activeTerms,get('terms-link'),get('terms-release'));status('');show('terms-pending');return;}
     }
+    window.optschTestRoles?.mount(sb);
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
