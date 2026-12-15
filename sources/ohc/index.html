@@ -161,7 +161,7 @@ async function logout(){
 
 const SHORT_DAYS=['Zo','Ma','Di','Wo','Do','Vr','Za'];
 const DAYS=[{id:1,name:'Maandag',search:'maandagen'},{id:2,name:'Dinsdag',search:'dinsdagen'},{id:3,name:'Woensdag',search:'woensdagen'},{id:4,name:'Donderdag',search:'donderdagen'},{id:5,name:'Vrijdag',search:'vrijdagen'},{id:6,name:'Zaterdag',search:'zaterdagen'},{id:0,name:'Zondag',search:'zondagen'}];
-const DEFAULT={"players":[],"draw":[],"results":{},"schedule":{},"settings":{"title":"OPTSCH HEADS-UP CUP","format":"Directe knock-out","status":"Inschrijving open","registrationClosesAt":null,"roundWindows":[],"buyInCents":1250,"fixedCostsCents":5650,"maxPlayers":32,"prizes":{"firstPercent":35,"secondPercent":25,"thirdPercent":15.5,"fourthPercent":12.5,"round3LosersPercent":3,"round3LosersCount":4,"firstRoundingCents":100,"secondRoundingCents":100,"fourthRoundingCents":50,"round3LosersRoundingCents":100,"thirdGetsRemainder":true,"method":"spreadsheet_third_place_remainder"},"roundDeadlines":{},"resultText":{}}};
+const DEFAULT={"players":[],"draw":[],"results":{},"schedule":{},"settings":{"title":"OPTSCH HEADS-UP CUP","format":"Directe knock-out","status":"Inschrijving open","registrationOpensAt":null,"registrationClosesAt":null,"roundWindows":[],"buyInCents":1250,"fixedCostsCents":5650,"maxPlayers":32,"prizes":{"firstPercent":35,"secondPercent":25,"thirdPercent":15.5,"fourthPercent":12.5,"round3LosersPercent":3,"round3LosersCount":4,"firstRoundingCents":100,"secondRoundingCents":100,"fourthRoundingCents":50,"round3LosersRoundingCents":100,"thirdGetsRemainder":true,"method":"spreadsheet_third_place_remainder"},"roundDeadlines":{},"resultText":{}}};
 
 const LEGACY_ROUND_WINDOWS=[
  {weeks:'49/50',start:'2026-11-30',end:'2026-12-13',exclusions:['2026-12-04','2026-12-05','2026-12-06'],label:'30 november t/m 13 december 2026'},
@@ -470,6 +470,7 @@ function registrationClosed(){
  if(!registrationDeadlineConfigured())return true;
  if(data.draw.length)return true;
  if(data.settings.status!=='Inschrijving open')return true;
+ if(data.settings.registrationOpensAt&&Date.now()<Date.parse(data.settings.registrationOpensAt))return true;
  return Date.now()>=Date.parse(data.settings.registrationClosesAt);
 }
 function registrationIsOpen(){
@@ -477,6 +478,7 @@ function registrationIsOpen(){
 }
 function registrationDisplayStatus(){
  if(!registrationDeadlineConfigured())return 'Inschrijfdeadline nog instellen';
+ if(data.settings.status==='Inschrijving open'&&data.settings.registrationOpensAt&&Date.now()<Date.parse(data.settings.registrationOpensAt))return 'Inschrijving nog niet geopend';
  return registrationClosed()?'Inschrijving gesloten':'Inschrijving open';
 }
 function effectiveStatus(){
@@ -489,7 +491,7 @@ function registrationBanner(){
   (!ready?'warn':closed?'warn':'ok')+'">'+(!ready?'NOG INSTELLEN':closed?'GESLOTEN':'OPEN')+'</span></div>'+
   '<p class="smalltext">'+(!ready?'De organisatie moet eerst een inschrijfdeadline vastleggen.':
    closed?'Nieuwe handmatige aanmeldingen zijn gesloten.':'Je kunt online of via de organisatie inschrijven.')+'</p>'+
-  '<p class="muted smalltext">Uiterste inschrijfdatum: '+esc(registrationDeadlineLabel())+'</p>'+
+  '<p class="muted smalltext">'+(data.settings.registrationOpensAt?'Opening: '+esc(new Date(data.settings.registrationOpensAt).toLocaleString('nl-NL',{timeZone:'Europe/Amsterdam',dateStyle:'long',timeStyle:'short'}))+' · ':'')+'Uiterste inschrijfdatum: '+esc(registrationDeadlineLabel())+'</p>'+
   (!ready&&isAdmin?'<div class="btnbar">'+button('Deadline instellen',"setTab('beheer-instellingen')",'alt')+'</div>':'')+'</section>';
 }
 
@@ -1557,6 +1559,7 @@ function generalSettingsPanel(){
  '<p class="panel-intro">Deze instellingen gelden alleen voor de huidige OHC-editie. Bij archiveren en opnieuw starten worden ze gewist. Bepaal eerst de toernooinaam en het uiterste moment waarop spelers zich mogen aanmelden.</p>'+
  '<div class="formgrid"><div class="field"><label for="ohcEventTitle">Naam van deze editie</label>'+
  '<input type="text" maxlength="100" id="ohcEventTitle" placeholder="Bijv. OHC 2027" value="'+esc(data.settings.title||'OPTSCH HEADS-UP CUP')+'"></div>'+
+ '<div class="field"><label for="ohcRegistrationOpen">Openingsdatum en tijd (Nederland)</label><input type="datetime-local" id="ohcRegistrationOpen" step="60" value="'+esc(localDeadlineInput(data.settings.registrationOpensAt))+'"><p class="hint">Leeg betekent direct openen zodra de deadline is ingesteld.</p></div>'+
  '<div class="field"><label for="ohcRegistrationClose">Uiterste inschrijfdatum en tijd (Nederland)</label>'+
  '<input type="datetime-local" id="ohcRegistrationClose" step="60" value="'+
  esc(localDeadlineInput(data.settings.registrationClosesAt))+'">'+
@@ -1577,8 +1580,8 @@ async function saveGeneralSettings(){
  const title=($('ohcEventTitle')?.value||'').trim();
  if(!title||title.length>100){notify('Voer een toernooinaam van maximaal 100 tekens in.');return}
  const raw=$('ohcRegistrationClose')?.value||'';
- let deadline;
- try{deadline=dutchLocalDeadlineIso(raw)}
+ let deadline,opens;
+ try{deadline=dutchLocalDeadlineIso(raw);opens=dutchLocalDeadlineIso($('ohcRegistrationOpen')?.value||'');if(opens&&deadline&&Date.parse(opens)>=Date.parse(deadline))throw Error('De opening moet vóór de sluiting liggen.');}
  catch(err){notify('Inschrijfdeadline niet opgeslagen: '+err.message);return}
  const newStatus=$('eventStatus')?.value;
  if(!['Inschrijving open','Inschrijving gesloten','Loting uitgevoerd','Toernooi bezig','Toernooi afgerond'].includes(newStatus)){
@@ -1596,10 +1599,12 @@ async function saveGeneralSettings(){
   data.settings.fixedCostsCents=cost;
  }
  data.settings.title=title;
+ data.settings.registrationOpensAt=opens;
  data.settings.registrationClosesAt=deadline;
  data.settings.status=newStatus;
  const success=await save();
  render();
+ if(success)void refreshRegistrationActions(true);
  if(success)notify(deadline?'Toernooi opgeslagen. De inschrijfdeadline is '+registrationDeadlineLabel()+'.':
   'Toernooinaam opgeslagen. Stel nog een inschrijfdeadline in voordat de inschrijving opent.');
 }
@@ -1818,6 +1823,26 @@ function centralLoginRedirect(){
  $('main').innerHTML='<section class="panel"><h2>Inloggen via OPTSCH</h2><p>Je wordt doorgestuurd naar de centrale inlogpagina.</p><a class="btn" href="'+esc(target.href)+'">Naar centraal inloggen</a></section>';
  location.replace(target.href);
 }
+let registrationSnapshot=null,registrationRequest=false,registrationLastFetch=0;
+function paintRegistrationActions(){
+ const host=$('registrationActions');if(!host)return;
+ const s=registrationSnapshot,now=Date.now()+(s?.offset||0);
+ const valid=s&&s.userId===authUser?.id&&s.available;
+ const open=valid&&s.window_enabled&&s.deadline&&now<Date.parse(s.deadline)&&(!s.opens_at||now>=Date.parse(s.opens_at));
+ const own=valid&&((s.roster||[]).some(r=>r.own&&!r.withdrawn)||(s.entries||[]).some(e=>e.own&&['waiting','offered','accepted'].includes(e.status)));
+ const link='../inschrijven/?competitie=ohc';
+ const content=(open&&!own?'<a class="btn" href="'+link+'">Inschrijven</a>':'')+(own?'<a class="btn alt" href="'+link+'">Mijn deelname</a>':'')+(isAdmin?'<a class="btn alt" href="'+link+'">Inschrijfbeheer</a>':'');
+ host.hidden=!content;
+ if(host.dataset.actions!==content){host.dataset.actions=content;host.innerHTML=content?'<div class="btnbar">'+content+'</div>':'';}
+}
+async function refreshRegistrationActions(force=false){
+ if(!sb||!authUser||registrationRequest)return;
+ if(!force&&Date.now()-registrationLastFetch<15000)return;
+ registrationRequest=true;registrationLastFetch=Date.now();const user=authUser.id;
+ try{const {data:result,error}=await sb.rpc('optsch_cup_registration_state',{p_comp:'ohc'});if(authUser?.id!==user)return;if(error)throw error;registrationSnapshot={...result,userId:user,offset:Date.parse(result.server_now)-Date.now()};}
+ catch{registrationSnapshot=null;}finally{registrationRequest=false;paintRegistrationActions();}
+}
+function registrationActionsHtml(){return '<section id="registrationActions" class="panel" hidden></section>';}
 function render(){
  const routes={
   overzicht:overview,deelnemers:playersView,schema:function(){return withRoundFilter(scheduleView(),'schema')},
@@ -1839,7 +1864,8 @@ function render(){
  const admin=tab==='beheer'||tab.startsWith('beheer-');
  $('main').innerHTML=(tab==='overzicht'?'':pageHead(tab))+
   (info?subNavigation(infoNavigation.filter(([id])=>id!=='prijzen'||isAdmin),tab):admin?subNavigation(adminNavigation,tab):'')+
-  (tab==='deelnemers'||tab==='overzicht'||tab==='beheer-deelnemers'||tab==='beheer-import'||tab==='beheer-instellingen'?'<section class="panel"><a class="btn alt" href="../inschrijven/?competitie=ohc">Inschrijven, afmelden en wachtlijst</a></section>':'')+routes[tab]();
+  (tab==='deelnemers'||tab==='overzicht'||tab==='beheer-deelnemers'||tab==='beheer-import'||tab==='beheer-instellingen'?registrationActionsHtml():'')+routes[tab]();
+ paintRegistrationActions();void refreshRegistrationActions();
  if(tab==='boom'||(tab==='archief'&&archiveRecord&&archiveSection==='boom'))requestAnimationFrame(()=>{drawBracketConnections();centerBracketOnFinal()});
  if(tab==='delen')requestAnimationFrame(()=>void updateSharePreview());
 }
@@ -2247,6 +2273,7 @@ function exportJson(){if(!isAdmin||archiveReadonly)return;const blob=new Blob([J
 function resetAll(){if(!isAdmin||!confirm('Loting, speeldata en uitslagen definitief wissen? De deelnemers blijven behouden.'))return;data.draw=[];data.results={};data.schedule={};data.settings.resultText={};data.settings.status='Inschrijving open';editPlayer=null;save();render();notify('Loting en uitslagen gewist. De vastgestelde speelperiodes blijven behouden.')}
 addEventListener('resize',()=>{if(tab==='boom')requestAnimationFrame(drawBracketConnections)});
 addEventListener('hashchange',()=>{const next=location.hash.slice(1);if(next!==tab){tab=next;render()}});
+if(typeof window.setInterval==='function'){window.setInterval(()=>{paintRegistrationActions();if(!document.hidden)void refreshRegistrationActions();},1000);}
 initialize();
 </script>
 </body>
