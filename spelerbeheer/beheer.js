@@ -65,15 +65,21 @@ async function loadExternal(source){
 const aliasLabels={ranking:'Ranking',osc:'OSC',ohc:'OHC'};
 let registerRows=[];
 function filterRegister(rows,search='',source='',account=''){
- const query=String(search).trim().toLocaleLowerCase('nl-NL').normalize('NFD').replace(/\p{Diacritic}/gu,'');
- return rows.filter(p=>(!query||String(p.name).toLocaleLowerCase('nl-NL').normalize('NFD').replace(/\p{Diacritic}/gu,'').includes(query))&&(!source||p.sources.includes(source))&&(!account||p.has_account===(account==='yes')));
+ const normalize=value=>String(value??'').trim().toLocaleLowerCase('nl-NL').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+ const query=normalize(search);
+ return rows.filter(p=>(!query||[p.name,...(p.accounts||[]).flatMap(a=>[a.name,a.email])].some(value=>normalize(value).includes(query)))&&(!source||p.sources.includes(source))&&(!account||p.has_account===(account==='yes')));
+}
+function renderAccountDetails(p){
+ if(!p.has_account)return '';
+ const accounts=Array.isArray(p.accounts)?p.accounts:[];
+ return accounts.length?accounts.map(a=>'<div class="muted tiny" style="overflow-wrap:anywhere"><strong>Websiteaccount:</strong> '+esc(a.name||'Naam niet ingevuld')+(a.email?' · '+esc(a.email):' · Geen e-mailadres beschikbaar')+'</div>').join(''):'<p class="muted tiny">Accountgegevens niet beschikbaar.</p>';
 }
 function renderRegister(){
  const rows=filterRegister(registerRows,$('register-search').value,$('register-source').value,$('register-account').value);
  const linked=registerRows.filter(p=>p.has_account).length;
  $('register-total').textContent='('+registerRows.length+')';
  $('register-summary').textContent=rows.length+' van '+registerRows.length+' spelers · '+linked+' met account · '+(registerRows.length-linked)+' zonder account';
- $('register-rows').innerHTML=rows.length?rows.map(p=>'<article class="request-row"><strong>'+esc(p.name)+'</strong><p class="muted tiny">'+esc(p.sources.map(s=>aliasLabels[s]||s).join(' · '))+' · '+(p.has_account?'Account gekoppeld':'Geen websiteaccount')+'</p></article>').join(''):'<p class="empty">Geen spelers gevonden.</p>';
+ $('register-rows').innerHTML=rows.length?rows.map(p=>'<article class="request-row"><strong>'+esc(p.name)+'</strong><p class="muted tiny">'+esc(p.sources.map(s=>aliasLabels[s]||s).join(' · '))+' · '+(p.has_account?'Account gekoppeld':'Geen websiteaccount')+'</p>'+renderAccountDetails(p)+'</article>').join(''):'<p class="empty">Geen spelers gevonden.</p>';
 }
 async function loadRegister(){
  if(!canGeneral)return;

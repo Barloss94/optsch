@@ -15,7 +15,9 @@ BEGIN
    SELECT player_id,jsonb_agg(source ORDER BY source) AS sources FROM sources GROUP BY player_id
   )
   SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',p.display_name,'sources',g.sources,
-   'has_account',EXISTS(SELECT 1 FROM public.optsch_account_players a WHERE a.player_id=p.id))
+   'has_account',EXISTS(SELECT 1 FROM public.optsch_account_players a WHERE a.player_id=p.id),
+   'accounts',COALESCE((SELECT jsonb_agg(jsonb_build_object('name',coalesce(nullif(btrim(pr.display_name),''),nullif(btrim(concat_ws(' ',pr.first_name,pr.last_name)),'')), 'email',pr.email) ORDER BY pr.display_name,pr.id)
+    FROM public.optsch_account_players a JOIN public.profiles pr ON pr.id=a.user_id WHERE a.player_id=p.id),'[]'::jsonb))
    ORDER BY lower(p.display_name),p.id),'[]'::jsonb)
   FROM grouped g JOIN public.optsch_players p ON p.id=g.player_id
   WHERE p.display_name<>'Cashgame-deelnemer'
