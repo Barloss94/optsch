@@ -1,24 +1,25 @@
 <!doctype html>
 <html lang="nl"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#102019">
+<meta name="theme-color" content="#0b111c">
 <title>OPTSCH | Ranking · OSC · Heads-Up Cup · Supercup</title>
 <meta name="description" content="OPTSCH: één ingang voor Ranking, OSC, Heads-Up Cup en Supercup.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./optsch-icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./app.css">
+
+<link rel="stylesheet" href="./app.css?v=avengers1">
 <script defer src="./optsch-supabase.js?v=3"></script>
 <script defer src="./app.js?v=3"></script>
-</head><body>
+<link rel="icon" type="image/png" href="./optsch-logo.png">
+<link rel="stylesheet" href="./optsch-theme.css?v=1">
+</head><body class="optsch-central">
 <div class="site"><header class="header">
-<div class="wordmark"><span class="mark">O</span><div><strong>OPTSCH</strong><small>POKERCOMPETITIES</small></div></div>
+<div class="wordmark"><img class="optsch-home-brand" src="./optsch-logo.png" alt="" width="76" height="76"><div><strong>OPTSCH</strong><small>POKER</small></div></div>
 <div class="session-area"><span id="session-name"></span><button id="logout" type="button" class="minimal" hidden>Uitloggen</button></div>
 </header>
 <main id="main">
-<section class="hero"><p class="eyebrow">Eén club. Alle competities.</p>
+<section class="hero optsch-home-hero"><div class="hero-copy"><p class="eyebrow">Eén club. Alle competities.</p>
 <h1>Welkom bij <span>OPTSCH</span></h1>
-<p>Bekijk je competities, resultaten en seizoensarchieven op één plek. Met één account voor Ranking, OSC, de OPTSCH Heads-Up Cup en de Supercup.</p>
-</section>
+<p>Bekijk je competities, resultaten en seizoensarchieven op één plek. Met één account voor Ranking, OSC, de OPTSCH Heads-Up Cup en de Supercup.</p></div><img class="optsch-hero-logo" src="./optsch-logo.png" alt="OPTSCH Poker" width="300" height="300"></section>
 <div id="status" class="status" role="status">Toegang controleren…</div>
 <section id="login-panel" class="auth-panel" hidden>
 <h2>Inloggen</h2><p>Gebruik je bestaande OPTSCH Ranking-inloggegevens.</p>

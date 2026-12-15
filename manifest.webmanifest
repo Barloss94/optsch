@@ -5,15 +5,21 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#12251a",
-  "background_color": "#0e1b14",
+  "theme_color": "#0b111c",
+  "background_color": "#0b111c",
   "lang": "nl",
   "icons": [
+    {
+      "src": "optsch-logo.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "optsch-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }

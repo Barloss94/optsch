@@ -1,0 +1,13 @@
+/* Central OPTSCH identity, loaded only by umbrella pages. */
+body.optsch-central{background:radial-gradient(ellipse at 75% 0%,rgba(54,128,220,.17),transparent 42rem),linear-gradient(150deg,#111a2b,#0b111c 65%,#080d16);min-height:100vh}
+.optsch-central .optsch-sub-brand{display:inline-flex;align-items:center;gap:10px;min-width:0;color:var(--ink,#f2f5fa);text-decoration:none;font-size:13px;font-weight:800;letter-spacing:.045em}
+.optsch-central .optsch-sub-brand img{display:block;width:64px;height:64px;object-fit:contain;flex:none}
+.optsch-central .topbar{padding:10px 0;flex-wrap:wrap}
+.optsch-central .hero h1{color:#e0e7f2}
+.optsch-central :is(.panel,.auth-panel,.notice,.archive-panel,.note){box-shadow:0 6px 24px #0002}
+.optsch-central :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid #8ec9ff;outline-offset:3px}
+.optsch-central :is(input[type=checkbox],input[type=radio]){accent-color:#8ec9ff}
+.optsch-central .hero p:not(.eyebrow){color:var(--muted)}
+.optsch-central .hero h1 span{color:#8ec9ff}
+.optsch-central .topbar>a{font-weight:650}
+@media(max-width:540px){.optsch-central .optsch-sub-brand img{width:48px;height:48px}.optsch-central .optsch-sub-brand{font-size:11px}}
