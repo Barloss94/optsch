@@ -272,6 +272,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
         )}
       </div>
 
+      {mode === 'login' && <a href="../?wachtwoord=vergeten">Wachtwoord vergeten?</a>}
       <button
         onClick={changeMode}
         style={{

@@ -29,7 +29,7 @@ export default function PotView({
 
   return (
     <>
-      <h2>Finalepot overzicht</h2>
+      <h2>Vereffeningen finale</h2>
 
       <div
         style={{
@@ -109,7 +109,7 @@ export default function PotView({
 
         <div>
           <h3>
-            Correcties finalepot
+            Correcties vereffening finale
           </h3>
 
           <div

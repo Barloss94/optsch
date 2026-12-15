@@ -9,7 +9,7 @@ const OHC_SHARE_TYPES={
  schema:{label:'Speelschema',title:'SPEELSCHEMA'},
  uitslagen:{label:'Uitslagen',title:'UITSLAGEN'},
  deelnemers:{label:'Deelnemersoverzicht',title:'DEELNEMERS'},
- prijzen:{label:'Prijzenoverzicht',title:'PRIJZENPOT'},
+ prijzen:{label:'Vereffeningenoverzicht',title:'VEREFFENINGEN'},
  kalender:{label:'Speelkalender per maand',title:'SPEELKALENDER'},
  'kalender-volledig':{label:'Volledige speelagenda',title:'COMPLETE SPEELKALENDER'}
 };
@@ -27,12 +27,13 @@ let ohcSharePoster=null,ohcShareRenderId=0;
 let ohcSharePosterKey='';
 
 function openShare(type='loting',round=null){
- if(!authUser)return;
+ if(!authUser||!isAdmin)return;
  if(OHC_SHARE_TYPES[type]&&(type!=='prijzen'||isAdmin))ohcShareType=type;
  if(round!==null&&Number.isInteger(Number(round)))ohcShareRound=Math.max(0,Number(round));
  setTab('delen');
 }
 function shareView(){
+ if(!isAdmin)return '<section class="panel"><h2>Geen toegang</h2><p>Alleen beheerders kunnen overzichten downloaden.</p></section>';
  if(ohcShareType==='prijzen'&&!isAdmin){ohcShareType='loting';ohcSharePoster=null;ohcSharePosterKey='';}
  const rounds=bracket().length;
  const roundTypes=['loting','schema','uitslagen'].includes(ohcShareType);
@@ -92,6 +93,7 @@ function changeShareRound(index){
  render();
 }
 function shareActiveInfo(){
+ if(!isAdmin)return null;
  const type=ohcShareType,rounds=bracket();
  if(type==='boom')return rounds.length?{type,round:null,matches:[],rounds,label:'Volledig toernooischema'}:null;
  if(['loting','schema','uitslagen'].includes(type)){
@@ -103,7 +105,7 @@ function shareActiveInfo(){
   if(!data.players.length)return null;
   return {type,matches:[],round:null,label:'Deelnemersoverzicht'};
  }
- if(type==='prijzen')return isAdmin?{type,matches:[],round:null,label:'Prijzenoverzicht'}:null;
+ if(type==='prijzen')return isAdmin?{type,matches:[],round:null,label:'Vereffeningenoverzicht'}:null;
  if(type==='kalender'||type==='kalender-volledig'){
   const all=ohcCalendarEntries();
   if(!all.length)return null;
@@ -209,7 +211,7 @@ function shareBase(ctx,height,logo,info,itemsCount){
   ((getRoundWindows()[info.round]?.label||'')+' · '+itemsCount+' duels'):
   ['kalender','kalender-volledig'].includes(info.type)?
    itemsCount+' duels op '+new Set(info.entries.map(e=>e.date)).size+' speeldagen':
-   info.type==='deelnemers'?itemsCount+' ingeschreven spelers':'Prijzen en uitbetalingen';
+   info.type==='deelnemers'?itemsCount+' ingeschreven spelers':'Vereffeningen';
  shareText(ctx,subtitle,84,274,912,C.pale,25,650);
  ctx.fillStyle='rgba(236,192,128,.5)';ctx.fillRect(84,304,912,2);
  ctx.fillStyle='rgba(236,192,128,.4)';ctx.fillRect(84,height-142,912,2);
@@ -231,8 +233,11 @@ function shareCard(ctx,m,info,x,y,w,h){
  const result=info.type==='uitslagen',win=m.winner;
  const colorA=result&&win&&m.a===win?C.green:C.white;
  const colorB=result&&win&&m.b===win?C.green:m.isBye?C.muted:C.white;
- shareText(ctx,a,xname,y+99,nameWidth,colorA,24,850);
- shareText(ctx,b,xname,y+137,nameWidth,colorB,24,850);
+ const amountA=result?matchSettlement(m,m.a):null,amountB=result?matchSettlement(m,m.b):null;
+ shareText(ctx,a,xname,y+99,nameWidth-(amountA!==null?112:0),colorA,24,850);
+ shareText(ctx,b,xname,y+137,nameWidth-(amountB!==null?112:0),colorB,24,850);
+ if(amountA!==null)shareText(ctx,euros(amountA),x+w-25,y+99,110,C.lightGold,19,900,'right');
+ if(amountB!==null)shareText(ctx,euros(amountB),x+w-25,y+137,110,C.lightGold,19,900,'right');
  ctx.fillStyle='rgba(189,172,197,.25)';ctx.fillRect(x+25,y+151,w-50,1);
  let detail='',score='';
  const scheduled=data.schedule[m.id];
@@ -271,14 +276,14 @@ function sharePlayersPoster(ctx,info){
  });
 }
 function sharePrizesPoster(ctx){
- if(!isAdmin)throw Error('Alleen beheerders kunnen financiële overzichten maken.');
+ if(!isAdmin)throw Error('Alleen beheerders kunnen vereffeningsoverzichten maken.');
  const C=OHC_SHARE_COLORS;
  const count=data.players.length,exact=count>=17&&count<=32;
  const info=projectedPrizes(exact?count:32,data.settings);
- const names=['1E PRIJS','2E PRIJS','3E PRIJS','4E PRIJS',
+ const names=['1E PLAATS','2E PLAATS','3E PLAATS','4E PLAATS',
   'GEDEELD 5E','GEDEELD 5E','GEDEELD 5E','GEDEELD 5E'];
  shareFillRound(ctx,86,343,908,135,17,'rgba(38,30,38,.94)','rgba(222,174,104,.6)',2);
- shareText(ctx,exact?'VOORLOPIGE NETTO PRIJZENPOT':'REKENVOORBEELD • 32 SPELERS',113,387,855,C.muted,23,800);
+ shareText(ctx,exact?'VOORLOPIGE NETTO VEREFFENINGEN':'REKENVOORBEELD • 32 SPELERS',113,387,855,C.muted,23,800);
  shareText(ctx,euros(info.netPrizeCents),113,452,855,C.lightGold,52,950);
  names.forEach((label,i)=>{
   const x=86+(i%2)*462,y=515+Math.floor(i/2)*165,w=446;
@@ -598,6 +603,7 @@ async function updateSharePreview(){
  }
 }
 async function sharePosterBlob(){
+ if(!isAdmin)throw Error('Alleen beheerders kunnen overzichten downloaden.');
  const info=shareActiveInfo();
  if(!info)throw Error('Er zijn nog geen gegevens beschikbaar.');
  const key=shareContextKey(info);
@@ -615,7 +621,7 @@ function saveShareBlob(blob,filename){
  setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 async function downloadSharePoster(){
- if(!authUser||ohcShareBusy)return;
+ if(!authUser||!isAdmin||ohcShareBusy)return;
  ohcShareBusy=true;shareStatus('PNG maken…');
  try{
   const {blob,filename}=await sharePosterBlob();
@@ -625,7 +631,7 @@ async function downloadSharePoster(){
  finally{ohcShareBusy=false}
 }
 async function sharePosterNative(){
- if(!authUser||ohcShareBusy)return;
+ if(!authUser||!isAdmin||ohcShareBusy)return;
  ohcShareBusy=true;shareStatus('Deelbare afbeelding maken…');
  try{
   const {blob,filename,info}=await sharePosterBlob();

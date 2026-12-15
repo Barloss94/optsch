@@ -794,7 +794,7 @@ export default function MyStatsView({
       {financialStatsEnabled && (
         <>
           <h3 style={sectionTitleStyle}>
-            Financieel
+            Vereffeningen
           </h3>
 
           <div

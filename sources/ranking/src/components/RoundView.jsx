@@ -361,6 +361,7 @@ export default function RoundView({
 
   const handleDownloadRoundCSV =
     () => {
+      if (!canViewRoundPrizes) return;
       if (filledRows.length === 0) {
         alert(
           'Er is nog geen rondeuitslag om te downloaden.'
@@ -1463,7 +1464,7 @@ export default function RoundView({
               marginBottom: 12
             }}
           >
-            <button
+            {canViewRoundPrizes && <button
               type="button"
               onClick={
                 handleDownloadRoundCSV
@@ -1474,7 +1475,7 @@ export default function RoundView({
               }
             >
               📄 CSV downloaden
-            </button>
+            </button>}
           </div>
 
           <div id="round-export">

@@ -69,7 +69,7 @@ export default function PaymentsView({
 
   return (
     <>
-      <h2>Openstaande buy-ins</h2>
+      <h2>Openstaande vereffeningen</h2>
 
       <div style={{ color: '#aaa', marginBottom: 16 }}>
         Dit overzicht toont spelers die nog moeten betalen of restitutie moeten krijgen.
@@ -84,7 +84,7 @@ export default function PaymentsView({
         }}
       >
         <div style={{ background: '#181818', borderRadius: 10, padding: 14 }}>
-          <div style={{ color: '#aaa', fontSize: 12 }}>Openstaande buy-ins</div>
+          <div style={{ color: '#aaa', fontSize: 12 }}>Openstaande vereffeningen</div>
           <div
             style={{
               fontSize: 28,
@@ -133,7 +133,7 @@ export default function PaymentsView({
             fontWeight: 800
           }}
         >
-          ✅ Geen openstaande buy-ins of restituties.
+          ✅ Geen openstaande vereffeningen.
         </div>
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>

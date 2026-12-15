@@ -275,6 +275,7 @@ export default function FinalistsView({
 
   const exportFinalistsImage =
     async () => {
+      if (!isAdmin) return;
       const element =
         document.getElementById(
           'finalists-export'
@@ -550,14 +551,14 @@ export default function FinalistsView({
             </button>
           )}
 
-          <button
+          {isAdmin && <button
             type="button"
             onClick={
               exportFinalistsImage
             }
           >
             📸 Download overzicht
-          </button>
+          </button>}
         </div>
       </div>
 

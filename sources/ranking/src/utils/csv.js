@@ -371,7 +371,7 @@ export const downloadRoundResultsCSV = ({
 
   if (includePrizes) {
     headers.push(
-      'Prijs'
+      'Vereffening (♤)'
     );
   }
 
@@ -440,7 +440,7 @@ export const downloadTeamEventResultsCSV = ({
         'Basispunten',
         'Bonuspunten',
         'Totaalpunten',
-        'Prijs'
+        'Vereffening (♤)'
       ]);
 
       const results =

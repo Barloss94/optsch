@@ -14,7 +14,7 @@ import {
 } from '../utils/csv';
 
 export default function RankingTable({
-  periodRankings = [], directPeriodFinalists = false,
+  isAdmin = false, periodRankings = [], directPeriodFinalists = false,
   reservePool = null, nextUp = undefined, periodChampionIds = [],
   maxFinalists = MAX_FINALISTS,
   maxWaitlist = MAX_WAITLIST,
@@ -353,6 +353,7 @@ export default function RankingTable({
 
   const handleDownloadRankingCSV =
     () => {
+      if (!isAdmin) return;
       if (
         ranking.length === 0
       ) {
@@ -409,7 +410,7 @@ export default function RankingTable({
           Algemene stand
         </h2>
 
-        <button
+        {isAdmin && <button
           type="button"
           className="ranking-download-button"
           onClick={
@@ -420,7 +421,7 @@ export default function RankingTable({
           }
         >
           📄 CSV downloaden
-        </button>
+        </button>}
       </div>
 
       <div

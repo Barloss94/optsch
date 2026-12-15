@@ -51,7 +51,7 @@ export default function PayoutsTab({ season, players, sngs }) {
 
   return (
     <div className="card">
-      <h2>Prijzenverdeling</h2>
+      <h2>Vereffeningen</h2>
 
       <p style={{ color: "#9fb3c8" }}>
         Overzicht van de brutopot, kosten, nettopot en de verdeling per ronde en per SNG.

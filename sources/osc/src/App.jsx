@@ -23,7 +23,7 @@ const tabs = [
   ["spelersoverzicht", "Spelers overzicht"],
   ["loting", "Loting"],
   ["uitslagen", "Uitslagen"],
-  ["payouts", "Prijzen"],
+  ["payouts", "Vereffeningen"],
   ["sngs", "SNG’s"],
   ["exports", "Exports"],
   ["logs", "Logs"],
@@ -517,6 +517,7 @@ function AuthScreen() {
         <p>Log in met het account en wachtwoord van OPTSCH Ranking.
           OSC gebruikt nu dezelfde beveiligde inlogdatabase.</p>
         <LoginForm />
+        <p><a href="../?wachtwoord=vergeten">Wachtwoord vergeten?</a></p>
         <p>Accounts en beheerdersrechten worden centraal door OPTSCH beheerd.</p>
       </div>
     </div>

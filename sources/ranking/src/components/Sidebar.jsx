@@ -25,8 +25,8 @@ export default function Sidebar({
     ...(canSubmitResults ? [['delegated-results','📝','Rankinguitslag toevoegen','Voer een voorrondeuitslag in.']] : []),
     ...(isAdmin ? [
       ['players','👤','Spelerbeheer','Spelers toevoegen en beheren.'],
-      ['pot','♤','Finalepot','Opbouw, inkomsten en uitgaven.'],
-      ...(paymentsEnabled ? [['payments','💳','Openstaande buy-ins','Bekijk betalingen en openstaande bedragen.']] : []),
+      ['pot','♤','Vereffeningen finale','Opbouw, inkomsten en uitgaven.'],
+      ...(paymentsEnabled ? [['payments','💳','Openstaande vereffeningen','Bekijk openstaande bedragen en afhandelingen.']] : []),
       ['aliases','🏷','Aliasbeheer','Beheer alternatieve spelersnamen.'],
       ...(canManageUsers ? [['users','👥','Gebruikersbeheer','Accounts en registraties'+(registrationNotificationCount>0?' · '+registrationNotificationCount+' nieuw':'')+'.']] : []),
       ['audit','📋','Auditlog','Bekijk geregistreerde wijzigingen.'],

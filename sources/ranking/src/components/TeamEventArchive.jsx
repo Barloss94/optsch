@@ -131,7 +131,7 @@ export default function TeamEventArchive({
                     <th style={cell}>Basispunten</th>
                     <th style={cell}>Bonus</th>
                     <th style={cell}>Totaal</th>
-                    {isAdmin && <th style={cell}>Prijs</th>}
+                    {isAdmin && <th style={cell}>Vereffening</th>}
                   </tr>
                 </thead>
                 <tbody>

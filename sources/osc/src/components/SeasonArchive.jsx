@@ -49,7 +49,7 @@ export default function SeasonArchive({ season, players = [], sngs = [] }) {
             </button>
           ))}
           <button type="button" className={showFinances ? "primary" : ""}
-            onClick={() => setShowFinances(true)}>Prijzen en potten</button>
+            onClick={() => setShowFinances(true)}>Vereffeningen</button>
         </div>
 
         {!showFinances ? (

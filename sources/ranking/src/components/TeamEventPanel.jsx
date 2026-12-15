@@ -651,6 +651,7 @@ export default function TeamEventPanel({
 
   const handleDownloadTeamEventCSV =
     () => {
+      if (!canViewRoundPrizes) return;
       if (
         teamEventPlayers.length ===
           0 &&
@@ -861,7 +862,7 @@ export default function TeamEventPanel({
                 'wrap'
             }}
           >
-            <button
+            {canViewRoundPrizes && <button
               type="button"
               onClick={
                 handleDownloadTeamEventCSV
@@ -874,7 +875,7 @@ export default function TeamEventPanel({
               }
             >
               📄 CSV downloaden
-            </button>
+            </button>}
 
             {round.double_points && (
               <div

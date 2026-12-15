@@ -621,7 +621,7 @@ export default function ExportsTab({ season, players = [], sngs }) {
       <ExportShell
         title={
           withMoney
-            ? `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN + PRIJZEN`
+            ? `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN + VEREFFENINGEN`
             : `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN`
         }
         subtitle={`${roundSngs.length} SNG’s • ${allPlayersCount} spelers`}
@@ -784,7 +784,7 @@ export default function ExportsTab({ season, players = [], sngs }) {
 
     return (
       <ExportShell
-        title={withMoney ? "SPELERS + PRIJZEN" : "SPELERS OVERZICHT"}
+        title={withMoney ? "SPELERS + VEREFFENINGEN" : "SPELERS OVERZICHT"}
         subtitle={
           withMoney
             ? `${playerRows.length} spelers • ${activeCount} actief • ${formatEuro(
@@ -903,12 +903,12 @@ export default function ExportsTab({ season, players = [], sngs }) {
           >
             <option value="loting">Loting</option>
             <option value="uitslagen">Uitslagen</option>
-            <option value="uitslagen_geld">Uitslagen met geldbedragen</option>
+            <option value="uitslagen_geld">Uitslagen met vereffeningen</option>
             <option value="geplaatsten">Geplaatste spelers</option>
             <option value="sng_overzicht">SNG overzicht</option>
             <option value="spelersoverzicht">Spelersoverzicht</option>
             <option value="spelersoverzicht_geld">
-              Spelersoverzicht met geldbedragen
+              Spelersoverzicht met vereffeningen
             </option>
           </select>
         </div>

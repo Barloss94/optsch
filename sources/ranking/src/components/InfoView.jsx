@@ -86,7 +86,7 @@ export default function InfoView({
     'Nieuwe rankingrondes aanmaken.',
     'Spelers volledig beheren.',
     'Rondes volledig verwijderen.',
-    'Openstaande buy-ins en betalingen beheren.',
+    'Openstaande vereffeningen en betalingen beheren.',
     'De finalepot en finale-uitgaven beheren.',
     'Gebruikers, rollen en spelerskoppelingen beheren.',
     'Aliasbeheer gebruiken.',
@@ -516,8 +516,7 @@ export default function InfoView({
                   afgehandeld markeren.
                 </li>
                 <li>
-                  Persoonlijke financiële
-                  statistieken voor een gekoppelde
+                  Persoonlijke vereffeningsstatistieken voor een gekoppelde
                   speler afzonderlijk in- of
                   uitschakelen.
                 </li>
@@ -539,13 +538,13 @@ export default function InfoView({
 
             <div style={cardStyle}>
               <h3 style={titleStyle}>
-                Betalingen beheren
+                Vereffeningen beheren
               </h3>
 
               <p style={textStyle}>
                 Op een ronde kun je deelnemers en
                 hun buy-ins beheren. Daarnaast is
-                Openstaande buy-ins beschikbaar
+                Openstaande vereffeningen beschikbaar
                 voor een totaaloverzicht van nog
                 niet verwerkte betalingen.
               </p>

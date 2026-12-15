@@ -95,8 +95,8 @@ function renderHistory(){
  body+='<p class="muted tiny">Beste '+esc(limit)+' resultaten tellen mee. Team Event telt één keer mee, op basis van de teampunten.</p>';
  if(duplicate)body+='<p class="feedback error">Er zijn meerdere uitslagen voor dezelfde ronde gekoppeld. Laat de beheerder dit controleren voordat je het puntentotaal gebruikt.</p>';
  if(x.snapshot_position!=null)body+='<p>Ranglijstpositie bij kwalificatie: <strong>'+esc(position(x.snapshot_position))+'</strong></p>';
- if(x.finale?.length)body+='<h3>Rankingfinale</h3>'+table(['Eindpositie',...(money?['Prijs']:[])],x.finale.map(r=>[position(r.position),...(money?[euro(r.prize)]:[])]));
- body+='<h3>Alle voorrondes</h3>'+table(['Ronde','Datum','Plaats','Punten','Meetellend',...(money?['Prijs']:['ITM'])],rows.map(r=>['Ronde '+r.round+(r.kind==='team_event'?' · Team Event':r.double_points?' · Dubbel':''),shortDate(r.date),r.kind==='team_event'?'Team '+position(r.team_position)+' · individueel '+position(r.position)+(r.field_size?' / '+r.field_size:''):position(r.position)+(r.field_size?' / '+r.field_size:''),number(r.points),duplicate?'—':countedRounds.has(r.round)?'Ja':'Nee',...(money?[euro(r.prize)]:[r.itm?'Ja':'Nee'])]));
+ if(x.finale?.length)body+='<h3>Rankingfinale</h3>'+table(['Eindpositie',...(money?['Vereffening']:[])],x.finale.map(r=>[position(r.position),...(money?[euro(r.prize)]:[])]));
+ body+='<h3>Alle voorrondes</h3>'+table(['Ronde','Datum','Plaats','Punten','Meetellend',...(money?['Vereffening']:['ITM'])],rows.map(r=>['Ronde '+r.round+(r.kind==='team_event'?' · Team Event':r.double_points?' · Dubbel':''),shortDate(r.date),r.kind==='team_event'?'Team '+position(r.team_position)+' · individueel '+position(r.position)+(r.field_size?' / '+r.field_size:''):position(r.position)+(r.field_size?' / '+r.field_size:''),number(r.points),duplicate?'—':countedRounds.has(r.round)?'Ja':'Nee',...(money?[euro(r.prize)]:[r.itm?'Ja':'Nee'])]));
  }else if(module==='osc'){
  const rows=x.results||[],played=rows.filter(r=>Number(r.position)>0),money=history.osc_financial_enabled===true;
  const completed=r=>String(r.status||'').toLowerCase()==='afgerond';
@@ -108,7 +108,7 @@ function renderHistory(){
  };
  body=stats([['Gespeelde SNG’s',number(played.length)],['Overwinningen',number(played.filter(r=>Number(r.position)===1).length)],['Door naar volgende ronde',number(played.filter(r=>r.round!=='finale'&&r.qualified===true).length)]]);
  body+='<p class="muted tiny">De tafelplaats geldt alleen voor de gespeelde SNG. Pas in de finale wordt de eindpositie van het OSC-seizoen bepaald.</p>';
- body+=table(['Ronde / tafel','Datum','Tafelplaats','Status','Resultaat',...(money?['Prijs']:[])],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),resultLabel(r),...(money?[euro(r.prize)]:[])]));
+ body+=table(['Ronde / tafel','Datum','Tafelplaats','Status','Resultaat',...(money?['Vereffening']:[])],rows.map(r=>[r.title||r.round||'OSC',shortDate(r.date),position(r.position)+(r.field_size?' / '+r.field_size:''),statusLabel(r),resultLabel(r),...(money?[euro(r.prize)]:[])]));
  }else if(module==='ohc'){
  const rows=x.results||[],wins=rows.filter(r=>r.outcome==='Gewonnen').length,losses=rows.filter(r=>r.outcome==='Verloren').length;
  body=stats([['Gespeelde duels',number(wins+losses)],['Gewonnen',number(wins)],['Verloren',number(losses)]]);

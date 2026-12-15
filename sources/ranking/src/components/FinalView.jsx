@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import html2canvas from 'html2canvas';
+import { downloadCSV } from '../utils/csv';
 
 import {
   thStyle,
@@ -132,7 +133,7 @@ export default function FinalView({
 
   const downloadFinalResults = async () => {
     const element = document.getElementById('final-results-export');
-    if (!element || !completeResults || exportingResults) return;
+    if (!isAdmin || !element || !completeResults || exportingResults) return;
     setExportingResults(true);
     setShareMessage('');
     try {
@@ -147,7 +148,7 @@ export default function FinalView({
           card.style.width = '760px';
           card.style.maxWidth = 'none';
           card.style.margin = '0';
-          card.querySelectorAll('[data-financial]').forEach(node => node.remove());
+
         }
       });
       const link = document.createElement('a');
@@ -162,8 +163,14 @@ export default function FinalView({
     }
   };
 
+  const downloadFinalCSV = () => {
+    if (!isAdmin || !completeResults) return;
+    downloadCSV({filename:'optsch-ranking-finale-2026-uitslag.csv',rows:[
+      ['Positie','Speler','Vereffening (♤)'], ...rankedResults.map(row=>[row.position,row.player_name,row.prize])
+    ]});
+  };
   const copyFinalResults = async () => {
-    if (!completeResults) return;
+    if (!isAdmin || !completeResults) return;
     const message = [
       '🏆 *OPTSCH RANKING FINALE 2026 – UITSLAG*',
       FINAL_DATE_LABEL,
@@ -215,6 +222,7 @@ export default function FinalView({
 
   const downloadFinalOverview =
     async () => {
+      if (!isAdmin) return;
       const element =
         document.getElementById(
           'final-overview-export'
@@ -305,14 +313,14 @@ export default function FinalView({
           </div>
         </div>
 
-        <button
+        {isAdmin && <button
           type="button"
           onClick={
             downloadFinalOverview
           }
         >
           📸 Download finale-overzicht
-        </button>
+        </button>}
       </div>
 
       <div
@@ -753,15 +761,16 @@ export default function FinalView({
       </div>
 
       <section style={{ margin: '0 auto 28px', maxWidth: 760 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+        {isAdmin && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           <button type="button" onClick={downloadFinalResults}
             disabled={!completeResults || exportingResults}>
             {exportingResults ? 'Afbeelding maken…' : '📸 Download finale-uitslag'}
           </button>
+          <button type="button" onClick={downloadFinalCSV} disabled={!completeResults}>CSV downloaden</button>
           <button type="button" onClick={copyFinalResults} disabled={!completeResults}>
             📋 Kopieer uitslag voor WhatsApp
           </button>
-        </div>
+        </div>}
         {shareMessage && <div role="status" style={{ marginBottom: 12 }}>{shareMessage}</div>}
         {!completeResults && <p style={{ color: '#aaa', marginBottom: 12 }}>
           De uitslag kan worden gedeeld zodra alle eindposities zijn ingevuld
@@ -786,18 +795,18 @@ export default function FinalView({
             borderBottom: '1px solid #66552b', marginBottom: 12 }}>
             <div><div style={{ fontSize: 12, color: '#cfcfcf' }}>Finalisten</div>
               <strong style={{ fontSize: 20 }}>{finalList.length}</strong></div>
-            {isAdmin && <div data-financial style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: 12, color: '#cfcfcf' }}>{completeResults ? 'Totale prijzenpot' : 'Ingevulde prijzen'}</div>
+            {isAdmin && <div data-settlement style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: 12, color: '#cfcfcf' }}>{completeResults ? 'Totale vereffening' : 'Ingevulde vereffeningen'}</div>
               <strong style={{ fontSize: 22, color: '#ffd740' }}>{formatResultPrize(awardedTotal)}</strong>
             </div>}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 15 }}>
-            <colgroup><col style={{ width: '16%' }} /><col />{isAdmin && <col data-financial style={{ width: '26%' }} />}</colgroup>
+            <colgroup><col style={{ width: '16%' }} /><col />{isAdmin && <col data-settlement style={{ width: '26%' }} />}</colgroup>
             <thead>
               <tr style={{ color: '#ff8b38', fontSize: 12, textTransform: 'uppercase' }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>#</th>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>Speler</th>
-                {isAdmin && <th data-financial scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Prijs</th>}
+                {isAdmin && <th data-settlement scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Vereffening</th>}
               </tr>
             </thead>
             <tbody>
@@ -811,7 +820,7 @@ export default function FinalView({
                 }}>
                   <td style={{ padding: '9px 5px' }}>{row.position}</td>
                   <td style={{ padding: '9px 5px', overflowWrap: 'break-word' }}>{row.player_name}</td>
-                  {isAdmin && <td data-financial style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
+                  {isAdmin && <td data-settlement style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
                     color: row.prize ? '#ffd740' : '#aaa', fontWeight: row.prize ? 800 : 400 }}>
                     {formatResultPrize(row.prize)}
                   </td>}
@@ -942,7 +951,7 @@ export default function FinalView({
                   color: '#aaa'
                 }}
               >
-                Netto finalepot
+                Netto vereffening finale
               </div>
               <div
                 style={{
@@ -969,7 +978,7 @@ export default function FinalView({
                   marginTop: 0
                 }}
               >
-                Uitbetaling
+                Vereffeningen
               </h3>
 
               <div

@@ -58,7 +58,7 @@ test('De deelpagina toont exporttypes en rondekeuze zoals OSC',()=>{
  assert.match(markup,/Speelschema/);
  assert.match(markup,/Uitslagen/);
  assert.match(markup,/Deelnemersoverzicht/);
- assert.match(markup,/Prijzenoverzicht/);
+ assert.match(markup,/Vereffeningenoverzicht/);
  assert.match(markup,/ohcShareRound/);
  assert.match(markup,/Download als PNG/);
  assert.match(markup,/Deel afbeelding/);
@@ -97,10 +97,10 @@ test('Deelnemersposter toont alle ingeschreven namen',()=>{
 test('Prijzenposter toont prijzen zonder buy-in en organisatiekosten',()=>{
  seed(32);
  run("ohcShareType='prijzen';buildOhcSharePoster(shareActiveInfo(),null)");
- assert.ok(drawn.some(x=>x.includes('PRIJZENPOT')));
+ assert.ok(drawn.some(x=>x.includes('VEREFFENINGEN')));
  assert.ok(drawn.some(x=>x.includes('♤')));
  assert.ok(!drawn.some(x=>x.includes('€')));
- assert.ok(drawn.includes('1E PRIJS')&&drawn.includes('GEDEELD 5E'));
+ assert.ok(drawn.includes('1E PLAATS')&&drawn.includes('GEDEELD 5E'));
  assert.ok(!drawn.some(x=>/BUY-IN|ORGANISATIEKOSTEN/i.test(x)));
  const prices=run("return projectedPrizes(data.players.length,data.settings)");
  assert.ok(drawn.includes(new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(prices.netPrizeCents/100).replace('€','♤')));
@@ -357,7 +357,8 @@ test('Gewone spelers kunnen geen financieel overzicht of prijzenposter openen',(
  run("isAdmin=false;ohcShareType='prijzen'");
  assert.equal(run("return shareActiveInfo()"),null);
  const markup=run("return shareView()");
- assert.doesNotMatch(markup,/Prijzenoverzicht/);
+ assert.match(markup,/Geen toegang/);
+ assert.doesNotMatch(markup,/Download als PNG/);
  assert.match(run("return prizePanel()"),/Geen toegang/);
  assert.doesNotMatch(run("return prizePanel()"),/♤/);
  assert.throws(()=>run("sharePrizesPoster(null)"),/Alleen beheerders/);

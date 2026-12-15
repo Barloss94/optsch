@@ -8,16 +8,17 @@
 
 <link rel="stylesheet" href="./app.css?v=avengers2">
 <script defer src="./optsch-supabase.js?v=3"></script>
-<script defer src="./app.js?v=3"></script>
+<script defer src="./app.js?v=4"></script>
 <link rel="icon" type="image/png" href="./optsch-logo.png">
 <link rel="stylesheet" href="./optsch-theme.css?v=1">
+<script defer src="./test-roles.js?v=1"></script>
 </head><body class="optsch-central">
 <div class="site"><header class="header">
 <div class="wordmark"><img class="optsch-home-brand" src="./optsch-logo.png" alt="" width="76" height="76"><div><strong>OPTSCH</strong><small>COMPETITIES</small></div></div>
 <div class="session-area"><span id="session-name"></span><button id="logout" type="button" class="minimal" hidden>Uitloggen</button></div>
 </header>
 <main id="main">
-<section class="hero optsch-home-hero"><div class="hero-copy"><p class="eyebrow">Eén club. Alle competities.</p>
+<section class="hero optsch-home-hero"><div class="hero-copy"><p class="eyebrow">Een pagina. Alle competities.</p>
 <h1>Welkom bij <span>OPTSCH</span></h1>
 <p>Bekijk je competities, resultaten en seizoensarchieven op één plek. Met één account voor Ranking, OSC, de OPTSCH Heads-Up Cup en de Supercup.</p></div><img class="optsch-hero-logo" src="./optsch-logo.png" alt="OPTSCH Competities" width="300" height="300"></section>
 <div id="status" class="status" role="status">Toegang controleren…</div>
@@ -27,9 +28,12 @@
 <label>Wachtwoord<input type="password" name="password" autocomplete="current-password" required></label>
 <button class="button primary" type="submit">Inloggen</button></form>
 <p id="login-error" class="error" role="alert"></p>
+<p><a href="?wachtwoord=vergeten" id="forgot-link">Wachtwoord vergeten?</a></p>
 <div class="registration-link"><p>Nog geen OPTSCH-account?</p><a class="button register-button" href="./registreren/">Account aanmaken</a></div>
 <p class="hint">Gasten worden goedgekeurd door een algemene OPTSCH-beheerder (Barry, Jordi of Daniël).</p>
 </section>
+<section id="forgot-panel" class="auth-panel" hidden><h2>Wachtwoord vergeten</h2><p>Vul je e-mailadres in. Als er een account bestaat, ontvang je een herstelmail.</p><form id="forgot-form"><label>E-mailadres<input type="email" name="email" autocomplete="email" required></label><button class="button primary" type="submit">Herstellink aanvragen</button></form><p id="forgot-status" role="status"></p><p><a href="./">Terug naar inloggen</a></p></section>
+<section id="recovery-panel" class="auth-panel" hidden><h2>Nieuw wachtwoord instellen</h2><form id="recovery-form" hidden><label>Nieuw wachtwoord<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label>Herhaal wachtwoord<input type="password" name="confirm" autocomplete="new-password" minlength="8" required></label><button class="button primary" type="submit">Wachtwoord opslaan</button></form><p id="recovery-status" role="status">Herstellink controleren…</p><p><a href="?wachtwoord=vergeten">Nieuwe herstellink aanvragen</a></p></section>
 <section id="pending" class="notice" hidden><h2>Account in behandeling</h2>
 <p>Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p></section>
 <section id="dashboard" hidden>

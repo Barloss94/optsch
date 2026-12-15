@@ -2435,6 +2435,7 @@ export default function App() {
 
           {view === 'total' && (
             <RankingTable
+              isAdmin={isAdmin}
               maxFinalists={season?.max_finalists ?? 27}
               maxWaitlist={season?.max_waitlist ?? 5}
               periodRankings={periodRankings}

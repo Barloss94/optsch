@@ -296,7 +296,7 @@ export default function UserManagementView({ players }) {
               </th>
 
               <th style={thStyle}>
-                Financiële statistieken
+                Vereffeningsstatistieken
               </th>
             </tr>
           </thead>

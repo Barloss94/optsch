@@ -50,7 +50,7 @@ export default function SeasonArchive({
     ['rondes', 'Rondeuitslagen'],
     ...(hasTeamEvent ? [['teams', 'Team Event']] : []),
     ['finale', 'Finale'],
-    ...(isAdmin ? [['financien', 'Financiële historie']] : [])
+    ...(isAdmin ? [['vereffeningen', 'Historische vereffeningen']] : [])
   ];
 
   return (
@@ -123,7 +123,7 @@ export default function SeasonArchive({
               ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={table}>
-                  <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>Punten</th>{isAdmin && <th style={cell}>Prijs</th>}</tr></thead>
+                  <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>Punten</th>{isAdmin && <th style={cell}>Vereffening</th>}</tr></thead>
                   <tbody>
                     {results.map((r) => (
                       <tr key={r.id}>
@@ -161,7 +161,7 @@ export default function SeasonArchive({
         <div style={panel}>
           <h3>Finale {season.year} · einduitslag</h3>
           <table style={table}>
-            <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th>{isAdmin && <th style={cell}>Prijs</th>}</tr></thead>
+            <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th>{isAdmin && <th style={cell}>Vereffening</th>}</tr></thead>
             <tbody>
               {finals.map((r) => (
                 <tr key={r.id}>
@@ -176,16 +176,16 @@ export default function SeasonArchive({
         </div>
       )}
 
-      {section === 'financien' && isAdmin && (
+      {section === 'vereffeningen' && isAdmin && (
         <div style={panel}>
-          <h3>Financiële historie {season.year} · alleen hoofdbeheerder</h3>
+          <h3>Historische vereffeningen {season.year} · alleen hoofdbeheerder</h3>
           <p>Geregistreerde buy-ins: {payments.length} · Rondebetalingen: {roundPayments.length} · Finale-uitgaven: {finalExpenses.length}</p>
           <h4>Finale-uitgaven en toevoegingen</h4>
           <table style={table}>
             <thead><tr><th style={cell}>Omschrijving</th><th style={cell}>Bedrag</th></tr></thead>
             <tbody>{finalExpenses.map((r) => <tr key={r.id}><td style={cell}>{r.label}</td><td style={cell}>{money(r.amount)}</td></tr>)}</tbody>
           </table>
-          <h4>Geregistreerde betalingen</h4>
+          <h4>Geregistreerde vereffeningen</h4>
           <div style={{ maxHeight: 420, overflow: 'auto' }}>
             <table style={table}>
               <thead><tr><th style={cell}>Speler</th><th style={cell}>Bedrag</th><th style={cell}>Status</th></tr></thead>
