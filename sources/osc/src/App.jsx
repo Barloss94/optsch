@@ -447,7 +447,7 @@ function ManagerApp() {
             byeError={byeError}
             season={season}
             rounds={rounds}
-            players={competitionPlayers}
+            players={competitionPlayers.filter(p=>!p.archived_after_account_removal)}
             sngs={sngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
