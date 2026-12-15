@@ -7,6 +7,8 @@ export default function UitslagenTab({
   sngs,
   profile,
   onRefresh,
+  byeIds = [],
+  byeError = null,
 }) {
   return (
     <div
@@ -21,6 +23,8 @@ export default function UitslagenTab({
         players={players}
         sngs={sngs}
         rondeType="voorronde"
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -31,6 +35,8 @@ export default function UitslagenTab({
         players={players}
         sngs={sngs}
         rondeType="kwartfinale"
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -41,6 +47,8 @@ export default function UitslagenTab({
         players={players}
         sngs={sngs}
         rondeType="halve_finale"
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -51,6 +59,8 @@ export default function UitslagenTab({
         players={players}
         sngs={sngs}
         rondeType="finale"
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
