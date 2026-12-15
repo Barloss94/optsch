@@ -90,7 +90,7 @@ async function syncAuthView(){
  loadError=null;
  render();
  try{
-  if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}
+  if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){if(!await globalThis.OPTSCHTerms.require(sb))return;const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}
   await fetchPublic();
   await fetchPrivate();
   subscribeToUpdates();
@@ -114,7 +114,7 @@ async function initialize(){
    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
    if(sessionError)throw sessionError;
    authUser=sessionData.session?.user||null;
-   if(authUser){if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}await fetchPublic();await fetchPrivate();}
+   if(authUser){if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){if(!await globalThis.OPTSCHTerms.require(sb))return;const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}await fetchPublic();await fetchPrivate();}
    if(!window.ohcAuthListener){
      const {data:listener}=sb.auth.onAuthStateChange((event,session)=>{
        const previousUserId=authUser?.id||null;
