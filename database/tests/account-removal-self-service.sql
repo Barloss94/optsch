@@ -1,7 +1,7 @@
 BEGIN;
 DO $$
 DECLARE uid uuid; sid0 uuid; sid1 uuid; c uuid; season_id_test uuid; rid uuid; player_id_test uuid; person_id_test uuid; new_rank uuid; new_person uuid; new_uid uuid;
- choice text; label text; expected text; surname text; i int:=0; previous_count int; test_count int:=0; old_xp int;
+ choice text; label text; expected text; surname text; i int:=0; previous_count int; test_count int:=0; old_xp int; tx uuid;
 BEGIN
  SELECT count(*) INTO previous_count FROM auth.users;
  INSERT INTO public.seasons(name,year,is_active) VALUES('Synthetic deletion verification',2097,false) RETURNING id INTO season_id_test;
@@ -16,6 +16,8 @@ BEGIN
   UPDATE public.profiles SET role='player',player_id=player_id_test WHERE id=uid;
   INSERT INTO public.player_aliases(season_id,player_id,alias_name,source) VALUES(season_id_test,player_id_test,label||' alias','test');
   INSERT INTO public.round_results(season_id,round_id,round_number,position,player_id,player_name,points,prize) VALUES(season_id_test,rid,1,i,player_id_test,label,100-i,0);
+  INSERT INTO public.payment_transactions(season_id,amount,payment_reference,source,status,paid_at) VALUES(season_id_test,7.50,label||' reference','manual','paid',now()) RETURNING id INTO tx;
+  INSERT INTO public.round_payments(transaction_id,season_id,round_id,player_id,amount,status,paid_at) VALUES(tx,season_id_test,rid,player_id_test,7.50,'paid',now());
   INSERT INTO optsch_identity_internal.name_preferences(user_id,choice) VALUES(uid,'full');
   expected:=CASE choice WHEN 'full' THEN label WHEN 'short' THEN optsch_identity_internal.short_display_name(label,'Testverwijdering') ELSE 'Anonieme speler' END;
   INSERT INTO auth.sessions(id,user_id,created_at,updated_at) VALUES(sid0,uid,clock_timestamp()-interval '10 minutes',clock_timestamp()-interval '10 minutes');
@@ -42,6 +44,9 @@ BEGIN
    OR NOT EXISTS(SELECT 1 FROM public.optsch_players WHERE id=person_id_test AND display_name=expected AND archived_after_account_removal)
    OR NOT EXISTS(SELECT 1 FROM public.round_results WHERE player_id=player_id_test AND position=i AND points=100-i AND player_name=expected)
   THEN RAISE EXCEPTION 'Historical result or label incorrect'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.round_payments WHERE player_id=player_id_test AND amount=7.50 AND transaction_id IS NULL AND paid_at IS NULL)
+   OR NOT EXISTS(SELECT 1 FROM public.payment_transactions WHERE id=tx AND amount=7.50 AND payment_reference IS NULL)
+  THEN RAISE EXCEPTION 'Manual participation accounting was not detached'; END IF;
   test_count:=test_count+1;
   INSERT INTO public.players(season_id,name,preferred_name) VALUES(season_id_test,label,label) RETURNING id INTO new_rank;
   SELECT player_id INTO STRICT new_person FROM public.optsch_player_sources WHERE source='ranking' AND source_player_id=new_rank;
