@@ -13,6 +13,7 @@ import PlayerAdminPanel from './components/PlayerAdminPanel';
 import RankingTable from './components/RankingTable';
 import RoundView from './components/RoundView';
 import { buildReportData, downloadReportJSON } from './utils/reportExport';
+import { provisionalMinPlayed2027 } from './utils/rules2027.mjs';
 import FinalistsView from './components/FinalistsView';
 import FinalView from './components/FinalView';
 import PotView from './components/PotView';
@@ -311,6 +312,7 @@ export default function App() {
       finaleRegistrations,
       finaleQualifications,
       periodChampionIds,
+      provisionalMinPlayed: provisionalMinPlayed2027(rounds, rankingResults),
       rules: season?.variable_rules ?? {},
       maxFinalists: season?.max_finalists ?? 27,
       maxWaitlist: season?.max_waitlist ?? 5
@@ -323,6 +325,8 @@ export default function App() {
     season?.max_finalists,
     season?.max_waitlist,
     periodChampionIds,
+    rounds,
+    rankingResults,
     season?.variable_rules
   ]);
 
