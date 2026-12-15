@@ -18,6 +18,8 @@ function niceDate(value){
  return new Date(value+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
 }
 const DEFAULT_SOURCES=[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},{key:'ranking_finale',label:'Rankingfinale'}];
+const RULES_2027_TEXT="Vanaf seizoen 2027 zijn er maximaal zeven kwalificatieplaatsen: de winnaar van het Rankingseizoen, de OSC-kampioen, de vier Rankingperiodekampioenen en de winnaar van de Rankingfinale. Bij dubbele kwalificatie behoudt de speler het ticket uit de lager gerangschikte competitie. Alleen de nummer 2 van dezelfde einduitslag kan een vrijgekomen ticket overnemen, mits deze nog niet geplaatst is (2-stopregel). Bij meerdere vrijgekomen periodetickets wordt eerst het maximale aantal unieke deelnemers bepaald; daarna hebben de hoogste periodepunten voorrang. Bij gelijke punten gelden de periodetiebreakers. Kan een ticket niet worden ingevuld, dan vervalt het. Ook bij een definitieve afmelding vervalt de plaats zonder vervanger.";
+const RULES_2027_ORDER="1. Rankingseizoen · 2. OSC · 3. Rankingperiodes (alle vier gelijkwaardig) · 4. Rankingfinale";
 function currentEdition(){return editions.find(e=>e.id===activeEditionId);}
 function sources(){return currentEdition()?.qualification_sources||DEFAULT_SOURCES;}
 function uses2027(){return Number(currentEdition()?.year)===2027&&sources().some(s=>s.key==='ranking_period_1');}
@@ -59,6 +61,11 @@ $('cup-logo-form').addEventListener('submit',async e=>{
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
  renderCupLogo(edition);
+ const upcoming=$('upcoming-qualification-rules'),historical=$('qualification-edition-heading');
+ if(upcoming){upcoming.hidden=editions.some(e=>Number(e.year)===2027);$('upcoming-rule-text').textContent=RULES_2027_TEXT;$('upcoming-rule-order').textContent=RULES_2027_ORDER;}
+ if(historical){historical.hidden=!edition;historical.textContent=edition?'Regels editie '+edition.year+(edition.archived_at?' (archief)':''):'';}
+ $('qualification-rule-text').hidden=!edition;
+ $('qualification-order').hidden=!edition;
  $('edition-select').innerHTML=editions.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(String(e.year))+
    (e.archived_at?' · Archief':' · Actief')+'</option>').join('');
  $('edition-select').value=activeEditionId||'';
@@ -73,8 +80,8 @@ function render(){
  const entries=sortedEntries(),rules2027=uses2027(),finalized=qualificationFinalized();
  $('date-panel').hidden=Boolean(edition.archived_at)||done;
  renderDates();
- $('qualification-order').textContent=sources().map((s,i)=>(rules2027?(s.key.startsWith('ranking_period_')?3:s.key==='ranking_finale'?4:i+1):i+1)+'. '+s.label).join(' · ');
- $('qualification-rule-text').textContent=rules2027?'Zeven mogelijke plaatsen: Rankingseizoen, OSC, vier gelijkwaardige periodes en Rankingfinale. Bij dubbele kwalificatie behoudt de kampioen het lager gerangschikte ticket. Alleen nummers 2 kunnen doorschuiven. Vrijgekomen periodetickets worden gezamenlijk toegewezen binnen de door dezelfde kampioen gewonnen periodes. Een onvervulbaar ticket of afmelding vervalt.':'Elke competitie levert precies één kwalificatieplaats. De rangorde wordt per seizoen vastgelegd. Bij dubbele kwalificatie behoudt de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schuift door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag.';
+ $('qualification-order').textContent=rules2027?RULES_2027_ORDER:sources().map((s,i)=>(i+1)+'. '+s.label).join(' · ');
+ $('qualification-rule-text').textContent=rules2027?RULES_2027_TEXT:'Elke competitie leverde één kwalificatieplaats. Bij dubbele kwalificatie behield de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schoof door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag.';
  $('competitors').innerHTML=sources().map(source=>{const kind=source.key;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label)+'</span><h3>'+(rules2027&&finalized?'Vervallen':'Nog niet bekend')+'</h3><p>'+(rules2027?'Maximaal één deelnemer.':'Deze competitie levert één deelnemer.')+'</p></article>';
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
