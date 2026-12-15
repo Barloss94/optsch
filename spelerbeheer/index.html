@@ -3,7 +3,7 @@
 <title>Spelersregister | OPTSCH</title><meta name="theme-color" content="#0b111c">
 <link rel="stylesheet" href="../profiel/profiel.css?v=avengers1">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./beheer.js?v=2"></script>
+<script defer src="./beheer.js?v=3"></script>
 <link rel="icon" type="image/png" href="../optsch-logo.png">
 <link rel="stylesheet" href="../optsch-theme.css?v=1">
 </head><body class="optsch-central">
@@ -14,6 +14,14 @@
 <p id="status" role="status">Toegang controleren…</p>
 <section class="panel" id="denied" hidden><h2>Geen toegang</h2><p>Alleen de aangewezen algemene OPTSCH-beheerders kunnen deze pagina gebruiken.</p></section>
 <div id="workspace" hidden>
+<section class="panel" id="register" hidden>
+ <div class="row heading"><div><p class="eyebrow">Ranking · OSC · OHC</p><h2>Alle centrale spelers <span id="register-total"></span></h2></div><button id="refresh-register" class="secondary" type="button">Vernieuwen</button></div>
+ <p class="muted">Alle spelers uit de aangesloten competities, inclusief eerdere seizoenen en spelers zonder websiteaccount. Elke centrale identiteit wordt één keer getoond.</p>
+ <label>Speler zoeken<input id="register-search" type="search" placeholder="Zoek op naam" maxlength="100"></label>
+ <div class="row" style="flex-wrap:wrap;gap:12px;margin:12px 0"><label>Competitie<select id="register-source"><option value="">Alle competities</option><option value="ranking">Ranking</option><option value="osc">OSC</option><option value="ohc">OHC</option></select></label><label>Websiteaccount<select id="register-account"><option value="">Alle spelers</option><option value="yes">Gekoppeld</option><option value="no">Geen account</option></select></label></div>
+ <p class="muted" id="register-summary" role="status"></p>
+ <div class="events" id="register-rows" aria-live="polite"></div>
+</section>
 <section class="panel" id="accounts" hidden>
   <div class="row heading"><div><p class="eyebrow">Barry · Jordi · Daniël</p>
   <h2>Websiteaccounts koppelen</h2></div><button id="refresh-accounts" class="secondary" type="button">Vernieuwen</button></div>
