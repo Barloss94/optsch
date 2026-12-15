@@ -34,6 +34,7 @@ async function init(){
  db=window.supabase.createClient(API,KEY);
  const {data,error}=await timeout(db.auth.getSession());if(error)throw error;session=data.session;
  if(!session){$('status').textContent='Log eerst in via het OPTSCH-overzicht.';return;}
+ if(!await OPTSCHTerms.require(db))return;
  await load();
  handle($('refresh'),()=>load());
  handle($('read-all'),async()=>{await rpc('optsch_notification_read');await load();});
