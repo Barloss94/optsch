@@ -2354,6 +2354,11 @@ export default function App() {
           {view === 'info' && (
             <InfoView
               profile={profile}
+              season={season}
+              isAdmin={isAdmin}
+              isTechnicalAdmin={isTechnicalAdmin}
+              canSubmitResults={canSubmitDelegatedResults && Number(season?.year)>=2027}
+              paymentsEnabled={paymentsEnabled}
               currentPlayer={
                 currentPlayer
               }
@@ -2363,6 +2368,7 @@ export default function App() {
           {view === 'my-stats' && (
             <MyStatsView
               user={user}
+              season={season}
               currentPlayer={
                 currentPlayer
               }
