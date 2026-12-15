@@ -15,6 +15,7 @@ import {
 
 export default function RankingTable({
   isAdmin = false, periodRankings = [], directPeriodFinalists = false,
+  provisionalMinPlayed = null,
   reservePool = null, nextUp = undefined, periodChampionIds = [],
   maxFinalists = MAX_FINALISTS,
   maxWaitlist = MAX_WAITLIST,
@@ -435,6 +436,7 @@ export default function RankingTable({
         ranking.
       </div>
 
+      {provisionalMinPlayed!==null&&<p style={{color:'#aaa',fontSize:13}}>Voorlopige finaleplaatsen en reserves · {provisionalMinPlayed===1?'Tot de tweede seizoenshelft telt iedereen met minstens één gespeelde ronde mee.':'Vanaf de tweede seizoenshelft zijn minimaal vijf deelnames vereist; periodekampioenen zijn vrijgesteld.'}</p>}
       <div
         className="ranking-drop-legend"
         style={{
