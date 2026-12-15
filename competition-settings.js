@@ -118,6 +118,7 @@ async function load(){
   }
   const {data,error}=await timeout(sb.auth.getSession());if(error)throw error;
   if(!data.session){content.innerHTML='<p>Log eerst in bij <a href="'+e(base.href)+'">OPTSCH</a> om je meldingsvoorkeuren te beheren.</p>';message('');return;}
+  if(['optsch.eu','www.optsch.eu'].includes(location.hostname)&&!await globalThis.OPTSCHTerms.require(sb))return;
   const manager=await rpc('optsch_is_module_manager',{p_module:module});
   content.innerHTML=manager?'':'<p>Er zijn geen beheerinstellingen voor jouw account in deze competitie.</p>';
   if(manager){
@@ -214,7 +215,8 @@ function mount(){
    if(generation!==authGeneration)return;
    const uid=data.session?.user?.id||null;
    if(uid!==lastUser){lastUser=uid;authorized=false;loaded=false;toggle.hidden=true;seasonToggle.hidden=true;close();content.textContent='';}
-   const manager=uid?await rpc('optsch_is_module_manager',{p_module:module}):false;
+   const termsOk=uid&&(!['optsch.eu','www.optsch.eu'].includes(location.hostname)||Boolean(await globalThis.OPTSCHTerms.accepted(sb)));
+   const manager=termsOk?await rpc('optsch_is_module_manager',{p_module:module}):false;
    if(generation!==authGeneration)return;
    authorized=manager===true;toggle.hidden=!authorized;seasonToggle.hidden=!authorized;
    if(!authorized){loaded=false;close();content.textContent='';}
