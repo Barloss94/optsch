@@ -37,7 +37,7 @@ jobs:
       - name: Validate portal JavaScript
         run: |
           node --check app.js
-          node --test auth-recovery.test.cjs
+          node --test auth-recovery.test.cjs competition-cards.test.cjs
           node --check password-rules.js
           node --test password-rules.test.cjs
           node --check password-visibility.js
@@ -132,6 +132,10 @@ jobs:
           mkdir -p dist/osc-spelers
           cp osc-spelers/index.html dist/osc-spelers/index.html
           cp -R spelerbeheer dist/spelerbeheer
+          test -s dist/ranking/ranking-season-2.png
+          test -s dist/osc/logo.png
+          test -s dist/ohc/assets/ohc-logo.avif
+          test -s dist/supercup/assets/season-logos/supercup-logo.png
           touch dist/.nojekyll
           python - <<'PY'
           from pathlib import Path
