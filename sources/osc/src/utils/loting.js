@@ -123,14 +123,14 @@ export function buildSmartLoting({ players, rondeType, dates, sngCount, maxPerSn
 }
 
 // Enumerate date assignments, then use augmenting-path seat matching. Never save an invalid distribution.
-export function exactLoting({players,rondeType,dates,exactSizes}){
+export function exactLoting({players,rondeType,dates,exactSizes,capacityOnly=false,maxGroupsPerDate=null}){
  const fail=error=>({groups:[],unplaced:players||[],error});
- if(!players?.length||players.length!==exactSizes.reduce((a,b)=>a+b,0))return fail('Het aantal spelers wijkt af van de verplichte tafelindeling.');
+ if(!players?.length||(capacityOnly?players.length>exactSizes.reduce((a,b)=>a+b,0):players.length!==exactSizes.reduce((a,b)=>a+b,0)))return fail('Het aantal spelers wijkt af van de verplichte tafelindeling.');
  if(new Set(players.map(p=>p.id)).size!==players.length)return fail('Dubbele spelers in de loting.');
  const days=shuffle([...new Set((dates||[]).map(d=>String(d).split('T')[0]).filter(Boolean))]);
  const infos=shuffle(players).map(player=>({player,available:new Set(getBeschikbareData(player,rondeType,days))}));
  if(infos.some(p=>!p.available.size))return fail('Niet iedere speler heeft een beschikbare speeldag.');
- const limit=rondeType==='voorronde'?2:1;
+ const limit=maxGroupsPerDate??(rondeType==='voorronde'?2:1);
  if(days.length*limit<exactSizes.length)return fail('Onvoldoende speeldata voor de verplichte tafelindeling.');
  const sizes=[...exactSizes].sort((a,b)=>b-a),groups=[],used=new Map();
  let attempts=0,stopped=false;
@@ -146,14 +146,14 @@ export function exactLoting({players,rondeType,dates,exactSizes}){
    return false;
   }
   for(let i=0;i<infos.length;i++)if(!assign(i,new Set()))return null;
-  return groups.map((g,index)=>({datum:g.datum,spelers:seats.filter(s=>s.index===index).map(s=>infos[s.owner].player)}));
+  return groups.map((g,index)=>({datum:g.datum,spelers:seats.filter(s=>s.index===index&&s.owner>=0).map(s=>infos[s.owner].player)}));
  }
  function search(i,minIndex=0){
   if(++attempts>100000){stopped=true;return null;}
   if(i===sizes.length)return match();
   for(let j=minIndex;j<days.length&&!stopped;j++){
    const day=days[j],n=used.get(day)||0;
-   if(n>=limit||infos.filter(p=>p.available.has(day)).length<sizes[i])continue;
+   if(n>=limit||(!capacityOnly&&infos.filter(p=>p.available.has(day)).length<sizes[i]))continue;
    groups.push({datum:day,size:sizes[i]});used.set(day,n+1);
    const answer=search(i+1,sizes[i+1]===sizes[i]?j:0);
    if(answer)return answer;
@@ -165,4 +165,29 @@ export function exactLoting({players,rondeType,dates,exactSizes}){
  if(!result)return fail(stopped?'Zoeklimiet bereikt. Pas de speeldata of beschikbaarheid aan en probeer opnieuw.':'Geen geldige loting mogelijk met deze beschikbaarheid en verplichte tafelgroottes.');
  result.sort((a,b)=>a.datum.localeCompare(b.datum)||b.spelers.length-a.spelers.length);
  return {groups:result,unplaced:[],error:null};
+}
+
+// Reserve cycle dates first. Only use off-cycle dates if needed for a feasible draw.
+export function preferredQualificationLoting({players,reservations,sngCount,exactSizes=null}){
+ const fail=error=>({groups:[],unplaced:players||[],error});
+ const rows=[...new Map((reservations||[]).map(r=>[r.date,{date:r.date,extra:r.source==='extra'}])).values()];
+ if(!Number.isInteger(sngCount)||sngCount<1||sngCount>7||!players?.length||rows.length>7)return fail('Ongeldige kwalificatiereserveringen.');
+ const sizes=exactSizes||Array(sngCount).fill(9);
+ if(sizes.length!==sngCount)return fail('De tafelindeling komt niet overeen met het aantal SNG’s.');
+ // The standard is one SNG on each day. The existing two-SNG fallback is retained only if one per day is impossible.
+ const candidates=[];
+ for(let mask=1;mask<(1<<rows.length);mask++){
+  const chosen=rows.filter((_,i)=>mask&(1<<i));
+  if(chosen.length> sngCount||chosen.length*2<sngCount)continue;
+  candidates.push({days:chosen.map(r=>r.date),extra:chosen.filter(r=>r.extra).length});
+ }
+ candidates.sort((a,b)=>(a.days.length===sngCount?0:1)-(b.days.length===sngCount?0:1)||a.extra-b.extra||b.days.length-a.days.length||a.days.join(',').localeCompare(b.days.join(',')));
+ for(const c of candidates){
+  const result=exactLoting({players,rondeType:'voorronde',dates:c.days,exactSizes:sizes,capacityOnly:!exactSizes,maxGroupsPerDate:c.days.length===sngCount?1:2});
+  if(!result.error&&result.unplaced.length===0&&result.groups.length===sngCount&&result.groups.every(g=>g.spelers.length>0)){
+   const used=new Set(result.groups.map(g=>g.datum));
+   return {...result,usedDates:[...used].sort(),releasedDates:rows.filter(r=>!used.has(r.date)).map(r=>r.date).sort()};
+  }
+ }
+ return fail('Geen geldige kwalificatieloting mogelijk met de gereserveerde speeldagen en beschikbaarheid. Controleer de verhinderingen.');
 }
