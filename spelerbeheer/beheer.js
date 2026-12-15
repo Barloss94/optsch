@@ -145,7 +145,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
   $('workspace').hidden=false;$('accounts').hidden=!canGeneral;$('register').hidden=!canGeneral;
   $('external-ohc').hidden=!canOhc;
 
-  window.OPTSCHAccountRemovalAdmin?.mount(sb);
   await loadAll();
   $('status').textContent='';
  }catch(error){$('status').textContent='Laden mislukt: '+(error.message||error);return;}
