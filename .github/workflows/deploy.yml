@@ -51,6 +51,8 @@ jobs:
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
           node --check terms.js
+          node --test terms.test.cjs
+          node --check voorwaarden/actueel.js
           node --check voorwaarden/akkoord.js
           node --check privacy/privacy.js
           node --check profiel/profiel.js
@@ -148,7 +150,7 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=19" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=1"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=terms2" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=terms2"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
               file = Path('dist') / module / 'index.html'
