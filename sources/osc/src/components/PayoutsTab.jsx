@@ -54,7 +54,7 @@ export default function PayoutsTab({ season, players, sngs }) {
       <h2>Vereffeningen</h2>
 
       <p style={{ color: "#9fb3c8" }}>
-        Overzicht van de brutopot, kosten, nettopot en de verdeling per ronde en per SNG.
+        Overzicht van de brutopot, kosten, Supercupafdracht, nettopot en de verdeling per ronde en per SNG.
       </p>
 
       <div
@@ -101,6 +101,7 @@ export default function PayoutsTab({ season, players, sngs }) {
           </div>
         </div>
 
+        {prizePool.supercupContribution>0&&<div style={cardStyle}><div style={{color:"#9fb3c8",fontSize:13,fontWeight:700}}>Afdracht Supercup</div><div style={{fontSize:30,fontWeight:900}}>{formatEuro(prizePool.supercupContribution)}</div></div>}
         <div style={cardStyle}>
           <div style={{ color: "#9fb3c8", fontSize: 13, fontWeight: 700 }}>
             Nettopot
@@ -122,7 +123,7 @@ export default function PayoutsTab({ season, players, sngs }) {
             sngCount: Math.max(1, sngCount),
           });
 
-          const percentages = getRoundPayoutPercentages(rondeType);
+          const percentages = getRoundPayoutPercentages(rondeType, season);
           const positions = Object.keys(percentages)
             .map(Number)
             .sort((a, b) => a - b);
@@ -130,7 +131,7 @@ export default function PayoutsTab({ season, players, sngs }) {
           return (
             <div key={rondeType} style={cardStyle}>
               <h3 style={{ marginTop: 0 }}>
-                {ROUND_LABELS[rondeType]} — {getRoundPotPercentage(rondeType)}%
+                {ROUND_LABELS[rondeType]} — {getRoundPotPercentage(rondeType, season)}%
               </h3>
 
               <div
