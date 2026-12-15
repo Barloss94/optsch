@@ -420,7 +420,7 @@ export default function App() {
     0,
     grossFinalPot +
       totalFinalAdditions -
-      totalFinalExpenses - supercupFunding.total
+      totalFinalExpenses - supercupFunding.totalDeduction
   );
 
   // Historische finaleprijzen komen uit de opgeslagen uitslag, niet uit de openbare bundle.
@@ -2334,7 +2334,7 @@ export default function App() {
           showMyRounds={showMyRounds}
           grossFinalPot={grossFinalPot}
           totalFinalExpenses={
-            totalFinalExpenses + supercupFunding.total
+            totalFinalExpenses + supercupFunding.totalDeduction
           }
           finalPot={finalPot}
           registrationNotificationCount={
