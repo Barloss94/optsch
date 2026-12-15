@@ -3,3 +3,5 @@ test('shipping is not part of prize pool; trophy is entered with actual expenses
 
 test('four period champions and three season podium prizes reserve 240 once',()=>assert.deepEqual(rankingTitleAwards({period_champion_prize:30,season_podium_prizes:[50,40,30],periods:[{},{},{},{}]}),{count:4,perPeriod:30,periodTotal:120,podium:[50,40,30],podiumTotal:120,total:240}));
 test('legacy title award costs remain unchanged',()=>assert.equal(rankingTitleAwards({}).total,0));
+
+test('custom source contributions override legacy mirror and sum exactly once',()=>{const r=rankingSupercupFunding({supercup_contribution:30,supercup_period_contribution:0,supercup_shipping_cost:7.5,periods:[{},{},{},{}],supercup_source_contributions:[{key:'ranking',label:'Ranking',contribution:25},{key:'ranking_finale',label:'Finale',contribution:5},{key:'ranking_period_1',label:'P1',contribution:10},{key:'ranking_period_2',label:'P2',contribution:5}]});assert.equal(r.total,45);assert.equal(r.totalDeduction,52.5);});
