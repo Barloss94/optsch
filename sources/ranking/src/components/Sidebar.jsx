@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { formatEuro } from '../utils/formatters';
 
 export default function Sidebar({
-  paymentsEnabled = false, view, setView, rounds, isAdmin, canManageUsers = false,
+  paymentsEnabled = false, view, setView, rounds, periodRankings = [], isAdmin, canManageUsers = false,
   canSubmitResults = false, showMyRounds, grossFinalPot, totalFinalExpenses,
   finalPot, registrationNotificationCount, onAddRound, children
 }) {
@@ -13,7 +13,7 @@ export default function Sidebar({
     ['my-stats','📊','Mijn statistieken','Je eigen resultaten en prestaties.']
   ] : [];
   const competition = [
-    ['total','🏆','Algemene stand','Het klassement en de periodestanden.'],
+    ['total','🏆','Algemene stand','Het klassement van het volledige seizoen.'],
     ['schedule','📅','Toernooischema','Alle speeldata en geplande rondes.'],
     ['rounds','♠','Rondeuitslagen','Bekijk de uitslagen per voorronde.'],
     ['general-stats','📈','Algemene statistieken','Prestaties en cijfers van het seizoen.'],
@@ -33,7 +33,8 @@ export default function Sidebar({
       ['settings','⚙','Instellingen','Finale- en Rankingbeheer.']
     ] : [])
   ];
-  const groups = [['Jouw Ranking',personal],['Competitie',competition],['Beheer',management]].filter(([,items])=>items.length);
+  const periodItems=periodRankings.map(p=>['period-'+p.number,'🏆','Periode '+p.number,'Bekijk de afzonderlijke periodestand · beste '+p.best+' van '+p.rounds.length+'.']);
+  const groups = [['Jouw Ranking',personal],['Competitie',competition],['Rankingperiodes',periodItems],['Beheer',management]].filter(([,items])=>items.length);
   const selectView = (next) => {
     setView(next);setMenuOpen(false);
     if(next!=='overview')requestAnimationFrame(()=>document.getElementById('ranking-content')?.scrollIntoView({block:'start'}));
