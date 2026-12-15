@@ -74,7 +74,7 @@ export default function DashboardTab({ season, players, sngs }) {
         </div>
       </div>
 
-      {Array.isArray(reservations)&&<section className="card"><h2>OSC-kwalificatiedagen</h2><p>{finalized||skipped?"De loting is definitief. Vrijgevallen dagen worden niet gebruikt.":"Gereserveerde dagen; extra dagen vallen bij voorkeur vrij na de definitieve loting."}</p><table style={{width:"100%"}}><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>{reservations.map(r=><tr key={r.date}><td>{formatDate(r.date)}</td><td>{r.source==="extra"?"Extra dag":r.source==="cycle-shift"?"Feestdagcorrectie":"Speelcyclus"}</td><td>{usedDates.has(r.date)?(finalized?"Definitief":"Voorlopig ingedeeld"):(finalized||skipped?"Vrijgevallen":"Gereserveerd")}</td></tr>)}</tbody></table></section>}
+      {Array.isArray(reservations)&&<section className="card"><h2>OSC-kwalificatiedagen</h2><p>{finalized||skipped?"De loting is definitief. Vervallen speeldagen blijven zichtbaar met de aanduiding ‘Vervallen door indeling’.":"Gereserveerde dagen; extra dagen vallen bij voorkeur vrij na de definitieve loting."}</p><table style={{width:"100%"}}><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>{reservations.map(r=><tr key={r.date}><td>{formatDate(r.date)}</td><td>{r.source==="extra"?"Extra dag":r.source==="cycle-shift"?"Feestdagcorrectie":"Speelcyclus"}</td><td>{usedDates.has(r.date)?(finalized?"Definitief":"Voorlopig ingedeeld"):(finalized||skipped?"Vervallen door indeling":"Gereserveerd")}</td></tr>)}</tbody></table></section>}
       <div className="card">
         <h2>🎯 Eerstvolgende SNG</h2>
 
