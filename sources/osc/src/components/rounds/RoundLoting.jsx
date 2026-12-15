@@ -8,7 +8,7 @@ import {
   getRoundByType,
   getSngCountForRound,
 } from "../../utils/rounds";
-import { buildSmartLoting } from "../../utils/loting";
+import { buildSmartLoting, preferredQualificationLoting } from "../../utils/loting";
 import {usesStructure2027,tableSizes2027,matchesSizes} from "../../utils/structure2027.js";
 
 const inputStyle = {
@@ -68,6 +68,8 @@ export default function RoundLoting({
   const inputPlayers = sourcePlayers || [];
   const exactSizes=usesStructure2027(season?.jaar,players.length)?tableSizes2027(rondeType,players.length,byeIds.length):null;
   const targetSngCount = exactSizes?.length ?? getSngCountForRound(rondeType, inputPlayers.length);
+  const reservations=rondeType==='voorronde'&&Array.isArray(season?.instellingen_json?.qualification_reservations)?season.instellingen_json.qualification_reservations:null;
+  const registrationStillOpen=Boolean(reservations&&(!season.inschrijving_deadline||Date.now()<Date.parse(season.inschrijving_deadline)));
 
   const isLocked = roundSngs.some((sng) => sng.locked);
 
@@ -162,8 +164,9 @@ export default function RoundLoting({
     const actualIds=roundEntries.map(p=>p.player_id);
     if(new Set(actualIds).size!==actualIds.length||actualIds.length!==expectedIds.size||actualIds.some(id=>!expectedIds.has(id)))return setMsg('De loting komt niet overeen met de geplaatste spelers.');
     if(exactSizes&&(!matchesSizes(roundSngs.map(t=>(t.sng_players||[]).length),exactSizes)||roundSngs.some(t=>t.status==='geannuleerd')))return setMsg('De loting voldoet niet aan de verplichte tafelindeling van 2027. Genereer een geldige loting.');
+    if(reservations&&roundSngs.length!==targetSngCount)return setMsg('Het aantal SNG’s komt niet overeen met de vereiste kwalificatiestructuur.');
     const confirmed = window.confirm(
-      `Weet je zeker dat je ${label} wilt locken?`
+      `Weet je zeker dat je ${label} wilt locken?`+(reservations?' Alle ongebruikte kwalificatiereserveringen vallen definitief vrij.':'')
     );
 
     if (!confirmed) return;
@@ -191,6 +194,7 @@ export default function RoundLoting({
 
   async function generateRound() {
     setMsg("");
+    if(registrationStillOpen)return setMsg('Sluit eerst de inschrijving; daarna wordt het benodigde aantal kwalificatie-SNG’s vastgesteld.');
     if(byeError)return setMsg(byeError);
     if(byeIds.length&&rondeType==="kwartfinale"&&inputPlayers.length!==32)return setMsg("Er moeten exact 32 kwartfinalisten zijn, inclusief byes.");
 
@@ -214,7 +218,7 @@ export default function RoundLoting({
 
     const datesForRound = speeldata?.[dateKey] || [];
 
-    const result = buildSmartLoting({
+    const result = reservations?preferredQualificationLoting({players:inputPlayers,reservations,sngCount:targetSngCount,exactSizes}):buildSmartLoting({
       players: inputPlayers,
       rondeType,
       dates: datesForRound,
@@ -236,7 +240,7 @@ export default function RoundLoting({
     }
 
     const confirmed = window.confirm(
-      `Bestaande ${label}-loting verwijderen en opnieuw genereren?`
+      `Bestaande ${label}-loting verwijderen en opnieuw genereren?`+(reservations?`\n\nBenodigd: ${targetSngCount} SNG’s. Speeldagen: ${(result.usedDates||[]).map(formatDate).join(", ")}. Vrijvallend na lock: ${(result.releasedDates||[]).map(formatDate).join(", ")||"geen"}.`:"")
     );
 
     if (!confirmed) return;
@@ -331,7 +335,8 @@ export default function RoundLoting({
         </div>
       </div>
 
-      <button onClick={generateRound} disabled={loading || isLocked}>
+      {reservations&&<p>{reservations.length} gereserveerde kwalificatiedagen. Extra dagen buiten de cyclus vervallen bij voorkeur zodra een geldige loting is gelocked.{registrationStillOpen?' De inschrijving moet eerst sluiten.':''}</p>}
+      <button onClick={generateRound} disabled={loading || isLocked || registrationStillOpen}>
         {loading ? "Genereren..." : `Genereer ${label.toLowerCase()}-loting`}
       </button>
 
