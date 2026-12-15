@@ -12,6 +12,7 @@ import Sidebar from './components/Sidebar';
 import PlayerAdminPanel from './components/PlayerAdminPanel';
 import RankingTable from './components/RankingTable';
 import PeriodStandings from './components/PeriodStandings';
+import LiveSupercupImpact from './components/LiveSupercupImpact';
 import RoundView from './components/RoundView';
 import { buildReportData, downloadReportJSON } from './utils/reportExport';
 import { provisionalMinPlayed2027 } from './utils/rules2027.mjs';
@@ -2446,8 +2447,10 @@ export default function App() {
             />
           )}
 
+          {view.startsWith('period-') && <LiveSupercupImpact season={season} ranking={visibleRanking} periods={periodRankings} periodNumber={Number(view.slice(7))}/>}
           {view.startsWith('period-') && <PeriodStandings periods={periodRankings} periodNumber={view.slice(7)} rounds={rounds} direct={Boolean(season?.variable_rules?.direct_period_finalists)} onSelectPeriod={n=>setView('period-'+n)}/>}
 
+          {view === 'total' && <LiveSupercupImpact season={season} ranking={visibleRanking} periods={periodRankings}/>}
           {view === 'total' && (
             <RankingTable
               provisionalMinPlayed={Number(season?.variable_rules?.regulation_version)===2027&&!finaleQualifications.length?provisionalMinPlayed2027(rounds,rankingResults):null}
