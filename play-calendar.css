@@ -1,0 +1,60 @@
+/* Shared calendar follows the OHC month-grid and per-date agenda. Scoped to avoid changing other screens. */
+#optsch-play-calendar{--opc-bg:#171820;--opc-panel:#20222c;--opc-line:#494d5c;--opc-ink:#f4edf1;--opc-muted:#b8bbc9;--opc-accent:#e9c787;color:var(--opc-ink);width:min(1220px,calc(100% - 32px));margin:18px auto;display:grid;gap:14px;font:inherit;box-sizing:border-box}
+#optsch-play-calendar[hidden]{display:none!important}
+#dashboard>#optsch-play-calendar{width:100%;margin:16px 0}
+#optsch-play-calendar[data-scope=ranking]{--opc-accent:#ffb36b;--opc-bg:#171518;--opc-panel:#231b1c;--opc-line:#69442e}
+#optsch-play-calendar[data-scope=osc]{--opc-accent:#ffaf62;--opc-bg:#101827;--opc-panel:#19273b;--opc-line:#365174}
+#optsch-play-calendar[data-scope=supercup]{--opc-accent:#ead39a;--opc-bg:#12261b;--opc-panel:#192f24;--opc-line:#47614e}
+#optsch-play-calendar *{box-sizing:border-box}
+#optsch-play-calendar .opc-panel{padding:clamp(12px,2.4vw,25px);background:var(--opc-panel);border:1px solid var(--opc-line);border-radius:16px;min-width:0}
+#optsch-play-calendar .opc-heading,#optsch-play-calendar .opc-day-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#optsch-play-calendar h2,#optsch-play-calendar h3{margin:0;color:var(--opc-accent)}
+#optsch-play-calendar .opc-intro,#optsch-play-calendar .opc-feedback,#optsch-play-calendar small{color:var(--opc-muted);font-size:.87rem}
+#optsch-play-calendar button,#optsch-play-calendar input{font:inherit;color:var(--opc-ink);background:var(--opc-bg);border:1px solid var(--opc-line);border-radius:9px;padding:8px;cursor:pointer}
+#optsch-play-calendar button:focus-visible,#optsch-play-calendar input:focus-visible{outline:2px solid var(--opc-accent)}
+#optsch-play-calendar button[disabled]{opacity:.45;cursor:default}
+#optsch-play-calendar .opc-toolbar,#optsch-play-calendar .opc-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:15px 0}
+#optsch-play-calendar .opc-toolbar h3{flex:1;text-align:center;min-width:130px}
+#optsch-play-calendar .opc-toolbar label{display:flex;align-items:center;gap:8px;font-size:.8rem}
+#optsch-play-calendar .opc-toolbar button[data-calendar-step]{font-size:25px;line-height:1;width:42px}
+#optsch-play-calendar .opc-filters button[aria-pressed=true]{border-color:var(--opc-accent);box-shadow:inset 0 0 0 1px var(--opc-accent)}
+#optsch-play-calendar [data-comp=ranking]{--competition-color:#f1a466}
+#optsch-play-calendar [data-comp=osc]{--competition-color:#76b8ff}
+#optsch-play-calendar [data-comp=ohc]{--competition-color:#d9a7e4}
+#optsch-play-calendar [data-comp=supercup]{--competition-color:#e8c66b}
+#optsch-play-calendar [data-comp=cashgame]{--competition-color:#a6dcb1}
+#optsch-play-calendar .opc-filters [data-comp]{border-left:4px solid var(--competition-color)}
+#optsch-play-calendar .opc-weekdays,#optsch-play-calendar .opc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#optsch-play-calendar .opc-weekdays{margin-bottom:7px}
+#optsch-play-calendar .opc-weekdays span{text-align:center;color:var(--opc-accent);font-weight:750;font-size:.76rem;padding:6px 0}
+#optsch-play-calendar .opc-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-width:0;min-height:105px;padding:8px;overflow:hidden}
+#optsch-play-calendar .opc-cell.outside{opacity:.35}
+#optsch-play-calendar .opc-cell.has-events{border-color:var(--opc-accent)}
+#optsch-play-calendar .opc-cell.selected{box-shadow:inset 0 0 0 2px var(--opc-accent)}
+#optsch-play-calendar .opc-cell.today .opc-daynum{background:var(--opc-accent);color:#161616;border-radius:6px;padding:2px 6px}
+#optsch-play-calendar .opc-daynum{font-weight:800;font-size:.95rem}
+#optsch-play-calendar .opc-count,#optsch-play-calendar .opc-mini,#optsch-play-calendar .opc-cancel-count{font-size:.72rem;max-width:100%;overflow-wrap:anywhere;border-radius:5px;padding:2px 4px}
+#optsch-play-calendar .opc-count{background:#ffffff13;color:var(--opc-accent)}
+#optsch-play-calendar .opc-mini{color:var(--competition-color);border-left:3px solid var(--competition-color)}
+#optsch-play-calendar .opc-cancel-count{color:#d9a3a3}
+#optsch-play-calendar .opc-cell.only-canceled{border:1px dashed #997676;background:#272127}
+#optsch-play-calendar .opc-legend{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;color:var(--opc-muted);font-size:.78rem}
+#optsch-play-calendar .opc-legend .played{color:#a7e1b5}
+#optsch-play-calendar .opc-legend .provisional{color:#f1c57b}
+#optsch-play-calendar .opc-legend .cancelled{color:#d9a3a3}
+#optsch-play-calendar .opc-selected,#optsch-play-calendar .opc-agenda-day{border:1px solid var(--opc-line);border-radius:12px;padding:12px;margin-top:12px;background:var(--opc-bg)}
+#optsch-play-calendar .opc-match{display:flex;align-items:center;gap:12px;border:1px solid var(--opc-line);border-left:4px solid var(--competition-color,var(--opc-accent));border-radius:8px;padding:11px;margin-top:8px;background:var(--opc-panel)}
+#optsch-play-calendar .opc-time{display:flex;flex-direction:column;min-width:55px;align-items:center;color:var(--opc-accent)}
+#optsch-play-calendar .opc-time span{font-size:.68rem;color:var(--opc-muted)}
+#optsch-play-calendar .opc-match-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+#optsch-play-calendar .opc-comp{font-size:.75rem;color:var(--competition-color,var(--opc-accent));font-weight:750}
+#optsch-play-calendar .opc-status{border:1px solid var(--opc-line);border-radius:999px;font-size:.75rem;padding:5px 9px}
+#optsch-play-calendar .opc-match.played .opc-status{color:#a7e1b5;border-color:#487e58}
+#optsch-play-calendar .opc-match.provisional .opc-status{color:#f1c57b;border-color:#906b3e}
+#optsch-play-calendar .opc-match.cancelled{border-style:dashed}
+#optsch-play-calendar .opc-match.cancelled .opc-match-info>strong{text-decoration:line-through;color:var(--opc-muted)}
+#optsch-play-calendar .opc-match.cancelled .opc-status{color:#f2b1b1;border-color:#997676;font-weight:700}
+#optsch-play-calendar .opc-empty{padding:20px;text-align:center;color:var(--opc-muted)}
+#optsch-global-nav .optsch-calendar-nav-button{margin:0;background:var(--nav-bg);color:var(--nav-ink);border:1px solid var(--nav-line);border-radius:8px;padding:7px 10px;font:inherit}
+#optsch-global-nav .optsch-calendar-nav-button[hidden]{display:none}
+@media(max-width:620px){#optsch-play-calendar{width:calc(100% - 20px)}#optsch-play-calendar .opc-grid,#optsch-play-calendar .opc-weekdays{gap:3px}#optsch-play-calendar .opc-cell{min-height:74px;padding:4px 2px}#optsch-play-calendar .opc-mini,#optsch-play-calendar .opc-count,#optsch-play-calendar .opc-cancel-count{font-size:.6rem;padding:1px 2px}#optsch-play-calendar .opc-daynum{font-size:.8rem}#optsch-play-calendar .opc-match{flex-wrap:wrap;gap:8px}#optsch-play-calendar .opc-status{margin-left:auto}#optsch-play-calendar .opc-toolbar label{flex:1}#optsch-play-calendar .opc-toolbar h3{font-size:1.05rem}}
