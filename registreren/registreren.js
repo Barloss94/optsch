@@ -8,14 +8,15 @@ function validName(value,last=false){
  const pattern=last?/^['’]?\p{L}+(?:['’-]\p{L}+)*(?: ['’]?\p{L}+(?:['’-]\p{L}+)*)*$/u:/^\p{L}+(?:['’-]\p{L}+)*(?: \p{L}+(?:['’-]\p{L}+)*)*$/u;
  return name.length>=2&&pattern.test(name)&&name.split(/[\s-]+/).every(t=>t.length>=2)&&(!last||!/(^|\s)(vd|v\/d|vdr)(\s|$)/i.test(name));
 }
-function registrationPayload(values,redirect,requiredVersion='1.0'){
+function registrationPayload(values,redirect,requiredVersion='1.0',privacyVersion='1.0'){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
  if(!validName(first)||!validName(last,true)||first.length>80||last.length>100)throw Error('Vul je volledige voor- en achternaam in, zonder afkortingen.');
  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Vul een geldig e-mailadres in.');
  const validation=passwordRules.validate(password,String(values.get('confirm_password')||''));
  if(validation)throw Error(validation);
  if(values.get('terms_accepted')!=='yes')throw Error('Ga akkoord met de algemene voorwaarden om te registreren.');
- return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last,optsch_terms_version:requiredVersion}}};
+ if(values.get('privacy_acknowledged')!=='yes')throw Error('Bevestig kennisname van het privacystatement om te registreren.');
+ return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last,optsch_terms_version:requiredVersion,optsch_privacy_version:privacyVersion}}};
 }
 function registrationError(error){
  const code=error?.code;
@@ -30,23 +31,27 @@ async function start(){
  if(!window.supabase?.createClient){status.textContent='De registratiemodule kon niet worden geladen. Vernieuw de pagina.';return;}
  const sb=window.supabase.createClient(PROJECT_URL,PUBLISHABLE_KEY);
  const home=new URL('../',location.href).href;
- let release;
+ let release,privacyRelease;
  try{
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
   if(data?.session?.user){location.replace(home);return;}
   release=await OPTSCHTerms.current(sb);
   OPTSCHTerms.renderRelease(release,$('register-terms-link'),$('register-terms-release'));
+  privacyRelease=await OPTSCHPrivacyStatement.current(sb);
+  OPTSCHPrivacyStatement.renderRelease(privacyRelease,$('register-privacy-link'),$('register-privacy-release'));
  }catch{status.textContent='Je sessie kon niet worden gecontroleerd. Vernieuw de pagina.';return;}
  status.hidden=true;form.hidden=false;
  let busy=false;
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(busy)return;errorBox.textContent='';
-  let payload;try{payload=registrationPayload(new FormData(form),home,release.acceptance_version);}catch(error){errorBox.textContent=error.message;return;}
+  let payload;try{payload=registrationPayload(new FormData(form),home,release.acceptance_version,privacyRelease.version);}catch(error){errorBox.textContent=error.message;return;}
   busy=true;button.disabled=true;button.textContent='Registreren…';
   try{
    const latest=await OPTSCHTerms.current(sb);
    if(latest.version!==release.version||latest.acceptance_version!==release.acceptance_version){release=latest;OPTSCHTerms.renderRelease(release,$('register-terms-link'),$('register-terms-release'));form.elements.terms_accepted.checked=false;errorBox.textContent='De voorwaarden zijn gewijzigd. Bekijk de actuele versie en ga opnieuw akkoord.';return;}
+   const latestPrivacy=await OPTSCHPrivacyStatement.current(sb);
+   if(latestPrivacy.version!==privacyRelease.version){privacyRelease=latestPrivacy;OPTSCHPrivacyStatement.renderRelease(privacyRelease,$('register-privacy-link'),$('register-privacy-release'));form.elements.privacy_acknowledged.checked=false;errorBox.textContent='Het privacystatement is gewijzigd. Bekijk de actuele versie en bevestig opnieuw.';return;}
    const {data,error}=await sb.auth.signUp(payload);
    if(error)throw error;
    if(data?.session){location.replace(home);return;}
