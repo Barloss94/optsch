@@ -42,6 +42,11 @@ export default function DashboardTab({ season, players, sngs }) {
       .sort((a, b) => String(a.datum || "").localeCompare(String(b.datum || "")))[0];
   }, [sngs]);
 
+  const reservations=season?.instellingen_json?.qualification_reservations;
+  const qualifying=(sngs||[]).filter(s=>s.ronde_type==='voorronde'&&s.status!=='geannuleerd');
+  const usedDates=new Set(qualifying.map(s=>String(s.datum).split('T')[0]));
+  const finalized=qualifying.length>0&&qualifying.every(s=>s.locked||s.status==='afgerond');
+  const skipped=!qualifying.length&&(sngs||[]).some(s=>s.ronde_type!=='voorronde'&&s.status!=='geannuleerd'&&(s.locked||s.status==='afgerond'));
   const totalSngs = sngs?.length || 0;
   const lockedSngs = (sngs || []).filter((sng) => sng.locked).length;
   const completedSngs = (sngs || []).filter((sng) => sng.status === "afgerond").length;
@@ -69,6 +74,7 @@ export default function DashboardTab({ season, players, sngs }) {
         </div>
       </div>
 
+      {Array.isArray(reservations)&&<section className="card"><h2>OSC-kwalificatiedagen</h2><p>{finalized||skipped?"De loting is definitief. Vrijgevallen dagen worden niet gebruikt.":"Gereserveerde dagen; extra dagen vallen bij voorkeur vrij na de definitieve loting."}</p><table style={{width:"100%"}}><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>{reservations.map(r=><tr key={r.date}><td>{formatDate(r.date)}</td><td>{r.source==="extra"?"Extra dag":r.source==="cycle-shift"?"Feestdagcorrectie":"Speelcyclus"}</td><td>{usedDates.has(r.date)?(finalized?"Definitief":"Voorlopig ingedeeld"):(finalized||skipped?"Vrijgevallen":"Gereserveerd")}</td></tr>)}</tbody></table></section>}
       <div className="card">
         <h2>🎯 Eerstvolgende SNG</h2>
 
