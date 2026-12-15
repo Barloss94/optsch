@@ -76,7 +76,7 @@ export default function SeasonArchive({ season, players = [], sngs = [] }) {
                         {results.map((sp) => (
                           <tr key={sp.id} style={{ borderTop: "1px solid rgba(255,255,255,.1)" }}>
                             <td style={{ padding: 8 }}>{sp.eindpositie ?? "—"}</td>
-                            <td style={{ padding: 8 }}>{publicName(sp.player?.naam || playerMap.get(sp.player_id)?.naam)}</td>
+                            <td style={{ padding: 8 }}>{sp.player?.naam || playerMap.get(sp.player_id)?.naam || 'Onbekend'}</td>
                             <td style={{ padding: 8 }}>{sp.busts ?? 0}</td>
                             <td style={{ padding: 8 }}>{sng.ronde_type === "finale" ? "—" : (sp.geplaatst ? "Ja" : "Nee")}</td>
                           </tr>
