@@ -50,6 +50,8 @@ jobs:
           node --test supercup/supercup-logo.test.mjs
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
+          node --check terms.js
+          node --check voorwaarden/akkoord.js
           node --check privacy/privacy.js
           node --check profiel/profiel.js
           node --check xp/xp.js
@@ -120,13 +122,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp index.html app.css app.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
+          cp index.html app.css app.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
           cp -R registreren dist/registreren
           rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
           cp -R privacy dist/privacy
+          cp -R voorwaarden dist/voorwaarden
           cp -R profiel dist/profiel
           cp -R xp dist/xp
           mkdir -p dist/osc-spelers
@@ -147,7 +150,13 @@ jobs:
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=19" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=1"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/password-visibility.js','dist/password-visibility.css','dist/password-rules.js','dist/password-rules.css','dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
+          for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
+              file = Path('dist') / module / 'index.html'
+              html = file.read_text(encoding='utf-8')
+              assert '</head>' in html, f'{module}: ontbrekende HTML-head'
+              html = html.replace('</head>', '<script src="../terms.js?v=1"></script>\n</head>', 1)
+              file.write_text(html, encoding='utf-8')
+          for path in ('dist/terms.js','dist/voorwaarden/index.html','dist/voorwaarden/akkoord.html','dist/voorwaarden/v1.0.html','dist/password-visibility.js','dist/password-visibility.css','dist/password-rules.js','dist/password-rules.css','dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
           PY
       - name: Bundel lokale Supabase-client
