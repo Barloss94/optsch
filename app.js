@@ -72,7 +72,7 @@ function competitionReturn(href){
     return target.href;
   }catch{return null;}
 }
-function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
+function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel','terms-pending'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const cashgameModule={id:'cashgame',title:'Cashgame',description:'De afzonderlijke Cashgame-app met eigen toegangsrechten.',url:'https://barloss94.github.io/optschcg/',button:'Open Cashgame'};
 function card(m){
@@ -95,6 +95,7 @@ async function load(){
     const {data:profile,error:profileError}=await sb.from('profiles')
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
+    if(OPTSCHTerms.enabled()&&!await OPTSCHTerms.accepted(sb)){status('');show('terms-pending');return;}
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
@@ -213,6 +214,7 @@ async function start(){
       if(response.error)throw response.error;await load();
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
+  get('terms-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;if(!form.elements.accepted.checked)return;const button=form.querySelector('button');button.disabled=true;get('terms-feedback').textContent='';try{await OPTSCHTerms.accept(sb);form.reset();await load();}catch(error){get('terms-feedback').textContent='Akkoord opslaan mislukt: '+(error.message||error);}finally{button.disabled=false;}});
   get('logout').addEventListener('click',async()=>{await stopThisBrowserPush();await sb.auth.signOut();await load();});
   get('pending-guests').addEventListener('click',async(event)=>{
     const button=event.target.closest('button[data-approve-guest]');
