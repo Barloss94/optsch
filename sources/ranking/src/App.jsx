@@ -450,12 +450,12 @@ export default function App() {
     if (!name || !season?.id) return;
 
     const exists = players.some(
-      (player) =>
+      (player) => !player.archived_after_account_removal && (
         normalizeName(player.name) ===
           normalizeName(name) ||
         normalizeName(
           player.preferred_name
-        ) === normalizeName(name)
+        ) === normalizeName(name))
     );
 
     if (exists) {
@@ -1064,12 +1064,12 @@ export default function App() {
 
     const directPlayer =
       players.find(
-        (player) =>
+        (player) => !player.archived_after_account_removal && (
           normalizeName(player.name) ===
             normalizedCsvName ||
           normalizeName(
             player.preferred_name
-          ) === normalizedCsvName
+          ) === normalizedCsvName)
       );
 
     if (directPlayer) {
@@ -1088,7 +1088,7 @@ export default function App() {
 
     return (
       players.find(
-        (player) =>
+        (player) => !player.archived_after_account_removal &&
           player.id ===
           alias.player_id
       ) || null
