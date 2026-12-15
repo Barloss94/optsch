@@ -122,6 +122,31 @@ function RankingLogoSettings({season, onSettingsChanged}) {
   </section>;
 }
 
+function FinalePayoutSettings({season,onSettingsChanged}) {
+ const defaults=[21.90,16.81,14.16,11.95,9.95,8.19,6.86,5.53,4.65];
+ const [values,setValues]=useState((season.variable_rules?.final_payout_percentages||defaults).map(String));
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{setValues((season.variable_rules?.final_payout_percentages||defaults).map(String));},[season.id,season.variable_rules]);
+ const numbers=values.map(Number),valid=values.length===9&&values.every(v=>v.trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100&&Math.abs(Number(v)*100-Math.round(Number(v)*100))<1e-7)&&numbers.reduce((sum,n)=>sum+Math.round(n*100),0)===10000;
+ async function save(){
+  if(!valid||busy)return;
+  setBusy(true);setMessage('');
+  try{
+   const {error}=await supabase.rpc('optsch_set_ranking_final_payout',{p_season_id:season.id,p_percentages:numbers,p_expected_rules:season.variable_rules??null});
+   if(error)throw error;
+   setMessage('Finaleverdeling opgeslagen.');await onSettingsChanged?.();
+  }catch(error){setMessage(error.message||String(error));}finally{setBusy(false);}
+ }
+ return <section style={{maxWidth:680,padding:18,borderRadius:12,background:'#181818',border:'1px solid #2f2f2f',marginTop:16}}>
+  <h3>Finaleverdeling</h3><p>Verdeel de resterende netto finalepot over negen plaatsen. De bedragen worden afgerond in stappen van ♤5. De percentages moeten samen 100% zijn.</p>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:12}}>{values.map((v,i)=><label key={i}>{i+1}e plaats (%)<input type="number" min="0" max="100" step="0.01" value={v} disabled={busy} onChange={e=>setValues(prev=>prev.map((x,j)=>j===i?e.target.value:x))} style={{width:'100%',boxSizing:'border-box'}}/></label>)}</div>
+  <p>Totaal: {numbers.reduce((a,b)=>a+b,0).toFixed(2)}%</p>
+  <button type="button" disabled={busy} onClick={()=>setValues(defaults.map(String))}>Verdeling 2026 herstellen</button>{' '}
+  <button type="button" disabled={!valid||busy} onClick={()=>void save()}>{busy?'Opslaan…':'Finaleverdeling opslaan'}</button>
+  {message&&<p role="status">{message}</p>}
+ </section>;
+}
+
 export default function SettingsView({
   season,
   finaleSettings,
@@ -330,6 +355,7 @@ export default function SettingsView({
           </div>
         )}
       </div>
+      {season?.is_active === true && Number(season.year)>=2027 && <FinalePayoutSettings key={season.id} season={season} onSettingsChanged={onSettingsChanged}/>}
       {season?.is_active === true && rankingJubileeEligible(season) &&
         <RankingLogoSettings key={season.id} season={season} onSettingsChanged={onSettingsChanged}/>}
     </div>
