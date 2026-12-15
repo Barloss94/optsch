@@ -126,7 +126,7 @@ test('Het volledige toernooischema staat als afzonderlijke deeloptie op de websi
  assert.match(markup,/Deel afbeelding/);
  assert.doesNotMatch(markup,/id="ohcShareRound"/);
  assert.match(html,/openShare\('boom'\)/);
- assert.match(html,/function exportBracketPng\(\)\{if\(!authUser\|\|archiveReadonly\)return;openShare\('boom'\)\}/);
+ assert.match(html,/function exportBracketPng\(\)\{if\(!authUser\|\|!isAdmin\|\|archiveReadonly\)return;openShare\('boom'\)\}/);
 });
 test('Een bracket van 32 spelers bevat alle 5 rondes en 16 openingsduels op één PNG',()=>{
  seed(32);
