@@ -229,8 +229,8 @@ async function renderOfficialOscDates(year){
   const {data,error}=await timeout(sb.rpc('optsch_osc_qualification_calendar',{p_year:year}));
   if(error)throw error;
   if(current?.year!==year||!data?.dates?.length)return;
-  const labels={gereserveerd:'Gereserveerd',voorlopig_ingedeeld:'Voorlopig ingedeeld',definitief:'Definitief',vrijgevallen:'Vrijgevallen'};
-  el.innerHTML='<h3>OSC-kwalificatiedagen</h3><p class="muted">'+(data.definitive?'Definitieve loting vastgelegd. Vrijgevallen dagen worden niet gebruikt.':'De loting bepaalt welke dagen nodig zijn; extra dagen vervallen bij voorkeur.')+'</p><div class="table-wrap"><table class="calendar-table"><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>'+data.dates.map(d=>'<tr><td>'+esc(d.date)+'</td><td>'+esc(d.source==='extra'?'Extra speeldag':d.source==='cycle-shift'?'Feestdagcorrectie':'Speelcyclus')+'</td><td>'+esc(labels[d.status]||d.status)+'</td></tr>').join('')+'</tbody></table></div>';el.hidden=false;
+  const labels={gereserveerd:'Gereserveerd',voorlopig_ingedeeld:'Voorlopig ingedeeld',definitief:'Definitief',vrijgevallen:'Vervallen door indeling'};
+  el.innerHTML='<h3>OSC-kwalificatiedagen</h3><p class="muted">'+(data.definitive?'Definitieve loting vastgelegd. Vervallen speeldagen blijven op de oorspronkelijke datum staan.':'De loting bepaalt welke dagen nodig zijn; extra dagen vervallen bij voorkeur.')+'</p><div class="table-wrap"><table class="calendar-table"><thead><tr><th>Datum</th><th>Herkomst</th><th>Status</th></tr></thead><tbody>'+data.dates.map(d=>'<tr><td>'+esc(d.date)+'</td><td>'+esc(d.source==='extra'?'Extra speeldag':d.source==='cycle-shift'?'Feestdagcorrectie':'Speelcyclus')+'</td><td>'+esc(labels[d.status]||d.status)+'</td></tr>').join('')+'</tbody></table></div>';el.hidden=false;
  }catch(error){if(current?.year===year){el.textContent='OSC-kwalificatiedagen konden niet worden geladen: '+(error.message||error);el.hidden=false;}}
 }
 function render(){
