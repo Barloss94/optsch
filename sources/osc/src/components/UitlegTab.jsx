@@ -23,7 +23,7 @@ export default function UitlegTab({season}) {
         beschikbaarheid, loting, uitslagen, plaatsing en exports.
       </p>
 
-      {Number(season?.jaar)>=2027&&<Structure2027/>}
+      {Number(season?.jaar)>=2027&&<><Structure2027/><div style={cardStyle}><h3>Vereffening per SNG vanaf 2027</h3><p>Voorronde, kwartfinale en halve finale: 70% voor de winnaar, 30% voor de nummer twee en 0% voor de overige spelers, berekend uit de voor die SNG beschikbare vereffening. De finale gebruikt de afzonderlijke ingestelde verdeling.</p></div></>}
       <div style={{ display: "grid", gap: 18, marginTop: 22 }}>
         <div style={cardStyle}>
           <h3>1. Spelers</h3>
