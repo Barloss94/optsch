@@ -50,6 +50,7 @@ jobs:
           node --test supercup/supercup-logo.test.mjs
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
+          node --check privacy/privacy.js
           node --check profiel/profiel.js
           node --check xp/xp.js
           test -s osc-spelers/index.html
@@ -125,6 +126,7 @@ jobs:
           cp -R meldingen dist/meldingen
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
+          cp -R privacy dist/privacy
           cp -R profiel dist/profiel
           cp -R xp dist/xp
           mkdir -p dist/osc-spelers

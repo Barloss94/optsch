@@ -48,7 +48,7 @@ async function load(){
 document.addEventListener('DOMContentLoaded',async()=>{
  if(!window.supabase?.createClient){$('status').textContent='De inlogmodule kon niet worden geladen.';return;}
  db=window.supabase.createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI');
- try{const {data,error}=await timeout(db.auth.getSession());if(error)throw error;if(!data.session){$('status').textContent='Log eerst in via het OPTSCH-overzicht.';return;}}
+ try{const {data,error}=await timeout(db.auth.getSession());if(error)throw error;if(!data.session){$('status').textContent='Log eerst in via het OPTSCH-overzicht.';return;}if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){const {data:privacy,error:privacyError}=await timeout(db.rpc('optsch_my_name_privacy'));if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}}
  catch(err){$('status').textContent='Toegang controleren mislukt: '+err.message;return;}
  const query=new URLSearchParams(location.search);if(query.get('mode')==='season')mode='season';
  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;render();}));

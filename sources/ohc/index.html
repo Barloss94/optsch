@@ -26,7 +26,7 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
 <script src="./calendar.js?v=3"></script>
-<script src="./share.js?v=19"></script>
+<script src="./share.js?v=20"></script>
 <script>
 'use strict';
 const STORAGE='ohc.online.v1';
@@ -38,7 +38,7 @@ let publicState=null,loading=true,loadError=null,mutationToken=0,saveQueue=Promi
 let archivesCache=null,archiveRecord=null,archiveLoading=false,archiveError=null;
 let archiveSection='boom',archiveReadonly=false,archiveFinancialAccess=false;
 async function fetchPublic(){
- const response=await sb.from('ohc_public_events').select('event_id,state').eq('slug','2026').single();
+ const response=await sb.rpc('optsch_ohc_display_event');
  if(response.error)throw new Error(response.status===401 || response.error.code==='42501'?'Toernooidata ophalen: de inlogsessie is verlopen of niet beschikbaar. Log opnieuw in.':'Toernooidata ophalen: '+response.error.message);
  eventId=response.data.event_id;
  publicState=normalizeState(response.data.state);
@@ -70,10 +70,9 @@ function subscribeToUpdates(){
  if(!authUser||window.ohcRealtime)return;
  window.ohcRealtime=sb.channel('ohc-public-updates')
   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'ohc_public_events'},
-    payload=>{
+    async payload=>{
       if(!authUser||payload.new?.event_id!==eventId)return;
-      publicState=normalizeState(payload.new.state);
-      if(!isAdmin){data=structuredClone(publicState);render()}
+      try{await fetchPublic();if(!isAdmin)render();}catch(error){loadError=authFailureMessage(error);render();}
     }).subscribe();
 }
 
@@ -91,6 +90,7 @@ async function syncAuthView(){
  loadError=null;
  render();
  try{
+  if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}
   await fetchPublic();
   await fetchPrivate();
   subscribeToUpdates();
@@ -114,7 +114,7 @@ async function initialize(){
    const {data:sessionData,error:sessionError}=await sb.auth.getSession();
    if(sessionError)throw sessionError;
    authUser=sessionData.session?.user||null;
-   if(authUser){await fetchPublic();await fetchPrivate();}
+   if(authUser){if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}await fetchPublic();await fetchPrivate();}
    if(!window.ohcAuthListener){
      const {data:listener}=sb.auth.onAuthStateChange((event,session)=>{
        const previousUserId=authUser?.id||null;
@@ -1742,8 +1742,7 @@ async function fetchArchives(force=false){
 }
 async function openArchive(id){
  if(!authUser||!(/^[a-f0-9-]{36}$/i.test(id)))return;
- const response=await sb.from(isAdmin?'ohc_archives':'ohc_archive_public')
-  .select('id,title,archived_at,state').eq('id',id).single();
+ const response=isAdmin?await sb.from('ohc_archives').select('id,title,archived_at,state').eq('id',id).single():await sb.rpc('optsch_ohc_display_event',{p_archive_id:id});
  if(response.error){notify('Archief openen mislukt: '+response.error.message);return}
  archiveRecord=response.data;
  archiveSection='boom';

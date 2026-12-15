@@ -105,6 +105,10 @@ export function useAuthProfile() {
 
         data = response.data;
         error = response.error;
+        if(!error&&data&&['admin','player','host'].includes(data.role)&&['optsch.eu','www.optsch.eu'].includes(location.hostname)){
+          const privacy=await supabase.rpc('optsch_my_name_privacy');if(privacy.error)throw privacy.error;
+          if(privacy.data?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}
+        }
       } catch (requestError) {
         error = requestError;
       }

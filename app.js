@@ -92,6 +92,10 @@ async function load(){
     if(profileError)throw profileError;
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
+    if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
+    const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');
+    if(privacyError)throw privacyError;
+    if(privacy?.needs_choice){const target=new URL('privacy/',location.href);const next=competitionReturn(location.href);if(next)target.searchParams.set('next',next);location.replace(target.href);return;}}
     const returnUrl=competitionReturn(location.href);
     if(returnUrl){location.replace(returnUrl);return;}
     const isHeadAdmin=profile.role==='admin';

@@ -124,7 +124,7 @@ async function loadCompetitions(){
 }
 async function loadQualifiers(){
  const {data,error}=await withTimeout(
-  sb.from('supercup_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position,source_position').eq('edition_id',activeEditionId),
+  sb.from('optsch_supercup_display_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position,source_position').eq('edition_id',activeEditionId),
   'De Supercup-uitslag kon niet tijdig worden opgehaald.'
  );
  if(error)throw error;
@@ -221,6 +221,7 @@ async function init(){
   if(profileError)throw profileError;
   approved=Boolean(profile&&['admin','player'].includes(profile.role));
   if(!approved){$('need-approval').hidden=false;$('loading').hidden=true;return;}
+  if(location.hostname==='optsch.eu'||location.hostname==='www.optsch.eu'){const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');if(privacyError)throw privacyError;if(privacy?.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname+location.search));return;}}
   const {data:managerAccess,error:managerError}=await withTimeout(
     sb.rpc('optsch_is_module_manager',{p_module:'supercup'}),
     'Je Supercup-beheerrechten konden niet tijdig worden gecontroleerd.'

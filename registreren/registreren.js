@@ -3,9 +3,14 @@ const PROJECT_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
 const passwordRules=typeof module!=='undefined'&&module.exports?require('../password-rules.js'):globalThis.OPTSCHPasswordRules;
+function validName(value,last=false){
+ const name=String(value||'').trim();
+ const pattern=last?/^['’]?\p{L}+(?:['’-]\p{L}+)*(?: ['’]?\p{L}+(?:['’-]\p{L}+)*)*$/u:/^\p{L}+(?:['’-]\p{L}+)*(?: \p{L}+(?:['’-]\p{L}+)*)*$/u;
+ return name.length>=2&&pattern.test(name)&&name.split(/[\s-]+/).every(t=>t.length>=2)&&(!last||!/(^|\s)(vd|v\/d|vdr)(\s|$)/i.test(name));
+}
 function registrationPayload(values,redirect){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
- if(!first||!last||first.length>80||last.length>100)throw Error('Vul je voor- en achternaam in.');
+ if(!validName(first)||!validName(last,true)||first.length>80||last.length>100)throw Error('Vul je volledige voor- en achternaam in, zonder afkortingen.');
  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Vul een geldig e-mailadres in.');
  const validation=passwordRules.validate(password,String(values.get('confirm_password')||''));
  if(validation)throw Error(validation);
