@@ -54,6 +54,8 @@ jobs:
           node --test terms.test.cjs
           node --check voorwaarden/actueel.js
           node --check voorwaarden/akkoord.js
+          node --check privacystatement/actueel.js
+          node --check privacystatement/kennisname.js
           node --check privacy/privacy.js
           node --check profiel/profiel.js
           node --check xp/xp.js
@@ -151,15 +153,15 @@ jobs:
               html = file.read_text(encoding='utf-8')
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
-              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=terms2" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=terms2"></script>\n' + needle, 1)
+              html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=privacy1" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=privacy1"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
               file = Path('dist') / module / 'index.html'
               html = file.read_text(encoding='utf-8')
               assert '</head>' in html, f'{module}: ontbrekende HTML-head'
-              html = html.replace('</head>', '<script src="../terms.js?v=2"></script>\n</head>', 1)
+              html = html.replace('</head>', '<script src="../terms.js?v=3"></script>\n</head>', 1)
               file.write_text(html, encoding='utf-8')
-          for path in ('dist/terms.js','dist/voorwaarden/index.html','dist/voorwaarden/akkoord.html','dist/voorwaarden/v1.0.html','dist/privacystatement/index.html','dist/privacystatement/v1.0.html','dist/password-visibility.js','dist/password-visibility.css','dist/password-rules.js','dist/password-rules.css','dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
+          for path in ('dist/terms.js','dist/voorwaarden/index.html','dist/voorwaarden/akkoord.html','dist/voorwaarden/v1.0.html','dist/privacystatement/index.html','dist/privacystatement/v1.0.html','dist/privacystatement/kennisname.html','dist/privacystatement/kennisname.js','dist/password-visibility.js','dist/password-visibility.css','dist/password-rules.js','dist/password-rules.css','dist/registreren/index.html','dist/registreren/registreren.js','dist/registreren/registreren.css','dist/optsch-logo.png','dist/optsch-theme.css','dist/index.html','dist/ranking/index.html','dist/osc/index.html','dist/ohc/index.html','dist/ohc/assets/ohc-logo.avif','dist/supercup/supercup.js','dist/season-management/index.html','dist/profiel/index.html','dist/profiel/profiel.js','dist/spelerbeheer/index.html','dist/spelerbeheer/beheer.js','dist/meldingen/index.html','dist/meldingen/meldingen.js','dist/sw.js','dist/manifest.webmanifest','dist/xp/index.html','dist/xp/xp.js','dist/xp/xp.css','dist/osc-spelers/index.html'):
               assert Path(path).exists(), path
           PY
       - name: Bundel lokale Supabase-client
