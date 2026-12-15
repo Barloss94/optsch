@@ -5,7 +5,8 @@ const $=id=>document.getElementById(id);
 const passwordRules=typeof module!=='undefined'&&module.exports?require('../password-rules.js'):globalThis.OPTSCHPasswordRules;
 function validName(value,last=false){
  const name=String(value||'').trim();
- return name.length>=2&&/^[\p{L}]+(?:[ '\u2019-][\p{L}]+)*$/u.test(name)&&name.split(/[\s-]+/).every(t=>t.length>=2||(last&&['o','d','l',"'t"].includes(t.toLowerCase())))&&(!last||!/(^|\s)(vd|v\/d|vdr)(\s|$)/i.test(name));
+ const pattern=last?/^['’]?\p{L}+(?:['’-]\p{L}+)*(?: ['’]?\p{L}+(?:['’-]\p{L}+)*)*$/u:/^\p{L}+(?:['’-]\p{L}+)*(?: \p{L}+(?:['’-]\p{L}+)*)*$/u;
+ return name.length>=2&&pattern.test(name)&&name.split(/[\s-]+/).every(t=>t.length>=2)&&(!last||!/(^|\s)(vd|v\/d|vdr)(\s|$)/i.test(name));
 }
 function registrationPayload(values,redirect){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
