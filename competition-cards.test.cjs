@@ -10,12 +10,14 @@ test('All four competition cards are always visible in order',()=>{
  for(const id of ['ranking','osc','ohc','supercup'])assert.ok(html.includes('competition-'+id));
  assert.ok(html.includes('href="./supercup/"'));
 });
-test('Cashgame remains manager-only',()=>{
+test('C-game remains manager-only',()=>{
  assert.ok(!context.competitionCards(false).includes('optschcg'));
  const html=context.competitionCards(true);
  assert.equal((html.match(/<article /g)||[]).length,5);
  assert.ok(html.includes('GAME</span><strong>TRACKER'));
  assert.ok(html.includes('https://barloss94.github.io/optschcg/'));
+ assert.ok(html.includes('Open C-game'));
+ assert.ok(!html.includes('Cashgame'));
 });
 test('Official logo paths and competition-specific themes',()=>{
  const html=context.competitionCards(false);
