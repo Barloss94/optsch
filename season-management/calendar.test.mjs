@@ -5,7 +5,8 @@ import {generateSchedule,validateSchedule,defaultSettings,lastSaturdayNovember} 
 for (const qualifiers of [4,5,6,7]) {
   test('2027 gezamenlijke kalender, '+qualifiers+' OSC-kwalificaties',()=>{
     const settings=defaultSettings(2027);
-    settings.osc.qualifiers=qualifiers;
+    settings.osc.max_players=qualifiers*9;
+    settings.osc.qualifiers=4; // stale manually entered counts must not control the calendar
     const {events,issues}=generateSchedule(2027,settings);
     const validation=validateSchedule(2027,settings,events);
     assert.deepEqual(validation.errors,[],validation.errors.join(' | '));
@@ -71,3 +72,5 @@ test('Oude extra zaterdag vóór de zomerstop wordt afgekeurd',()=>{
 });
 
 test('Goedgekeurd 2027-reglement: 24 resultaten en zeven Supercup-bronnen',()=>{const cfg=defaultSettings(2027);assert.equal(cfg.ranking.best_results_count,24);assert.equal(cfg.ranking.period_bonus_stack,2000);assert.equal(cfg.supercup.qualification_sources.length,7);assert.equal(cfg.ranking.direct_period_finalists,true);});
+
+test('63-player maximum reserves seven qualification dates regardless of old setting',()=>{const settings=defaultSettings(2027);settings.osc.qualifiers=5;const {events}=generateSchedule(2027,settings);const q=events.filter(e=>e.type==='osc_qual');assert.equal(q.length,7);assert.equal(q.filter(e=>e.source==='extra').length,3);assert.equal(q.filter(e=>e.source!=='extra').length,4);assert.deepEqual(validateSchedule(2027,settings,events).errors,[]);});
