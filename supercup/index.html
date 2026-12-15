@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0b0d"><title>OPTSCH Supercup</title>
-<meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
+<meta name="description" content="Supercup: de kampioenen van de Ranking, de Rankingperiodes, OSC en de Rankingfinale strijden om één titel.">
 <link rel="icon" type="image/png" href="./assets/season-logos/supercup-logo.png">
 <link rel="stylesheet" href="./supercup.css?v=8">
-<script defer src="./supercup.js?v=11"></script>
+<script defer src="./supercup.js?v=12"></script>
 </head><body class="supercup-page"><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
 <section class="hero"><img id="cup-logo" class="cup-logo" src="./assets/season-logos/supercup-logo.png" alt="OPTSCH Supercup" width="270" height="270"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
-<p>De gekwalificeerde spelers van de aangesloten competities strijden om één titel. Iedere competitie levert één deelnemer.</p></section>
+<p>De gekwalificeerde kampioenen en eventuele doorgeschoven spelers strijden om één titel. De kwalificatieregels worden per seizoen vastgesteld.</p></section>
 <p id="loading" class="notice">Supercupgegevens laden…</p>
 <button id="retry-load" type="button" hidden>Pagina opnieuw laden</button>
 <script>
@@ -48,5 +48,5 @@ window.setTimeout(function(){
 <p class="note">Alleen de hoofdbeheerder kan de eindposities wijzigen. De resultaten worden pas als afgerond gepubliceerd zodra alle posities zijn ingevuld.</p>
 <form id="result-form"><div id="admin-results"></div><button id="save-results" type="submit">Einduitslag opslaan</button></form></section>
 <section class="panel" id="qualification-rules"><h2>Hoe kwalificeer je je?</h2>
-<p class="note" id="qualification-rule-text">Elke competitie levert precies één kwalificatieplaats. De rangorde wordt per seizoen vastgelegd. Bij dubbele kwalificatie behoudt de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schuift door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag. Ook een doorgeschoven plaats blijft gekoppeld aan de eigen competitie.</p><p id="qualification-order" class="note"></p></section>
+<div id="upcoming-qualification-rules" hidden><h3>Seizoen 2027</h3><p class="note" id="upcoming-rule-text"></p><p class="note" id="upcoming-rule-order"></p></div><h3 id="qualification-edition-heading" hidden></h3><p class="note" id="qualification-rule-text"></p><p id="qualification-order" class="note"></p></section>
 </div></main></body></html>
