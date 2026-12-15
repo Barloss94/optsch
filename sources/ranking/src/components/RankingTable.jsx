@@ -872,7 +872,7 @@ export default function RankingTable({
                         background:
                           rowBackground,
                         zIndex: 15
-                      }),whiteSpace:'normal',overflowWrap:'anywhere',lineHeight:1.3}}
+                      }),boxSizing:'border-box',whiteSpace:'normal',overflowWrap:'anywhere',wordBreak:'break-word',lineHeight:1.3}}
                     >
                       {getStatusDisplay(
                         player,
