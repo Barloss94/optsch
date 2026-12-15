@@ -2446,6 +2446,7 @@ export default function App() {
 
           {view === 'total' && (
             <RankingTable
+              provisionalMinPlayed={Number(season?.variable_rules?.regulation_version)===2027&&!finaleQualifications.length?provisionalMinPlayed2027(rounds,rankingResults):null}
               isAdmin={isAdmin}
               maxFinalists={season?.max_finalists ?? 27}
               maxWaitlist={season?.max_waitlist ?? 5}
@@ -2595,6 +2596,7 @@ export default function App() {
 
           {view === 'finalists' && (
             <FinalistsView
+              provisionalMinPlayed={Number(season?.variable_rules?.regulation_version)===2027&&!finaleQualifications.length?provisionalMinPlayed2027(rounds,rankingResults):null}
                 maxFinalists={season?.max_finalists ?? 27}
               finalStackList={
                 finalStackList
