@@ -365,6 +365,7 @@ function StatCard({
 
 export default function MyStatsView({
   user,
+  season,
   currentPlayer,
   ranking = [],
   rounds = [],
@@ -517,9 +518,9 @@ export default function MyStatsView({
       : 0;
 
   /*
-   * Zodra 20 of meer resultaten zijn gespeeld,
+   * Zodra het seizoensmaximum aan resultaten is gespeeld,
    * zoeken we het laagste resultaat dat op dit
-   * moment nog tot de beste 20 behoort.
+   * moment nog tot de meetellende resultaten behoort.
    *
    * Dat is het resultaat dat als eerste gevaar
    * loopt om geschrapt te worden wanneer een
@@ -530,8 +531,9 @@ export default function MyStatsView({
    * geschrapt. De bestaande rankinglogica geeft bij
    * gelijke punten namelijk voorrang aan de eerdere ronde.
    */
+  const bestResultsLimit = Number(season?.best_results_count) || 20;
   const nextDropResult =
-    results.length >= 20 &&
+    results.length >= bestResultsLimit &&
     countedResults.length > 0
       ? countedResults.reduce(
           (lowest, detail) => {
@@ -1011,7 +1013,7 @@ export default function MyStatsView({
         </div>
       </div>
 
-      {results.length >= 20 && (
+      {results.length >= bestResultsLimit && (
         <div
           style={{
             ...cardStyle,
