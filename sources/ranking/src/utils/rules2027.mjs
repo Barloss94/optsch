@@ -13,9 +13,16 @@ export function finalistCount2027(eligibleCount, championCount=0) {
  // A tiny field must never lose a champion or promise unavailable seats.
  return Math.min(n,27,Math.max(championCount,rounded));
 }
-export function qualification2027(ranking, periodChampionIds=[]) {
+// The 2027 concept has round 21 as the first round after summer. Prefer the actual season markers.
+export function provisionalMinPlayed2027(rounds=[], roundResults={}) {
+ const after=rounds.find(r=>r.special_slot==='after');
+ const before=rounds.find(r=>r.special_slot==='before');
+ const cutoff=Number(after?.round_number)||(before?Number(before.round_number)+1:21);
+ return rounds.some(r=>Number(r.round_number)>=cutoff&&(roundResults[r.round_number]||[]).some(x=>x.player_id&&Number(x.position)>0))?5:1;
+}
+export function qualification2027(ranking, periodChampionIds=[], {minPlayed=5}={}) {
  const champions=new Set(periodChampionIds);
- const eligible=ranking.filter(p=>champions.has(p.id)||p.playedRounds>=5);
+ const eligible=ranking.filter(p=>champions.has(p.id)||p.playedRounds>=minPlayed);
  const size=finalistCount2027(eligible.length,eligible.filter(p=>champions.has(p.id)).length);
  const automatic=eligible.filter(p=>champions.has(p.id));
  const remaining=eligible.filter(p=>!champions.has(p.id));
