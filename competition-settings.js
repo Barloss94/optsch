@@ -55,19 +55,19 @@ async function seasonEditor(){
   fields+=group('Puntensysteem',arr('bonus_points','Bonuspunten vanaf plaats 1',[15,12,10,8,6,4,3,2,1]),'Reguliere rondes ×1, periodeafsluitingen ×2.');
   fields+=group('Vereffeningen en organisatiekosten',num('buy_in','Buy-in (♤)',0.5,1000,0.25,7.5)+num('final_pot_contribution','Bijdrage finalepot per buy-in (♤)',0,999.75,0.25,2.5)+arr('host_fee_thresholds','Drie deelnemersgrenzen kostenstaffel',[9,18,36])+arr('host_fees','Kostenstaffel (♤): vier bedragen van klein naar groot',[5,6,8,15])+num('team_fee','Team Event-kosten (♤)',0,1000,0.5,15));
   fields+=group('Prijzen periode en eindklassement',num('period_champion_prize','Prijs per periodekampioen (♤)',0,10000,0.01,0)+arr('season_podium_prizes','Eindklassement 1e; 2e; 3e (♤)',[0,0,0]),'Deze prijzen worden vooraf gereserveerd uit de Rankingpot. Bokalen en schalen worden apart als werkelijke kosten geboekt.');
-  fields+=group('Afdracht Supercup',num('supercup_contribution','Vaste bijdrage vanuit finalepot (♤)',0,10000,0.01,0)+num('supercup_period_contribution','Bijdrage per Rankingperiode (♤)',0,10000,0.01,0)+num('supercup_shipping_cost','Verzendkosten Supercup (♤)',0,10000,0.01,0),'De prijsbijdragen en verzendkosten worden apart gereserveerd uit de bestaande Rankingfinalepot. Boek de Supercupbokaal bij de gezamenlijke werkelijke bokaalkosten.');
+  fields+=group('Afdracht Supercup','<p>De prijsbijdragen worden centraal ingesteld in <a href="'+e(new URL('supercup/#optsch-season-settings',base).href)+'">Supercup · Seizoensinstellingen</a>.</p>'+num('supercup_shipping_cost','Verzendkosten Supercup (♤)',0,10000,0.01,0),'Boek de Supercupbokaal bij de gezamenlijke werkelijke bokaalkosten.');
   fields+=group('Vereffeningssysteem',v.can_create?check('payments_enabled','Vereffeningssysteem voor dit seizoen activeren',false):'<p>Vereffeningssysteem: '+(s.payments_enabled===true?'Actief':'Uitgeschakeld')+'. Alleen de hoofdbeheerder kan dit wijzigen.</p>','Standaard uitgeschakeld. De buy-in, prijzen en inschrijvingen blijven gewoon bestaan.');
   fields+=group('Vereffeningen per speeldag',num('paid_percentage','ITM-percentage',1,100,0.01,15)+num('max_paid_places','Maximum betaalde plaatsen',1,6,1,6)+arr('payout_1','1 betaalde plaats (%)',[100])+arr('payout_2','2 betaalde plaatsen (%)',[65,35])+arr('payout_3','3 betaalde plaatsen (%)',[50,30,20])+arr('payout_4','4 betaalde plaatsen (%)',[45,25,18,12])+arr('payout_5','5 betaalde plaatsen (%)',[40,23,16,12,9])+arr('payout_6','6 betaalde plaatsen (%)',[35,22,16,11,9,7]));
   fields+=group('Finale', (rules2027?'<p>2027: vier gereserveerde periodetickets, 50% van de overige gerechtigden, afronding op negen, vijf reserves en 2.000 extra chips per periodetitel.</p>':'')+num('max_finalists','Maximum finalisten',1,90,1,27)+num('max_waitlist','Aantal reserves',0,90,1,5)+num('base_final_stack','Basisstack',100,100000000,100,20000)+num('total_final_stack','Totale finalestack',1000,100000000,100,1350000)+check('custom_final_payout','Eigen finaleprijspercentages gebruiken')+arr('final_payout_percentages','Finaleprijzen 1 t/m 9 (%)',[22,17,14,12,10,8,7,5.5,4.5]));
  }else if(module==='osc'){
   fields+=group('Inschrijfperiode','<label>Openingsdatum en -tijd (Nederland)<input type="datetime-local" data-season-key="registration_opens_at" value="'+e(s.registration_opens_at||'')+'"></label><label>Sluitingsdatum en -tijd (Nederland)<input type="datetime-local" data-season-key="registration_closes_at" value="'+e(s.registration_closes_at||'')+'"></label>','De inschrijfknop verschijnt pas tijdens de ingestelde periode, nadat het seizoen officieel is gestart. Zonder sluitingsdatum blijft de inschrijving gesloten.');
   fields+=group('Deelname en organisatie',num('qualifiers','Aantal kwalificatie-SNG’s',4,7,1,5)+num('max_players','Maximum deelnemers',9,100,1,63)+num('buy_in','Buy-in (♤)',0.5,1000,0.5,15)+num('costs','Organisatiekosten (♤)',0,10000,0.01,0));
-  fields+=group('Afdracht Supercup',num('supercup_contribution','Vaste bijdrage vanuit OSC-pot (♤)',0,10000,0.01,0),'Wordt afgetrokken vóór verdeling over de vier fases.');
+  fields+=group('Afdracht Supercup','<p>De bijdrage vanuit de OSC-pot wordt centraal ingesteld in <a href="'+e(new URL('supercup/#optsch-season-settings',base).href)+'">Supercup · Seizoensinstellingen</a> en wordt afgetrokken vóór verdeling over de vier fases.</p>');
   fields+=group('Verdeling van de netto vereffening',arr('round_pot_percentages','Voorronde; kwartfinale; halve finale; finale (%)',[25,20,10,45]));
   fields+=group('Vereffeningen per fase',arr('voorronde_payout_percentages','Voorronde SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('kwartfinale_payout_percentages','Kwartfinale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('halve_finale_payout_percentages','Halve finale SNG: plaats 1–3 (%)',s.preliminary_payout_percentages??[50,30,20])+arr('final_payout_percentages','Finale: plaats 1–9 (%)',[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]),'Iedere reeks percentages moet optellen tot 100%.');
  }else{
   const sources=s.qualification_sources||(rules2027?initial.supercup.qualification_sources:null)||v.default_sources||[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},{key:'ranking_finale',label:'Rankingfinale'}];
-  fields+=group('Aangesloten competities','<label style="grid-column:1/-1">Rangorde (één competitie per regel)<textarea data-season-key="qualification_sources" data-cup-sources="'+e(JSON.stringify(sources))+'" rows="'+Math.max(5,sources.length+1)+'" required '+(rules2027?'readonly':'')+' style="width:100%;font:inherit;padding:10px;border-radius:8px;resize:vertical">'+e(sources.map(x=>x.label).join('\n'))+'</textarea><small>'+(rules2027?'De zeven bronnen staan vast. De vier periodes zijn gelijkwaardig.':'De bovenste competitie heeft rang 1. Voeg een nieuwe competitienaam op een eigen regel toe.')+' Verplaats regels om de rangorde te wijzigen. De bestaande drie competities blijven aangesloten. Maximaal 16 plaatsen. Nieuwe seizoenen nemen deze lijst over. Voor extra competities voer je de einduitslag in op de Supercup-pagina, vóór de beschikbaarheidsdeadline.</small></label>','Elke competitie levert één speler. Bij dubbele kwalificatie schuift de plaats van de hoger gerangschikte competitie door.');
+  fields+=group('Aangesloten competities',cupSourcesEditor(sources),'Voeg competities toe, pas hun aantal plaatsen en bijdrage aan en bepaal de rangorde.');
   fields+=group('Supercupprijzen',num('first_prize','1e plaats (♤)',0,10000,0.01,0)+num('second_prize','2e plaats (♤)',0,10000,0.01,0),'Samen gelijk aan de prijsbijdragen uit Ranking en OSC. Bokaal en verzending vallen buiten de prijzenpot.');
   fields+=group('Automatische datumkeuze','<p>Voorsteldatum: 7 dagen na de Rankingfinale. Iedere speler vult direct na plaatsing zijn beschikbaarheid in voor de 14 dagen na de Rankingfinale, plus een gewenste starttijd (19:00–21:00 per kwartier). Deadline: derde dag na de Rankingfinale om 23:59. Bij ontbrekende reacties tellen alleen de ontvangen beschikbaarheden mee. De gemiddelde starttijd wordt afgerond op een kwartier; zonder voorkeur geldt 20:00. Bevoegde Supercupbeheerders kunnen een vastgestelde datum op spelersverzoek verplaatsen.</p>','Bij geen gezamenlijke beschikbare datum geldt de voorsteldatum. Herinneringen volgen 36 en 12 uur voor de deadline als een speler nog niet gereageerd heeft.');
  }
@@ -83,6 +83,39 @@ async function seasonEditor(){
  }
  return section('Seizoensinstellingen · '+d.year,'<p class="opt-muted">'+e(info)+'</p><div id="opt-season-editor">'+fields+'</div>'+action+approval+'<p><a href="'+e(new URL('season-management/',base).href)+'">Gezamenlijke kalender en goedkeuringen</a></p>');
 }
+function cupSourceRow(source){
+ const core=!source.key.startsWith('extra_');
+ return '<div class="opt-review" data-cup-row="'+e(source.key)+'" style="grid-column:1/-1"><div class="opt-season-fields"><label>Competitienaam<input data-cup-name maxlength="80" required value="'+e(source.label)+'" '+(core?'readonly':'')+'></label><label>Spelers die kwalificeren<input data-cup-slots type="number" min="1" max="16" step="1" required value="'+e(source.slots??1)+'"></label><label>Bijdrage Supercup (♤)<input data-cup-contribution type="number" min="0" max="10000" step="0.01" required value="'+e(source.contribution??0)+'"></label></div><div class="opt-actions"><button type="button" data-cup-move="-1">Omhoog</button><button type="button" data-cup-move="1">Omlaag</button>'+(!core?'<button type="button" data-cup-remove>Verwijderen</button>':'')+'</div></div>';
+}
+function readCupRows(root){
+ const rows=[...root.querySelectorAll('[data-cup-row]')];
+ if(!rows.length)return null;
+ const sources=rows.map(row=>{
+  const name=row.querySelector('[data-cup-name]'),slots=row.querySelector('[data-cup-slots]'),amount=row.querySelector('[data-cup-contribution]');
+  if(![name,slots,amount].every(x=>x.checkValidity())||!name.value.trim())throw Error('Vul bij elke competitie de naam, plaatsen en bijdrage in.');
+  return {key:row.dataset.cupRow,label:name.value.trim(),slots:Number(slots.value),contribution:Number(amount.value)};
+ });
+ if(new Set(sources.map(x=>x.label.toLowerCase())).size!==sources.length)throw Error('Competitienamen moeten uniek zijn.');
+ if(sources.reduce((sum,x)=>sum+x.slots,0)>16)throw Error('Maximaal 16 kwalificatieplaatsen in totaal.');
+ const periods=sources.map((x,i)=>x.key.startsWith('ranking_period_')?i:-1).filter(i=>i>=0);
+ if(periods.length&&periods[periods.length-1]-periods[0]+1!==periods.length)throw Error('Houd de gelijkwaardige Rankingperiodes bij elkaar in de rangorde.');
+ return sources;
+}
+function updateCupSummary(root){
+ const el=root.querySelector('[data-cup-summary]');if(!el)return;
+ try{
+  const sources=readCupRows(root),slots=sources.reduce((a,x)=>a+x.slots,0),cents=sources.reduce((a,x)=>a+Math.round(x.contribution*100),0);
+  const prizeInputs=['first_prize','second_prize'].map(k=>root.querySelector('[data-season-key="'+k+'"]'));
+  const prizes=prizeInputs.reduce((a,x)=>a+Math.round((Number(x?.value)||0)*100),0);
+  const fmt=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n/100).replace('€','♤');
+  el.textContent=slots+' kwalificatieplaatsen · prijzenpot '+fmt(cents)+(prizes!==cents?' · Let op: 1e en 2e prijs tellen op tot '+fmt(prizes)+'. Pas de prijsverdeling aan vóór de officiële seizoensstart.':' · Prijsverdeling sluit aan.');
+ }catch(err){el.textContent=err.message;}
+}
+function cupSourcesEditor(sources){
+ const normalized=sources.map(x=>({...x,slots:x.slots??1,contribution:x.contribution??0}));
+ return '<div style="grid-column:1/-1"><p>De volgorde bepaalt de voorrang bij dubbele kwalificatie. Een lager gerangschikte competitie behoudt het ticket. Rankingperiodes blijven gelijkwaardig. Maximaal 16 plaatsen in totaal.</p><div data-cup-rows>'+normalized.map(cupSourceRow).join('')+'</div><div class="opt-review"><h4>Competitie toevoegen</h4><div class="opt-season-fields"><label>Competitienaam<input data-cup-new-name maxlength="80" placeholder="Naam nieuwe competitie"></label><label>Aantal kwalificatieplaatsen<input data-cup-new-slots type="number" min="1" max="16" step="1" value="1"></label><label>Totale bijdrage (♤)<input data-cup-new-amount type="number" min="0" max="10000" step="0.01" placeholder="0,00"></label></div><button type="button" data-cup-add>Competitie toevoegen</button></div><p data-cup-summary role="status" aria-live="polite"></p><small>Bij meerdere tickets kwalificeert de top N rechtstreeks. Alleen plaats N+1 is reserve; bij één ticket blijft de 2-stopregel gelden. Een bijdrage is per competitie, niet per speler. De wijzigingen worden pas definitief opgeslagen met Seizoensinstellingen opslaan.</small></div>';
+}
+
 function readSeasonFields(root){
     const values={};
     for(const input of root.querySelectorAll('[data-season-key]')){
@@ -111,6 +144,7 @@ function readSeasonFields(root){
      values[input.dataset.seasonKey]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
     }
 
+ const sourceRows=readCupRows(root);if(sourceRows)values.qualification_sources=sourceRows;
  return values;
 }
 async function load(){
@@ -134,6 +168,7 @@ async function load(){
     const result=results[i];
     content.insertAdjacentHTML('beforeend','<div class="opt-settings-part" data-settings-part="'+(i===0?'season':'general')+'">'+(result.status==='fulfilled'?result.value:section(jobs[i][0],'<p>Kon dit onderdeel niet laden: '+e(result.reason?.message||result.reason)+'</p>'))+'</div>');
    }
+   updateCupSummary(panel);
    try{savedSeasonInputs=JSON.stringify(readSeasonFields(panel));}catch{savedSeasonInputs=null;}
    applySettingsMode();
   }
@@ -157,6 +192,31 @@ function mount(){
  toggle.addEventListener('click',()=>panel.hidden||settingsMode!=='general'?open('general'):close());
  seasonToggle.addEventListener('click',()=>panel.hidden||settingsMode!=='season'?open('season'):close());
  panel.addEventListener('change',async ev=>{const input=ev.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});message('Voorkeur opgeslagen.');}catch(err){input.checked=!input.checked;message(err.message,true);}finally{input.disabled=false;}});
+ panel.addEventListener('input',ev=>{if(ev.target.closest('[data-cup-row]')||['first_prize','second_prize'].includes(ev.target.dataset?.seasonKey))updateCupSummary(panel);});
+ panel.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-cup-add],[data-cup-remove],[data-cup-move]');if(!b||busy)return;
+  try{
+   const container=panel.querySelector('[data-cup-rows]');
+   if(b.hasAttribute('data-cup-add')){
+    const name=panel.querySelector('[data-cup-new-name]'),slots=panel.querySelector('[data-cup-new-slots]'),amount=panel.querySelector('[data-cup-new-amount]');
+    const label=name.value.trim(),n=Number(slots.value),price=Number(amount.value);
+    if(!label||!name.checkValidity()||!slots.value||!slots.checkValidity()||!amount.value||!amount.checkValidity())throw Error('Vul naam, aantal spelers en totale bijdrage in (ook als de bijdrage 0 is).');
+    const old=readCupRows(panel)||[];
+    if(old.some(x=>x.label.toLowerCase()===label.toLowerCase()))throw Error('Deze competitienaam bestaat al.');
+    if(old.reduce((a,x)=>a+x.slots,0)+n>16)throw Error('Maximaal 16 kwalificatieplaatsen.');
+    const slug=label.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,40)||'competitie';
+    const used=new Set(old.map(x=>x.key));let key='extra_'+slug,i=1;while(used.has(key))key='extra_'+slug+'_'+(++i);
+    container.insertAdjacentHTML('beforeend',cupSourceRow({key,label,slots:n,contribution:price}));
+    name.value='';slots.value='1';amount.value='';message('Competitie toegevoegd aan het menu. Sla de seizoensinstellingen nog op.');
+   }else{
+    const row=b.closest('[data-cup-row]');
+    if(b.hasAttribute('data-cup-remove')){if(!row.dataset.cupRow.startsWith('extra_'))return;if(!confirm('Competitie uit het concept verwijderen?'))return;row.remove();}
+    else if(b.dataset.cupMove==='-1'&&row.previousElementSibling)container.insertBefore(row,row.previousElementSibling);
+    else if(b.dataset.cupMove==='1'&&row.nextElementSibling)container.insertBefore(row.nextElementSibling,row);
+   }
+   updateCupSummary(panel);
+  }catch(err){message(err.message,true);}
+ });
  panel.addEventListener('click',async ev=>{
   const button=ev.target.closest('[data-close],[data-refresh],[data-save],[data-alias],[data-link],[data-verify],[data-save-season],[data-create-season],[data-season-approval]');if(!button)return;
   if(button.hasAttribute('data-close')){close();return;}if(button.hasAttribute('data-refresh')){await load();return;}if(busy)return;
