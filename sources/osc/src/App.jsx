@@ -119,6 +119,7 @@ function ManagerApp() {
   const [byeState,setByeState]=useState({key:null,ids:[],error:null});
   const byeKey=season?.id+':'+players.map(p=>p.id+':'+p.status).sort().join(',');
   const needsByes=Number(season?.jaar)>=2027&&season?.status!=='gearchiveerd';
+  const competitionPlayers=needsByes?players.filter(p=>p.season_id===season.id&&String(p.status).toLowerCase()==='actief'):players;
   const byeIds=needsByes&&byeState.key===byeKey?byeState.ids:[];
   const byeError=needsByes?(byeState.key===byeKey?byeState.error:'Byes worden gecontroleerd…'):null;
   useEffect(()=>{
@@ -416,7 +417,7 @@ function ManagerApp() {
 
       <main className="content">
         {tab === "dashboard" && (
-          <DashboardTab season={season} players={players} sngs={sngs} />
+          <DashboardTab season={season} players={competitionPlayers} sngs={sngs} />
         )}
 
         {tab === "spelers" && (
@@ -441,7 +442,7 @@ function ManagerApp() {
             byeError={byeError}
             season={season}
             rounds={rounds}
-            players={players}
+            players={competitionPlayers}
             sngs={sngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
@@ -454,7 +455,7 @@ function ManagerApp() {
             byeError={byeError}
             season={season}
             rounds={rounds}
-            players={players}
+            players={competitionPlayers}
             sngs={sngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
@@ -462,7 +463,7 @@ function ManagerApp() {
         )}
 
         {tab === "payouts" && (
-          <PayoutsTab season={season} players={players} sngs={sngs} />
+          <PayoutsTab season={season} players={competitionPlayers} sngs={sngs} />
         )}
 
         {tab === "sngs" && (
@@ -474,7 +475,7 @@ function ManagerApp() {
         )}
 
         {tab === "exports" && (
-          <ExportsTab season={season} players={players} sngs={sngs} byeIds={byeIds} />
+          <ExportsTab season={season} players={competitionPlayers} sngs={sngs} byeIds={byeIds} />
         )}
 
         {tab === "logs" && <LogsTab />}
