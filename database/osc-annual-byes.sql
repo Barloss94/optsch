@@ -33,10 +33,11 @@ BEGIN
   SELECT ps.player_id INTO STRICT runner FROM osc.sngs sn JOIN osc.sng_players sp ON sp.sng_id=sn.id
   LEFT JOIN public.optsch_player_sources ps ON ps.source='osc' AND ps.source_player_id=sp.player_id
   WHERE sn.season_id=os AND sn.ronde_type='finale' AND sn.status='afgerond' AND sp.eindpositie=2;
-  IF runner IS NULL OR runner=ANY(top_ids) THEN RAISE EXCEPTION 'OSC nummer 2 ontbreekt of heeft ook een bye; verdere doorschuifregel niet vastgesteld'; END IF;
-  extra:=runner;
+  IF runner IS NULL OR runner=winner THEN RAISE EXCEPTION 'OSC nummer 2 ontbreekt of is ongeldig'; END IF;
+  -- 2-stop: if OSC runner-up already has a Ranking bye, no further rollover.
+  IF runner=ANY(top_ids) THEN extra:=NULL; ELSE extra:=runner; END IF;
  ELSE extra:=winner; END IF;
- identities:=top_ids||extra;
+ identities:=CASE WHEN extra IS NULL THEN top_ids ELSE array_append(top_ids,extra) END;
  IF EXISTS(SELECT 1 FROM osc.players p JOIN public.optsch_player_sources ps ON ps.source='osc' AND ps.source_player_id=p.id
  WHERE p.season_id=p_season_id AND lower(p.status)='actief' AND ps.player_id=ANY(identities)
  GROUP BY ps.player_id HAVING count(*)>1) THEN RAISE EXCEPTION 'Dubbele actieve OSC-spelerkoppeling'; END IF;
