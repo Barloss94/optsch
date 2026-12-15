@@ -212,6 +212,7 @@ async function disable(){
 }
 function handleDevice(button,fn){button.addEventListener('click',async()=>{button.disabled=true;try{await fn();}catch(e){notificationFeedback(e.message||String(e),true);}finally{try{await updateDevice();}catch{button.disabled=false;}}});}
 
+function renderPrivacy(p){$('privacy-full').textContent=p.full_name;$('privacy-short').textContent=p.short_name;$('privacy-form').elements.choice.value=p.choice||'full';$('privacy-form').hidden=false;}
 async function load(){
  if(loading)return;loading=true;
  try{
@@ -224,6 +225,7 @@ async function load(){
    $('first-name').value=data.profile?.first_name||'';
    $('last-name').value=data.profile?.last_name||'';
    renderEvents(data);renderConnections(data);
+   renderPrivacy(await rpc('optsch_my_name_privacy'));
    $('status').textContent='';
  }catch(error){$('status').textContent='Profiel laden mislukt: '+(error.message||error);$('retry-profile').hidden=false;}
  finally{loading=false;}
@@ -240,6 +242,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!profile||!['admin','player'].includes(profile.role)){
       $('status').textContent='';$('not-allowed').hidden=false;return;
    }
+   const privacy=await rpc('optsch_my_name_privacy');
+   if(privacy.needs_choice){location.replace('../privacy/?next='+encodeURIComponent(location.pathname));return;}
    await load();
    $('workspace').hidden=false;
    void loadHistory();
@@ -251,6 +255,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
  $('refresh-history').addEventListener('click',()=>void loadHistory());
  $('history-edition').addEventListener('change',ev=>{editions[historyModule]=Number(ev.target.value);renderHistory();});
  document.querySelectorAll('[data-history]').forEach(b=>b.addEventListener('click',()=>{historyModule=b.dataset.history;renderHistory();}));
+ $('privacy-form').addEventListener('submit',async e=>{e.preventDefault();const button=$('save-privacy');button.disabled=true;try{const result=await rpc('optsch_my_name_privacy',{p_choice:e.currentTarget.elements.choice.value});renderPrivacy(result);$('privacy-feedback').textContent='Je weergavenaam is opgeslagen.';void loadPersonalXP();void loadHistory();}catch(err){$('privacy-feedback').textContent=err.message||String(err);}finally{button.disabled=false;}});
  $('profile-form').addEventListener('submit',async e=>{
    e.preventDefault();
    const button=$('save-profile');button.disabled=true;feedback('');
