@@ -117,7 +117,7 @@ REVOKE ALL ON FUNCTION optsch_identity_internal.archive_ohc_name(uuid,jsonb,text
 
 -- Detect an unfinished OHC match involving this player, without changing the bracket.
 CREATE FUNCTION optsch_identity_internal.ohc_removal_has_pending(p_state jsonb,p_local text) RETURNS boolean
-LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $
+LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $$
 DECLARE slots text[]; nxt text[]; losers text[]; semi_losers text[]:='{}'; a text; b text; w text; i int; depth int:=0; total int;
 BEGIN
  IF jsonb_typeof(p_state->'draw') IS DISTINCT FROM 'array' THEN RETURN false; END IF;
@@ -137,11 +137,11 @@ BEGIN
   slots:=nxt; depth:=depth+1;
  END LOOP;
  RETURN false;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION optsch_identity_internal.ohc_removal_has_pending(jsonb,text) FROM PUBLIC,anon,authenticated;
 
 CREATE OR REPLACE FUNCTION public.optsch_player_link_choices(p_search text DEFAULT NULL) RETURNS jsonb
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_items jsonb; v_search text;
 BEGIN
  IF NOT (public.optsch_is_general_manager() OR public.optsch_is_module_manager('ohc') OR public.optsch_is_module_manager('cashgame')) THEN RAISE EXCEPTION 'Alleen algemene OPTSCH-beheerders mogen spelers koppelen'; END IF;
@@ -153,7 +153,7 @@ BEGIN
  (SELECT coalesce(jsonb_agg(DISTINCT src.source),'[]'::jsonb) FROM (SELECT s.source FROM public.optsch_player_sources s WHERE s.player_id=cp.id UNION SELECT e.source FROM public.optsch_external_player_sources e WHERE e.player_id=cp.id AND (e.source<>'cashgame' OR public.optsch_is_module_manager('cashgame'))) src) sources
  FROM public.optsch_players cp WHERE NOT cp.archived_after_account_removal AND (v_search='' OR lower(cp.display_name) LIKE '%'||v_search||'%') AND (cp.display_name<>'Cashgame-deelnemer' OR public.optsch_is_module_manager('cashgame')) ORDER BY cp.display_name LIMIT 150) q;
  RETURN v_items;
-END $;
+END $$;
 
 CREATE FUNCTION public.optsch_execute_account_removal(p_challenge uuid,p_confirmation text,p_acknowledge_reset boolean) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
