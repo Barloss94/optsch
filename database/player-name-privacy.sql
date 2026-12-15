@@ -555,3 +555,71 @@ points,
 ALTER FUNCTION optsch_identity_internal.person_display_name(uuid,text) SECURITY DEFINER;
 ALTER FUNCTION optsch_identity_internal.source_display_name(text,uuid,text) SECURITY DEFINER;
 GRANT EXECUTE ON FUNCTION optsch_identity_internal.person_display_name(uuid,text),optsch_identity_internal.source_display_name(text,uuid,text) TO authenticated;
+
+-- Preserve the existing result views for legacy administration. Central lists use the dedicated name projections.
+CREATE OR REPLACE VIEW public.optsch_ranking_display_final_results AS
+ SELECT id,
+    season_id,
+    "position",
+    player_id,
+    optsch_identity_internal.source_display_name('ranking',r.player_id,r.player_name) AS player_name,
+CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM final_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
+REVOKE ALL ON public.optsch_ranking_display_final_results FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.optsch_ranking_display_final_results TO authenticated;
+CREATE OR REPLACE VIEW public.optsch_ranking_final_results AS
+ SELECT id,
+    season_id,
+    "position",
+    player_id,
+    r.player_name,
+CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM final_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
+CREATE OR REPLACE VIEW public.optsch_ranking_display_round_results AS
+ SELECT id,
+    season_id,
+    round_id,
+    round_number,
+    "position",
+    player_id,
+    optsch_identity_internal.source_display_name('ranking',r.player_id,r.player_name) AS player_name,
+points,
+        CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM round_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
+REVOKE ALL ON public.optsch_ranking_display_round_results FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.optsch_ranking_display_round_results TO authenticated;
+CREATE OR REPLACE VIEW public.optsch_ranking_round_results AS
+ SELECT id,
+    season_id,
+    round_id,
+    round_number,
+    "position",
+    player_id,
+    r.player_name,
+points,
+        CASE
+            WHEN optsch_is_module_manager('ranking'::text) THEN prize
+            ELSE NULL::numeric
+        END AS prize,
+    created_at,
+    (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
+   FROM round_results r
+  WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
