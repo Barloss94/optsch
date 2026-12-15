@@ -19,6 +19,7 @@ export default function FinalistsView({
   declinedFinalists,
   finaleRegistrations = [],
   finaleQualifications = [],
+  provisionalMinPlayed = null,
   season,
   rounds = [],
   rankingResults = {},
@@ -565,6 +566,7 @@ export default function FinalistsView({
         </div>
       </div>
 
+      {provisionalMinPlayed!==null&&!finaleRegistrationStarted&&<p style={{color:'#aaa',fontSize:13}}>Voorlopige finaleplaatsen en reserves · {provisionalMinPlayed===1?'Tot de tweede seizoenshelft telt iedereen met minstens één gespeelde ronde mee.':'Minimaal vijf deelnames via de algemene stand; periodekampioenen zijn vrijgesteld.'}</p>}
       <div
         id="finalists-export"
         style={{
