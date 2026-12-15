@@ -1,4 +1,3 @@
-import PeriodStandings from './PeriodStandings';
 import {
   MAX_FINALISTS,
   MAX_WAITLIST
@@ -14,7 +13,7 @@ import {
 } from '../utils/csv';
 
 export default function RankingTable({
-  isAdmin = false, periodRankings = [], directPeriodFinalists = false,
+  isAdmin = false,
   provisionalMinPlayed = null,
   reservePool = null, nextUp = undefined, periodChampionIds = [],
   maxFinalists = MAX_FINALISTS,
@@ -470,7 +469,6 @@ export default function RankingTable({
         </span>
       </div>
 
-      <PeriodStandings periods={periodRankings} direct={directPeriodFinalists}/>
       <div
         className="ranking-mobile-list"
       >
