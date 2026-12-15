@@ -9,3 +9,5 @@ test('Passwords are not trimmed',()=>{assert.equal(registrationPayload(make({pas
 test('Rate limit and errors do not expose internal messages',()=>{assert.match(registrationError({status:429}),/te veel/);assert.doesNotMatch(registrationError({message:'internal secret'}),/secret/);});
 
 test('Special character is mandatory',()=>assert.throws(()=>registrationPayload(make({password:'plainpassword',confirm_password:'plainpassword'}),'https://optsch.eu/'),/leesteken/));
+
+test('Full names required, abbreviations rejected',()=>{for(const patch of [{first_name:'D.'},{last_name:'vd Wielen'},{last_name:'de B.'},{last_name:'F'}])assert.throws(()=>registrationPayload(make(patch),'https://optsch.eu/'),/zonder afkortingen/);for(const [first_name,last_name] of [['Daniël','van der Wielen'],['Barry','de Boer'],['Jordi','Freerks']])assert.equal(registrationPayload(make({first_name,last_name}),'https://optsch.eu/').options.data.display_name,first_name+' '+last_name);});
