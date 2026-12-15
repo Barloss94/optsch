@@ -3,6 +3,7 @@ import {useMemo,useState} from 'react';
 import './App.css';
 import RankingTable from './components/RankingTable';
 import PeriodStandings from './components/PeriodStandings';
+import SupercupImpact from './components/SupercupImpact';
 import InfoView from './components/InfoView';
 import SupercupTestView,{buildCupTestSources,CupTicketSummary} from './components/SupercupTestView';
 import {buildRanking,buildPeriodRankings,buildFinalLists,buildFinalStackList} from './utils/rankingCalculations';
