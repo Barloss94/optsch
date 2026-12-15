@@ -162,7 +162,7 @@ jobs:
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=osc-reservations1" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=privacy1"></script>\n' + needle, 1)
               if module != 'ohc':
-                  html = html.replace(needle, '<script defer src="../play-calendar.js?v=1" data-competition="' + module + '"></script>\n' + needle, 1)
+                  html = html.replace(needle, '<script defer src="../play-calendar.js?v=2" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
               file = Path('dist') / module / 'index.html'
