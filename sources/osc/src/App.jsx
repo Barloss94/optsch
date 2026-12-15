@@ -116,10 +116,13 @@ function ManagerApp() {
   const [rounds, setRounds] = useState([]);
   const [players, setPlayers] = useState([]);
   const [sngs, setSngs] = useState([]);
+  const [displayNames,setDisplayNames]=useState(null);
   const [byeState,setByeState]=useState({key:null,ids:[],error:null});
   const byeKey=season?.id+':'+players.map(p=>p.id+':'+p.status).sort().join(',');
   const needsByes=Number(season?.jaar)>=2027&&season?.status!=='gearchiveerd';
   const competitionPlayers=needsByes?players.filter(p=>p.season_id===season.id&&String(p.status).toLowerCase()==='actief'):players;
+  const displayPlayers=competitionPlayers.map(p=>({...p,naam:displayNames?.[p.id]||p.naam}));
+  const displaySngs=sngs.map(sn=>({...sn,sng_players:(sn.sng_players||[]).map(sp=>({...sp,player:sp.player?{...sp.player,naam:displayNames?.[sp.player_id]||sp.player.naam}:sp.player}))}));
   const byeIds=needsByes&&byeState.key===byeKey?byeState.ids:[];
   const byeError=needsByes?(byeState.key===byeKey?byeState.error:'Byes worden gecontroleerd…'):null;
   useEffect(()=>{
@@ -250,6 +253,8 @@ function ManagerApp() {
     }
 
     setPlayers(data || []);
+    const names=await supabase.rpc('optsch_list_display_names',{p_source:'osc'});
+    setDisplayNames(names.error?null:names.data||{});
   }
 
   async function loadSngs(seasonId = season?.id) {
@@ -361,7 +366,7 @@ function ManagerApp() {
             <button type="button" onClick={logout}>Uitloggen</button>
           </div>
         </header>
-        <main className="content"><SeasonArchive season={season} players={players} sngs={sngs} /></main>
+        <main className="content"><SeasonArchive season={season} players={displayPlayers} sngs={displaySngs} /></main>
       </div>
     );
   }
@@ -475,7 +480,7 @@ function ManagerApp() {
         )}
 
         {tab === "exports" && (
-          <ExportsTab season={season} players={competitionPlayers} sngs={sngs} byeIds={byeIds} />
+          {displayNames?<ExportsTab season={season} players={displayPlayers} sngs={displaySngs} byeIds={byeIds} />:<p>Weergavenamen laden mislukt of zijn nog niet beschikbaar. Vernieuw de pagina.</p>}
         )}
 
         {tab === "logs" && <LogsTab />}
