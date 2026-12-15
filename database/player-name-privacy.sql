@@ -548,3 +548,10 @@ points,
     (COALESCE(prize, (0)::numeric) > (0)::numeric) AS itm
    FROM round_results r
   WHERE (optsch_is_approved_user() OR optsch_is_module_manager('ranking'::text));
+
+-- Views execute their referenced functions with caller privileges. The safe
+-- display functions run with their owner's access to identity preferences.
+-- The internal schema remains unavailable to API roles.
+ALTER FUNCTION optsch_identity_internal.person_display_name(uuid,text) SECURITY DEFINER;
+ALTER FUNCTION optsch_identity_internal.source_display_name(text,uuid,text) SECURITY DEFINER;
+GRANT EXECUTE ON FUNCTION optsch_identity_internal.person_display_name(uuid,text),optsch_identity_internal.source_display_name(text,uuid,text) TO authenticated;
