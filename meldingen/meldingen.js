@@ -10,9 +10,11 @@ const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,r
 async function rpc(name,args={}){const {data,error}=await timeout(db.rpc(name,args));if(error)throw error;return data;}
 function feedback(message,error=false){$('feedback').hidden=!message;$('feedback').textContent=message||'';$('feedback').classList.toggle('error',error);}
 function link(path){const url=new URL(String(path||'').replace(/^\/+/,''),base);return url.origin===base.origin&&url.pathname.startsWith(base.pathname)?url.href:base.href;}
+function remainingOffer(t){const m=Math.max(0,Math.ceil((Date.parse(t)-Date.now())/60000));return Math.floor(m/60)+' uur '+m%60+' minuten';}
+function refreshOfferTimes(){document.querySelectorAll('[data-offer-deadline]').forEach(x=>x.textContent=remainingOffer(x.dataset.offerDeadline));}
 function renderInbox(){
  $('unread').textContent=state.unread?'('+state.unread+' ongelezen)':'';
- $('inbox').innerHTML=state.inbox.length?state.inbox.map(n=>'<article class="notice-item '+(n.read_at?'':'unread')+'"><span class="type">'+(n.action_required?'Actie vereist':'Melding')+' · '+esc(new Date(n.created_at).toLocaleString('nl-NL'))+'</span><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p><div class="actions"><a href="'+esc(link(n.path))+'" data-open="'+esc(n.event_key)+'">Bekijken</a>'+(!n.read_at?'<button class="secondary" type="button" data-read="'+esc(n.event_key)+'">Gelezen</button>':'')+'</div></article>').join(''):'<p class="empty">Geen meldingen.</p>';
+ $('inbox').innerHTML=state.inbox.length?state.inbox.map(n=>'<article class="notice-item '+(n.read_at?'':'unread')+'"><span class="type">'+(n.action_required?'Actie vereist':'Melding')+' · '+esc(new Date(n.created_at).toLocaleString('nl-NL'))+'</span><h3>'+esc(n.title)+'</h3><p>'+esc(n.body)+'</p>'+(n.deadline_at?'<p><strong>Resterende reactietijd: <span data-offer-deadline="'+esc(n.deadline_at)+'">'+esc(remainingOffer(n.deadline_at))+'</span></strong></p>':'')+'<div class="actions"><a href="'+esc(link(n.path))+'" data-open="'+esc(n.event_key)+'">Bekijken</a>'+(!n.read_at?'<button class="secondary" type="button" data-read="'+esc(n.event_key)+'">Gelezen</button>':'')+'</div></article>').join(''):'<p class="empty">Geen meldingen.</p>';
  }
 function render(){
  renderInbox();
@@ -42,6 +44,7 @@ async function init(){
  $('preferences').addEventListener('change',async e=>{const input=e.target.closest('[data-pref]');if(!input)return;input.disabled=true;try{await rpc('optsch_notification_preference',{p_code:input.dataset.pref,p_enabled:input.checked});feedback('Meldingsvoorkeur opgeslagen.');}catch(err){input.checked=!input.checked;feedback(err.message,true);}finally{input.disabled=false;}});
  $('announcement-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),v=new FormData(form);if(!confirm('Deze algemene aankondiging naar alle goedgekeurde OPTSCH-spelers versturen?'))return;button.disabled=true;try{await rpc('optsch_notification_announce',{p_title:v.get('title'),p_body:v.get('body'),p_path:v.get('path'),p_request_id:crypto.randomUUID()});form.reset();feedback('Aankondiging gepubliceerd.');await load();}catch(err){feedback(err.message,true);}finally{button.disabled=false;}});
  db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')location.href=base.href;});
+ setInterval(refreshOfferTimes,1000);
  setInterval(()=>{if(!document.hidden&&!document.activeElement?.matches('input,textarea,select'))void load({renderSettings:false}).catch(e=>feedback(e.message,true));},60000);
 }
 document.addEventListener('DOMContentLoaded',()=>void init().catch(e=>{$('status').textContent='Meldingen laden mislukt: '+(e.message||e);}));
