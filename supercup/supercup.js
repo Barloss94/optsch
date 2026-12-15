@@ -1,5 +1,6 @@
 'use strict';
 import { createClient } from '@supabase/supabase-js';
+import {cupLogo,canChangeCupLogo} from './supercup-logo.mjs';
 const PROJECT_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY="sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 const $=id=>document.getElementById(id);
@@ -29,8 +30,35 @@ function qualificationLabel(q){
 function qualificationDescription(q){
  return Number(q.source_position)>1?'Geplaatst via de '+q.source_position+'e plaats in '+competitionName(q.qualification)+' (doorschuifregel)':(TYPES[q.qualification]?.description||'Winnaar van '+competitionName(q.qualification));
 }
+function renderCupLogo(edition){
+ const image=$('cup-logo'),logo=cupLogo(edition);
+ if(image.getAttribute('src')!==logo.url)image.src=logo.url;
+ image.alt=logo.alt;
+ $('cup-logo-settings').hidden=!canChangeCupLogo(edition,isAdmin);
+ if(canChangeCupLogo(edition,isAdmin))$('cup-logo-variant').value=edition.logo_variant==='jubileum'?'jubileum':'normal';
+}
+$('cup-logo').addEventListener('error',()=>{
+ const image=$('cup-logo'),fallback=cupLogo(null);
+ if(image.getAttribute('src')!==fallback.url){image.src=fallback.url;image.alt=fallback.alt;}
+});
+$('cup-logo-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const edition=currentEdition(),variant=$('cup-logo-variant').value;
+ if(!canChangeCupLogo(edition,isAdmin)||!['normal','jubileum'].includes(variant))return;
+ const button=$('cup-logo-save');button.disabled=true;
+ try{
+  const {data,error}=await withTimeout(sb.from('supercup_editions').update({logo_variant:variant}).eq('id',edition.id).is('archived_at',null).select('id,logo_variant').maybeSingle(),'Opslaan duurt te lang.');
+  if(error)throw error;
+  if(!data)throw new Error('Geen wijziging opgeslagen. Controleer je beheerrechten en de editie.');
+  edition.logo_variant=data.logo_variant;
+  if(activeEditionId===edition.id)renderCupLogo(edition);
+  alert('Logo-uitvoering opgeslagen.');
+ }catch(error){alert('Logo opslaan mislukt: '+(error.message||error),true);}
+ finally{button.disabled=false;}
+});
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
+ renderCupLogo(edition);
  $('edition-select').innerHTML=editions.map(e=>'<option value="'+escapeHTML(e.id)+'">'+escapeHTML(String(e.year))+
    (e.archived_at?' · Archief':' · Actief')+'</option>').join('');
  $('edition-select').value=activeEditionId||'';
@@ -80,7 +108,7 @@ function render(){
 }
 async function loadCompetitions(){
  const {data:editionRows,error:edError}=await withTimeout(
-  sb.from('supercup_editions').select('id,year,event_date,start_time,date_confirmed_at,status,archived_at,qualification_sources').order('year',{ascending:false}),
+  sb.from('supercup_editions').select('id,year,event_date,start_time,date_confirmed_at,status,archived_at,qualification_sources,logo_variant').order('year',{ascending:false}),
   'De Supercup-edities konden niet tijdig worden opgehaald.'
  );
  if(edError)throw edError;
@@ -211,6 +239,7 @@ async function init(){
 $('edition-select').addEventListener('change',async e=>{
  activeEditionId=e.target.value;
  const selected=editions.find(x=>x.id===activeEditionId);
+ renderCupLogo(selected);
  const url=new URL(window.location.href);
  if(selected)url.searchParams.set('jaar',String(selected.year));
  window.history.replaceState(null,'',url.pathname+url.search);

@@ -28,3 +28,7 @@ a{color:var(--gold)}[hidden]{display:none!important}
 .extra-result-row{display:flex;align-items:center;gap:8px;margin:9px 0}.extra-result-row select{flex:1;min-width:0}.extra-position{min-width:25px;font-weight:700;color:#e5ca85}.extra-result-row button{font-size:12px;padding:8px}#extra-rows{margin:12px 0}#extra-form[hidden]{display:none!important}
 
 .cup-section-nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.cup-section-nav a{display:flex;align-items:center;padding:11px 14px;min-height:44px;text-decoration:none;background:#20382a;border:1px solid var(--line);border-radius:11px;font-size:13px;font-weight:700;color:var(--gold)}.cup-section-nav a:hover,.cup-section-nav a:focus-visible{border-color:var(--gold)}#competition,#date-panel,#qualification-rules,#reschedule-panel,#extra-panel,#admin-panel{scroll-margin-top:16px}@media(max-width:620px){.cup-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.cup-section-nav a{padding:10px;font-size:12px;overflow-wrap:anywhere}}
+
+/* Supercup season artwork; styling is local to this competition. */
+.cup-logo{display:block;width:clamp(170px,35vw,270px);height:auto;aspect-ratio:1;object-fit:contain;margin:0 auto 18px;filter:drop-shadow(0 6px 16px #0006)}
+#cup-logo-settings form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#cup-logo-settings button{margin-top:0}

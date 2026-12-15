@@ -2,11 +2,11 @@
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102019"><title>OPTSCH Supercup</title>
 <meta name="description" content="Supercup: de kampioenen van OSC, Ranking en Rankingfinale komen tegen elkaar uit.">
-<link rel="stylesheet" href="./supercup.css?v=6">
-<script defer src="./supercup.js?v=9"></script>
+<link rel="stylesheet" href="./supercup.css?v=7">
+<script defer src="./supercup.js?v=10"></script>
 </head><body><main>
 <header class="top"><strong>OPTSCH SUPERCUP</strong><a href="../">← Terug naar OPTSCH</a></header>
-<section class="hero"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
+<section class="hero"><img id="cup-logo" class="cup-logo" src="./assets/season-logos/supercup-logo.png" alt="OPTSCH Supercup" width="270" height="270"><p class="eyebrow">De kampioenen ontmoeten elkaar</p><h1>De <span>Supercup</span></h1>
 <p>De gekwalificeerde spelers van de aangesloten competities strijden om één titel. Iedere competitie levert één deelnemer.</p></section>
 <p id="loading" class="notice">Supercupgegevens laden…</p>
 <button id="retry-load" type="button" hidden>Pagina opnieuw laden</button>
@@ -27,6 +27,7 @@ window.setTimeout(function(){
 <section class="notice" id="need-approval" hidden><h2>Account niet goedgekeurd</h2><p>Toegang tot de competities wordt pas verleend nadat de hoofdbeheerder je account heeft goedgekeurd.</p></section>
 <div id="content" hidden>
 <div id="edition-selector" class="panel" hidden><label for="edition-select">Supercupeditie</label> <select id="edition-select"></select></div>
+<section class="panel" id="cup-logo-settings" hidden><h2>Seizoenslogo</h2><p class="note">Kies de normale of de speciale jubileumuitvoering voor deze Supercupeditie.</p><form id="cup-logo-form"><label for="cup-logo-variant">Logo-uitvoering</label> <select id="cup-logo-variant"><option value="normal">Normaal</option><option value="jubileum">Jubileum</option></select> <button type="submit" id="cup-logo-save">Logo opslaan</button></form></section>
 <section id="empty" class="panel" hidden><h2>Nog geen editie geregistreerd</h2><p>Er zijn nog geen Supercupgegevens beschikbaar.</p></section>
 <nav id="cup-section-nav" class="cup-section-nav" aria-label="Supercuponderdelen" hidden><a href="#competition">Deelnemers & uitslag</a><a href="#date-panel" hidden>Speeldatum & beschikbaarheid</a><a href="#qualification-rules">Kwalificatieregels</a><a href="#reschedule-panel" hidden>Datum verplaatsen</a><a href="#extra-panel" hidden>Extra competities</a><a href="#admin-panel" hidden>Uitslag beheren</a></nav>
 <section id="competition" class="panel" hidden>

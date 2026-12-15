@@ -40,6 +40,7 @@ jobs:
           node --check optsch-nav.js
           node --check competition-settings.js
           test -s supercup/supercup.js
+          node --test supercup/supercup-logo.test.mjs
           node --test season-management/calendar.test.mjs
           node --check season-management/season-management.js
           node --check profiel/profiel.js
@@ -162,6 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           cp "$GITHUB_WORKSPACE/supercup/supercup.js" "$GITHUB_WORKSPACE/sources/ranking/supercup-entry.js"
+          cp "$GITHUB_WORKSPACE/supercup/supercup-logo.mjs" "$GITHUB_WORKSPACE/sources/ranking/supercup-logo.mjs"
           cd "$GITHUB_WORKSPACE/sources/ranking"
           cat > vite.supercup.config.mjs <<'VITE_CONFIG'
           import { defineConfig } from 'vite'
