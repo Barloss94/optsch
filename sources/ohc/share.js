@@ -579,6 +579,8 @@ function buildOhcSharePoster(info,logo){
  else if(info.type==='prijzen')sharePrizesPoster(ctx);
  return canvas;
 }
+function withShareNames(projected,fn){const previous=data;try{const names=new Map((projected?.players||[]).map(p=>[p.id,p.name]));data={...previous,players:previous.players.map(p=>({...p,name:names.get(p.id)||p.name}))};return fn();}finally{data=previous;}}
+async function getShareNames(){const response=await sb.rpc('optsch_ohc_display_event');if(response.error)throw response.error;return response.data.state;}
 async function updateSharePreview(){
  if(tab!=='delen'||!authUser)return;
  const currentId=++ohcShareRenderId;
@@ -587,11 +589,11 @@ async function updateSharePreview(){
  if(!display||!info){ohcSharePoster=null;return}
  shareStatus('Afbeelding opbouwen…');
  try{
-  const key=shareContextKey(info);
-  const logo=await getOhcShareLogo();
+  const [projected,logo]=await Promise.all([getShareNames(),getOhcShareLogo()]);
+  const key=withShareNames(projected,()=>shareContextKey(shareActiveInfo()));
   if(tab!=='delen'||currentId!==ohcShareRenderId)return;
   if(ohcSharePosterKey!==key||!ohcSharePoster){
-   ohcSharePoster=buildOhcSharePoster(info,logo);
+   ohcSharePoster=withShareNames(projected,()=>buildOhcSharePoster(shareActiveInfo(),logo));
    ohcSharePosterKey=key;
   }
   display.width=ohcSharePoster.width;display.height=ohcSharePoster.height;
@@ -606,9 +608,10 @@ async function sharePosterBlob(){
  if(!isAdmin)throw Error('Alleen beheerders kunnen overzichten downloaden.');
  const info=shareActiveInfo();
  if(!info)throw Error('Er zijn nog geen gegevens beschikbaar.');
- const key=shareContextKey(info);
+ const [projected,logo]=await Promise.all([getShareNames(),getOhcShareLogo()]);
+ const key=withShareNames(projected,()=>shareContextKey(shareActiveInfo()));
  if(!ohcSharePoster||ohcSharePosterKey!==key){
-  ohcSharePoster=buildOhcSharePoster(info,await getOhcShareLogo());
+  ohcSharePoster=withShareNames(projected,()=>buildOhcSharePoster(shareActiveInfo(),logo));
   ohcSharePosterKey=key;
  }
  const blob=await new Promise(resolve=>ohcSharePoster.toBlob(resolve,'image/png'));
