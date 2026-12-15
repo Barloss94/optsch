@@ -23,15 +23,20 @@ const RULES_2027_TEXT="Vanaf seizoen 2027 zijn er maximaal zeven kwalificatiepla
 const RULES_2027_ORDER="1. Rankingseizoen · 2. OSC · 3. Rankingperiodes (alle vier gelijkwaardig) · 4. Rankingfinale";
 function currentEdition(){return editions.find(e=>e.id===activeEditionId);}
 function sources(){return currentEdition()?.qualification_sources||DEFAULT_SOURCES;}
-function uses2027(){return Number(currentEdition()?.year)===2027&&sources().some(s=>s.key==='ranking_period_1');}
-function qualificationFinalized(){const e=currentEdition();return uses2027()?Boolean(dateState?.qualifications_finalized||e?.status==='afgerond'||e?.archived_at):sortedEntries().length===sources().length;}
-function sortedEntries(){const priority=sources().map(s=>s.key);return qualifiers.filter(q=>q.player_id&&priority.includes(q.qualification)).sort((a,b)=>priority.indexOf(a.qualification)-priority.indexOf(b.qualification));}
-function competitionName(key){return sources().find(s=>s.key===key)?.label||key;}
+function sourceBase(k){return String(k).split('#')[0];}
+function sourceSlots(k){return Number(sources().find(s=>s.key===sourceBase(k))?.slots??1);}
+function targetSlots(){return sources().reduce((sum,s)=>sum+Number(s.slots??1),0);}
+function slotSources(){return sources().flatMap(s=>Array.from({length:Number(s.slots??1)},(_,i)=>({...s,slotKey:s.key+(i?'#'+(i+1):''),slot:i+1})));}
+function configuredLayout(){return sources().some(s=>s.slots!=null)&& (sources().length!==7||sources().some(s=>Number(s.slots??1)!==1)||sources().map(s=>s.key).join(',')!=='ranking,osc,ranking_period_1,ranking_period_2,ranking_period_3,ranking_period_4,ranking_finale');}
+function uses2027(){return Number(currentEdition()?.year)>=2027&&(sources().some(s=>s.key==='ranking_period_1')||sources().some(s=>s.slots!=null));}
+function qualificationFinalized(){const e=currentEdition();return uses2027()?Boolean(dateState?.qualifications_finalized||e?.status==='afgerond'||e?.archived_at):sortedEntries().length===targetSlots();}
+function sortedEntries(){const priority=slotSources().map(s=>s.slotKey);return qualifiers.filter(q=>q.player_id&&priority.includes(q.qualification)).sort((a,b)=>priority.indexOf(a.qualification)-priority.indexOf(b.qualification));}
+function competitionName(key){return sources().find(s=>s.key===sourceBase(key))?.label||sourceBase(key);}
 function qualificationLabel(q){
- return Number(q.source_position)>1?competitionName(q.qualification)+' · doorgeschoven':(TYPES[q.qualification]?.label||competitionName(q.qualification));
+ return Number(q.source_position)>sourceSlots(q.qualification)?competitionName(q.qualification)+' · doorgeschoven':(sourceSlots(q.qualification)>1?competitionName(q.qualification):TYPES[sourceBase(q.qualification)]?.label||competitionName(q.qualification));
 }
 function qualificationDescription(q){
- return Number(q.source_position)>1?'Geplaatst via de '+q.source_position+'e plaats in '+competitionName(q.qualification)+' (doorschuifregel)':(TYPES[q.qualification]?.description||'Winnaar van '+competitionName(q.qualification));
+ return Number(q.source_position)>sourceSlots(q.qualification)?'Geplaatst via de '+q.source_position+'e plaats in '+competitionName(q.qualification)+' (doorschuifregel)':(sourceSlots(q.qualification)>1?'Geplaatst als nummer '+q.source_position+' van '+competitionName(q.qualification):TYPES[sourceBase(q.qualification)]?.description||'Winnaar van '+competitionName(q.qualification));
 }
 function renderCupLogo(edition){
  const image=$('cup-logo'),logo=cupLogo(edition);
@@ -66,7 +71,7 @@ function renderFunding(edition){
  if(!funding)return;
  const money=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(n)||0).replace('€','♤');
  $('cup-funding-title').textContent='Prijzenpot Supercup '+funding.year+(funding.status==='concept'?' · concept':'');
- $('cup-funding-detail').textContent='Ranking: '+money(funding.ranking_fixed)+' + '+funding.period_count+' × '+money(funding.ranking_per_period)+' = '+money(funding.ranking_total)+' · OSC: '+money(funding.osc_total);
+ $('cup-funding-detail').textContent=Array.isArray(funding.sources)?funding.sources.map(s=>s.label+': '+s.slots+' plaats'+(s.slots===1?'':'en')+' · '+money(s.contribution)).join(' | '):'Ranking: '+money(funding.ranking_fixed)+' + '+funding.period_count+' × '+money(funding.ranking_per_period)+' = '+money(funding.ranking_total)+' · OSC: '+money(funding.osc_total);
  $('cup-funding-total').textContent=money(funding.total);
  $('cup-funding-prizes').textContent=funding.first_prize==null&&funding.second_prize==null?'Prijsverdeling nog niet vastgesteld.':'1e plaats: '+money(funding.first_prize)+' · 2e plaats: '+money(funding.second_prize);
  $('cup-funding-costs').textContent='Buiten de prijzenpot, ten laste van Ranking: verzending '+money(funding.shipping_cost)+'. De Supercupbokaal wordt samen met de overige bokalen geboekt.';
@@ -94,9 +99,9 @@ function render(){
  const entries=sortedEntries(),rules2027=uses2027(),finalized=qualificationFinalized();
  $('date-panel').hidden=Boolean(edition.archived_at)||done;
  renderDates();
- $('qualification-order').textContent=rules2027?RULES_2027_ORDER:sources().map((s,i)=>(i+1)+'. '+s.label).join(' · ');
- $('qualification-rule-text').textContent=rules2027?RULES_2027_TEXT:'Elke competitie leverde één kwalificatieplaats. Bij dubbele kwalificatie behield de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schoof door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag.';
- $('competitors').innerHTML=sources().map(source=>{const kind=source.key;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label)+'</span><h3>'+(rules2027&&finalized?'Vervallen':'Nog niet bekend')+'</h3><p>'+(rules2027?'Maximaal één deelnemer.':'Deze competitie levert één deelnemer.')+'</p></article>';
+ $('qualification-order').textContent=rules2027&&!configuredLayout()?RULES_2027_ORDER:sources().map((s,i)=>(i+1)+'. '+s.label+' ('+Number(s.slots??1)+' plaats'+(Number(s.slots??1)===1?'':'en')+')').join(' · ');
+ $('qualification-rule-text').textContent=rules2027?(configuredLayout()?'Maximaal '+targetSlots()+' kwalificatieplaatsen. De top N per competitie kwalificeert rechtstreeks; plaats N+1 is de enige mogelijke reserve. Bij dubbele kwalificatie behoudt de speler het ticket uit de lager gerangschikte competitie. De Rankingperiodes zijn gelijkwaardig. Niet invulbare tickets vervallen.':RULES_2027_TEXT):'Elke competitie leverde één kwalificatieplaats. Bij dubbele kwalificatie behield de speler de plaats uit de lager gerangschikte competitie. De plaats uit de hoger gerangschikte competitie schoof door naar de eerstvolgende nog niet geplaatste speler uit diezelfde einduitslag.';
+ $('competitors').innerHTML=slotSources().map(source=>{const kind=source.slotKey;const q=entries.find(x=>x.qualification===kind&&x.player_id);if(!q)return '<article class="entrant"><span class="qualification">'+escapeHTML(source.label+(Number(source.slots??1)>1?' · plaats '+source.slot:''))+'</span><h3>'+(rules2027&&finalized?'Vervallen':'Nog niet bekend')+'</h3><p>'+(rules2027?'Kwalificatieplaats '+source.slot+' van '+Number(source.slots??1)+'.':'Deze competitie levert één deelnemer.')+'</p></article>';
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
    const medal=done&&place===1?'🏆 ':done&&place===2?'🥈 ':done&&place===3?'🥉 ':'';
@@ -112,7 +117,7 @@ function render(){
  $('pending-result').textContent=edition.archived_at
    ? 'De Supercup is afgesloten en gearchiveerd. De historische einduitslag is nog niet geregistreerd.'
    : 'De einduitslag is nog niet vastgelegd. Kwalificaties kunnen doorschuiven zolang de deelnemerslijst nog niet definitief is.';
- const total=rules2027&&finalized?entries.length:sources().length;
+ const total=rules2027&&finalized?entries.length:targetSlots();
  const canEnter=isAdmin&&finalized&&total>0&&entries.length===total;
  $('admin-panel').hidden=!canEnter;
  $('extra-panel').hidden=!isAdmin||Boolean(edition.archived_at)||done||Boolean(edition.date_confirmed_at)||!sources().some(s=>s.key.startsWith('extra_'));
@@ -169,11 +174,11 @@ function renderDates(){
  if(!s.finale_date){$('date-status').textContent='De datum van de Rankingfinale is nog niet bekend.';return;}
  $('date-details').hidden=false;
  $('proposal-date').textContent=niceDate(s.proposal_date);
- $('date-responses').textContent=s.submitted+' / '+(s.target??sources().length)+' · '+s.qualified+' geplaatst';
+ $('date-responses').textContent=s.submitted+' / '+(s.target??targetSlots())+' · '+s.qualified+' geplaatst';
  $('date-window').textContent='Beschikbare periode: '+niceDate(s.first_date)+' t/m '+niceDate(s.last_date)+'. Invullen uiterlijk '+niceDate(s.deadline)+' om 23:59.';
  if(s.confirmed_date){$('date-status').textContent='Definitieve speeldatum: '+niceDate(s.confirmed_date)+(s.start_time?' om '+s.start_time.slice(0,5)+' uur':'')+'. '+(reasons[s.reason]||'');$('reschedule-panel').hidden=!s.can_reschedule;if(s.can_reschedule){$('reschedule-date').min=s.today;$('reschedule-date').value=s.confirmed_date;}return;}
  if(s.late){$('date-status').textContent='De voorsteldatum is verstreken zonder datumvaststelling. Neem contact op met de organisatie.';return;}
- if(!s.mine&&s.qualified!==(s.target??sources().length)){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
+ if(!s.mine&&s.qualified!==(s.target??targetSlots())){$('date-status').textContent='Iedere speler kan direct na zijn eigen kwalificatie beschikbaarheid doorgeven.';return;}
  if(!s.can_submit){$('date-status').textContent=s.mine?'De reactietermijn is verstreken. De datum wordt automatisch vastgesteld.':'De geplaatste spelers bepalen de speeldatum.';return;}
  $('date-status').textContent=s.my_dates!==null?'Je beschikbaarheid is opgeslagen. Je kunt deze aanpassen zolang de datumkeuze openstaat.':'Geef je beschikbaarheid door.';
  const start=new Date(s.first_date+'T12:00:00Z');const dates=Array.from({length:14},(_,i)=>{const dt=new Date(start);dt.setUTCDate(dt.getUTCDate()+i);return dt.toISOString().slice(0,10)});
@@ -302,7 +307,7 @@ $('result-form').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!isAdmin||!approved)return;
  const selects=[...$('admin-results').querySelectorAll('select[data-qualifier]')];
- const total=uses2027()&&qualificationFinalized()?sortedEntries().length:sources().length;
+ const total=uses2027()&&qualificationFinalized()?sortedEntries().length:targetSlots();
  if(!qualificationFinalized()||!total||selects.length!==total){alert('Nog niet alle deelnemers zijn bekend.',true);return;}
  const values=selects.map(s=>({id:s.dataset.qualifier,position:Number(s.value)}));
  if(new Set(values.map(v=>v.position)).size!==total||values.some(v=>!Number.isInteger(v.position)||v.position<1||v.position>total)){
