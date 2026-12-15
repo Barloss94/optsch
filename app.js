@@ -2,7 +2,7 @@
 const PROJECT_URL = 'https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY = "sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 const get = (id) => document.getElementById(id);
-let sb, refreshing = false, currentId = null, recovering = false;
+let sb, refreshing = false, currentId = null, recovering = false, activeTerms = null;
 const initialRecovery=new URLSearchParams(location.hash.slice(1));
 const recoveryRequested=initialRecovery.get('type')==='recovery'||initialRecovery.has('error_code');
 const forgotRequested=new URL(location.href).searchParams.get('wachtwoord')==='vergeten';
@@ -95,7 +95,10 @@ async function load(){
     const {data:profile,error:profileError}=await sb.from('profiles')
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(OPTSCHTerms.enabled()&&!await OPTSCHTerms.accepted(sb)){status('');show('terms-pending');return;}
+    if(OPTSCHTerms.enabled()){
+      activeTerms=await OPTSCHTerms.current(sb);
+      if(!await OPTSCHTerms.accepted(sb,activeTerms)){get('terms-form').reset();OPTSCHTerms.renderRelease(activeTerms,get('terms-link'),get('terms-release'));status('');show('terms-pending');return;}
+    }
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
@@ -214,7 +217,7 @@ async function start(){
       if(response.error)throw response.error;await load();
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
-  get('terms-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;if(!form.elements.accepted.checked)return;const button=form.querySelector('button');button.disabled=true;get('terms-feedback').textContent='';try{await OPTSCHTerms.accept(sb);form.reset();await load();}catch(error){get('terms-feedback').textContent='Akkoord opslaan mislukt: '+(error.message||error);}finally{button.disabled=false;}});
+  get('terms-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;if(!form.elements.accepted.checked)return;const button=form.querySelector('button');button.disabled=true;get('terms-feedback').textContent='';try{await OPTSCHTerms.accept(sb,activeTerms);form.reset();await load();}catch(error){get('terms-feedback').textContent='Akkoord opslaan mislukt: '+(error.message||error);}finally{button.disabled=false;}});
   get('logout').addEventListener('click',async()=>{await stopThisBrowserPush();await sb.auth.signOut();await load();});
   get('pending-guests').addEventListener('click',async(event)=>{
     const button=event.target.closest('button[data-approve-guest]');
