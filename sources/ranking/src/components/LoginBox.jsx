@@ -282,6 +282,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
         )}
       </div>
 
+      {mode === 'register' && <p>Vul je volledige voor- en achternaam in, zonder afkortingen. Na goedkeuring kies je op optsch.eu zelf je weergavenaam voor de lijsten; standaard is dit je volledige naam.</p>}
       {mode === 'login' && <a href="../?wachtwoord=vergeten">Wachtwoord vergeten?</a>}
       <button
         onClick={changeMode}
