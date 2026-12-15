@@ -65,6 +65,8 @@ jobs:
           test -s osc-spelers/index.html
           node --check spelerbeheer/beheer.js
           node --check meldingen/meldingen.js
+          node --check inschrijven/inschrijven.js
+          test -s inschrijven/index.html
           node --check sw.js
           node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest','utf8'))"
           test -s meldingen/index.html
@@ -133,6 +135,7 @@ jobs:
           cp -R registreren dist/registreren
           rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
+          cp -R inschrijven dist/inschrijven
           cp -R supercup dist/supercup
           cp -R season-management dist/season-management
           cp -R privacy dist/privacy
