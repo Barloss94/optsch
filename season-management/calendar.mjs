@@ -33,11 +33,12 @@ export function prohibitedDates(year){
    `${year}-12-24`,`${year}-12-25`,`${year}-12-26`,
    `${year}-12-31`,`${year}-01-01`]);
 }
+export function maximumOscQualificationDays(maxPlayers=63){const n=Number(maxPlayers);if(!Number.isInteger(n)||n<9||n>63)throw Error('De OSC-kalender ondersteunt 9–63 deelnemers.');return Math.max(4,Math.ceil(n/9));}
 export function defaultSettings(year){
  const start=summerSaturday(year);
  return {
    ranking:{...(year===2027?{regulation_version:2027,direct_period_finalists:true,period_bonus_stack:2000,summer_before_double:false,summer_after_double:false}:{}),copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:year===2027?24:22,round_count:34,cycle_days:6,special_multiplier:2,summer_before_format:'pending',summer_after_format:'pending',max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
-   osc:{qualifiers:5,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:year>=2027?[70,30,0]:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
+   osc:{qualifiers:7,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:year>=2027?[70,30,0]:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
    supercup:{event_date:'',...(year===2027?{qualification_sources:[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},...[1,2,3,4].map(n=>({key:'ranking_period_'+n,label:'Rankingperiode '+n})),{key:'ranking_finale',label:'Rankingfinale'}]}:{})},
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
  };
@@ -114,8 +115,7 @@ export function generateSchedule(year,settings){
      events.push({date,type:p.type,source:'extra'});
    }
  }
- const q=Number(cfg.osc.qualifiers)||5;
- if(q<4||q>7)issues.push('Kies tussen vier en zeven OSC-kwalificaties.');
+ let q;try{q=maximumOscQualificationDays(cfg.osc.max_players??63);}catch(error){return {events:[],issues:[error.message]};}
  for(let n=4;n<Math.max(4,Math.min(q,7));n++){
    const targets=[`${year}-03-24`,`${year}-04-06`,`${year}-04-12`];
    const preferred=targets[n-4];
@@ -212,7 +212,7 @@ export function validateSchedule(year,settings,events){
  if(ranks.length!==target)errors.push('Er moeten precies '+target+' Rankingrondes zijn ('+ranks.length+' gevonden).');
 
  if((group.osc_quarter||0)!==4||(group.osc_semi||0)!==2)errors.push('OSC vereist 4 kwartfinales en 2 halve finales.');
- if(qual.length!==Number(settings.osc.qualifiers))errors.push('Het aantal OSC-kwalificaties komt niet overeen met de instellingen.');
+ try{if(qual.length!==maximumOscQualificationDays(settings.osc.max_players??63))errors.push('Reserveer het maximale aantal OSC-kwalificatiedagen op basis van de deelnemerslimiet.');}catch(error){errors.push(error.message);}
  if((group.osc_final||0)!==1||(group.ranking_final||0)!==1)errors.push('De beide finales moeten voorkomen.');
  const ids=ranks.map(e=>Number(e.round));
  if(new Set(ids).size!==target||ids.some(x=>x<1||x>target||!Number.isInteger(x)))errors.push('Rankingronde-nummers zijn niet uniek 1–'+target+'.');
@@ -273,6 +273,6 @@ export function validateSchedule(year,settings,events){
  }
  const extraRank=events.filter(e=>e.type==='ranking'&&e.source==='extra').length;
  if(extraRank)notes.push(extraRank+' Rankingronde(s) vallen buiten de ingestelde speelcyclus; controleer de spreiding.');
- notes.push('OSC-dagen zijn voorlopig gereserveerd; werkelijke beschikbaarheid bepaalt later de definitieve indeling.');
+ notes.push('OSC-kwalificatiedagen zijn voorlopig gereserveerd. Na sluiting van de inschrijving bepaalt de loting welke dagen nodig zijn. Extra dagen buiten de cyclus vervallen bij voorkeur.');
  return {errors:[...new Set(errors)],notes};
 }
