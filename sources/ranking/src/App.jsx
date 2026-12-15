@@ -11,6 +11,7 @@ import AppHeader from './components/AppHeader';
 import Sidebar from './components/Sidebar';
 import PlayerAdminPanel from './components/PlayerAdminPanel';
 import RankingTable from './components/RankingTable';
+import PeriodStandings from './components/PeriodStandings';
 import RoundView from './components/RoundView';
 import { buildReportData, downloadReportJSON } from './utils/reportExport';
 import { provisionalMinPlayed2027 } from './utils/rules2027.mjs';
@@ -2323,6 +2324,7 @@ export default function App() {
           view={view}
           setView={setView}
           rounds={rounds}
+          periodRankings={periodRankings}
           isAdmin={isAdmin}
           canManageUsers={isTechnicalAdmin}
           canSubmitResults={canSubmitDelegatedResults && Number(season?.year)>=2027}
@@ -2444,17 +2446,17 @@ export default function App() {
             />
           )}
 
+          {view.startsWith('period-') && <PeriodStandings periods={periodRankings} periodNumber={view.slice(7)} rounds={rounds} direct={Boolean(season?.variable_rules?.direct_period_finalists)} onSelectPeriod={n=>setView('period-'+n)}/>}
+
           {view === 'total' && (
             <RankingTable
               provisionalMinPlayed={Number(season?.variable_rules?.regulation_version)===2027&&!finaleQualifications.length?provisionalMinPlayed2027(rounds,rankingResults):null}
               isAdmin={isAdmin}
               maxFinalists={season?.max_finalists ?? 27}
               maxWaitlist={season?.max_waitlist ?? 5}
-              periodRankings={periodRankings}
               periodChampionIds={periodChampionIds}
               reservePool={reservePool}
               nextUp={nextUp}
-              directPeriodFinalists={Boolean(season?.variable_rules?.direct_period_finalists)}
               ranking={visibleRanking}
               rounds={rounds}
               finalList={finalList}
