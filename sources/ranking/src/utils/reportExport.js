@@ -10,7 +10,7 @@ export function buildReportData({
 }) {
   const number = Number(round.round_number);
   const rules = season.variable_rules ?? {};
-  const nameById = new Map(players.map(p => [p.id, p.preferred_name || p.name]));
+  const nameById = new Map(players.map(p => [p.id, p.public_display_name || p.preferred_name || p.name]));
   const name = p => nameById.get(p.player_id ?? p.id) || p.player_name || p.displayName || 'Onbekende speler';
   const ordered = [...rounds].sort((a,b) => Number(a.round_number)-Number(b.round_number));
   const beforeRounds = ordered.filter(r => Number(r.round_number)<number);
