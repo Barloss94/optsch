@@ -136,6 +136,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const {data:{session},error}=await timeout(sb.auth.getSession());
   if(error)throw error;
   if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('denied').hidden=false;return;}
+  if(!await OPTSCHTerms.require(sb))return;
   const g=await rpc('optsch_is_general_manager');
   canGeneral=g===true;canOhc=false;canAlias=false;
   if(!canGeneral&&!canOhc&&!canAlias){
