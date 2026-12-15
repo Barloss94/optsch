@@ -4,7 +4,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="./profiel.css?v=avengers1">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./profiel.js?v=12"></script>
+<script defer src="./profiel.js?v=13"></script>
 <link rel="icon" type="image/png" href="../optsch-logo.png">
 <link rel="stylesheet" href="../optsch-theme.css?v=1">
 </head><body class="optsch-central">
@@ -29,6 +29,15 @@
     <button class="secondary" type="submit" id="save-profile">Naam opslaan</button>
   </form>
   <p class="muted tiny">Deze gegevens gelden voor je OPTSCH-account. Competitie-uitslagen en historische speel­namen worden niet automatisch overschreven.</p>
+</section>
+<section class="panel" id="privacy-instellingen">
+ <p class="eyebrow">Persoonlijke voorkeuren</p><h2>Privacy · Weergavenaam</h2>
+ <p class="muted">Kies hoe jouw naam verschijnt in OPTSCH-lijsten. Je volledige naam blijft bewaard voor de administratie.</p>
+ <form id="privacy-form" hidden><div class="actions" style="flex-wrap:wrap;gap:12px">
+ <label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="radio" name="choice" value="full" required><span id="privacy-full"></span></label>
+ <label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="radio" name="choice" value="short" required><span id="privacy-short"></span></label></div>
+ <button class="secondary" type="submit" id="save-privacy">Weergavenaam opslaan</button></form>
+ <p id="privacy-feedback" role="status" class="muted"></p>
 </section>
 <section class="panel">
   <div class="row heading"><div><p class="eyebrow">Persoonlijke planning</p><h2>Mijn aankomende wedstrijden</h2></div>
