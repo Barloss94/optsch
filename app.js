@@ -74,7 +74,7 @@ function competitionReturn(href){
 }
 function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-const cashgameModule={id:'cashgame',title:'Cashgame',description:'De afzonderlijke Cashgame-app met eigen toegangsrechten.',url:'https://barloss94.github.io/optschcg/',button:'Open Cashgame'};
+const cashgameModule={id:'cashgame',title:'C-game',description:'De afzonderlijke C-game-app met eigen toegangsrechten.',url:'https://barloss94.github.io/optschcg/',button:'Open C-game'};
 function card(m){
  const logo=m.logo?'<img class="competition-logo" src="'+escapeHtml(m.logo)+'" alt="" width="144" height="144">':'<div class="cashgame-wordmark" aria-hidden="true"><span>GAME</span><strong>TRACKER</strong></div>';
  return '<article class="card competition-card competition-'+escapeHtml(m.id)+'"><div class="competition-brand">'+logo+'</div><h3>'+escapeHtml(m.title)+'</h3><p>'+escapeHtml(m.description)+'</p><a class="card-link" href="'+escapeHtml(m.url)+'">'+escapeHtml(m.button||'Open competitie')+'</a></article>';
@@ -134,7 +134,7 @@ async function load(){
       isHeadAdmin?'Technisch admin':'Speler',
       ...(isGeneralManager?['Algemeen OPTSCH-beheer']:[]),
       ...(['ranking','osc','ohc','cashgame','supercup'].filter(id=>!isHeadAdmin&&assigned.has(id)).map(id=>({
-        ranking:'Rankingbeheer',osc:'OSC-beheer',ohc:'OHC-beheer',cashgame:'Cashgamebeheer',supercup:'Supercupbeheer'
+        ranking:'Rankingbeheer',osc:'OSC-beheer',ohc:'OHC-beheer',cashgame:'C-gamebeheer',supercup:'Supercupbeheer'
       })[id]))
     ];
     get('role-text').textContent=roleLabels.join(' · ');
