@@ -181,8 +181,8 @@ async function start(){
   });
   get('recovery-form').addEventListener('submit',async event=>{
     event.preventDefault();if(!recovering)return;const form=event.currentTarget,data=new FormData(form),password=String(data.get('password')),button=form.querySelector('button');
-    if(password.length<8){get('recovery-status').textContent='Je wachtwoord moet minimaal 8 tekens bevatten.';return;}
-    if(password!==String(data.get('confirm'))){get('recovery-status').textContent='De twee wachtwoorden komen niet overeen.';return;}
+    const validation=globalThis.OPTSCHPasswordRules.validate(password,String(data.get('confirm')));
+    if(validation){get('recovery-status').textContent=validation;return;}
     button.disabled=true;get('recovery-status').textContent='Wachtwoord opslaan…';
     try{const {error}=await sb.auth.updateUser({password});if(error)throw error;form.reset();form.hidden=true;get('recovery-status').textContent='Je wachtwoord is gewijzigd. Je kunt opnieuw inloggen.';try{await sb.auth.signOut();}catch{}history.replaceState(null,'',new URL('./',location.href).href);const a=document.createElement('a');a.href='./';a.textContent='Opnieuw inloggen';get('recovery-status').append(' ',a);}
     catch(error){get('recovery-status').textContent=recoveryError(error,'save');}finally{button.disabled=false;}

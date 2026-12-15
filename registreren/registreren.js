@@ -2,19 +2,20 @@
 const PROJECT_URL='https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY='sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI';
 const $=id=>document.getElementById(id);
+const passwordRules=typeof module!=='undefined'&&module.exports?require('../password-rules.js'):globalThis.OPTSCHPasswordRules;
 function registrationPayload(values,redirect){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
  if(!first||!last||first.length>80||last.length>100)throw Error('Vul je voor- en achternaam in.');
  if(!email||email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Vul een geldig e-mailadres in.');
- if(password.length<8)throw Error('Gebruik minimaal 8 tekens voor je wachtwoord.');
- if(password!==String(values.get('confirm_password')||''))throw Error('De wachtwoorden komen niet overeen.');
+ const validation=passwordRules.validate(password,String(values.get('confirm_password')||''));
+ if(validation)throw Error(validation);
  return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last}}};
 }
 function registrationError(error){
  const code=error?.code;
  if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit'||error?.status===429)return 'Er zijn te veel pogingen gedaan. Probeer het later opnieuw.';
  if(code==='signup_disabled')return 'Registreren is momenteel niet beschikbaar. Neem contact op met een OPTSCH-beheerder.';
- if(code==='weak_password')return 'Kies een sterker wachtwoord dat aan de beveiligingseisen voldoet.';
+ if(code==='weak_password'){const reasons=error.reasons||[];if(reasons.includes('pwned'))return 'Dit wachtwoord is bekend uit een datalek. Kies een uniek wachtwoord.';if(reasons.includes('length'))return 'Het wachtwoord is te kort volgens de beveiligingseisen.';if(reasons.includes('characters'))return 'Het wachtwoord bevat niet alle door de inlogserver vereiste tekens.';return 'Kies een sterker wachtwoord dat aan de beveiligingseisen voldoet.';}
  if(code==='user_already_exists'||code==='email_exists')return 'Registreren is niet gelukt. Heb je al een account? Probeer in te loggen.';
  return 'Registreren is niet gelukt. Controleer je gegevens of probeer het later opnieuw.';
 }

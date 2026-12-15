@@ -7,3 +7,5 @@ test('Only safe name metadata is forwarded; no role or player link',()=>{const p
 test('Reject empty names, invalid email, short and mismatched passwords',()=>{for(const patch of [{first_name:' '},{last_name:''},{email:'invalid'},{password:'short',confirm_password:'short'},{confirm_password:'wrong'}])assert.throws(()=>registrationPayload(make(patch),'https://optsch.eu/'));});
 test('Passwords are not trimmed',()=>{assert.equal(registrationPayload(make({password:' test-password ',confirm_password:' test-password '}),'https://optsch.eu/').password,' test-password ');});
 test('Rate limit and errors do not expose internal messages',()=>{assert.match(registrationError({status:429}),/te veel/);assert.doesNotMatch(registrationError({message:'internal secret'}),/secret/);});
+
+test('Special character is mandatory',()=>assert.throws(()=>registrationPayload(make({password:'plainpassword',confirm_password:'plainpassword'}),'https://optsch.eu/'),/leesteken/));

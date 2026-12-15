@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import PasswordRequirements,{validatePassword} from './PasswordRequirements';
 import { supabase } from '../lib/supabaseClient';
 
 export default function LoginBox({ user, profile, profileLoading = false, profileError = null, onRetryProfile }) {
@@ -8,6 +9,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmation,setConfirmation]=useState('');
 
   const passwordRef = useRef(null);
 
@@ -61,6 +63,8 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
       return;
     }
 
+    const validation=validatePassword(password,confirmation);
+    if(validation){alert(validation);return;}
     const displayName =
       `${cleanFirstName} ${cleanLastName}`.trim();
 
@@ -156,6 +160,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
     setFirstName('');
     setLastName('');
     setPassword('');
+    setConfirmation('');
   };
 
   if (user) {
@@ -253,6 +258,7 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
             handlePasswordKeyDown
           }
           placeholder="Wachtwoord"
+          aria-describedby={mode === 'register' ? 'ranking-register-requirements' : undefined}
           type="password"
           autoComplete={
             mode === 'login'
@@ -261,6 +267,10 @@ export default function LoginBox({ user, profile, profileLoading = false, profil
           }
         />
 
+        {mode==='register' && <>
+          <input type="password" autoComplete="new-password" placeholder="Herhaal wachtwoord" aria-describedby="ranking-register-requirements" value={confirmation} onChange={event=>setConfirmation(event.target.value)} />
+          <PasswordRequirements id="ranking-register-requirements" password={password} confirmation={confirmation} />
+        </>}
         {mode === 'login' ? (
           <button onClick={login}>
             Inloggen

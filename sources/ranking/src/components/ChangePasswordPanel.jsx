@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PasswordRequirements,{validatePassword} from './PasswordRequirements';
 import { supabase } from '../lib/supabaseClient';
 
 export default function ChangePasswordPanel({
@@ -70,6 +71,8 @@ export default function ChangePasswordPanel({
       return;
     }
 
+    const validation=validatePassword(newPassword,confirmNewPassword,currentPassword);
+    if(validation){alert(validation);return;}
     setSaving(true);
 
     try {
@@ -171,6 +174,7 @@ export default function ChangePasswordPanel({
             )
           }
           placeholder="Nieuw wachtwoord"
+          aria-describedby="change-password-requirements"
           autoComplete="new-password"
           disabled={saving}
         />
@@ -184,10 +188,12 @@ export default function ChangePasswordPanel({
             )
           }
           placeholder="Herhaal nieuw wachtwoord"
+          aria-describedby="change-password-requirements"
           autoComplete="new-password"
           disabled={saving}
         />
 
+        <PasswordRequirements id="change-password-requirements" password={newPassword} confirmation={confirmNewPassword} current={currentPassword} />
         <button
           type="button"
           onClick={changePassword}
