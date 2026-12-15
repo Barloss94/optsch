@@ -237,6 +237,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const {data:{session},error:sessionError}=await timeout(sb.auth.getSession());
    if(sessionError)throw sessionError;
    if(!session?.user){$('status').textContent='Log eerst in via OPTSCH.';$('not-allowed').hidden=false;return;}
+   if(!await OPTSCHTerms.require(sb))return;
    const {data:profile,error}=await timeout(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
    if(error)throw error;
    if(!profile||!['admin','player'].includes(profile.role)){
