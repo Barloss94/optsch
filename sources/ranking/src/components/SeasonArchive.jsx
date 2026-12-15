@@ -46,7 +46,7 @@ export default function SeasonArchive({
 
   const sections = [
     ['stand', 'Eindstand'],
-    ...(periodRankings.length?[['periodes','Periodes']]:[]),
+    ...periodRankings.map(p=>['period-'+p.number,'Periode '+p.number]),
     ['rondes', 'Rondeuitslagen'],
     ...(hasTeamEvent ? [['teams', 'Team Event']] : []),
     ['finale', 'Finale'],
@@ -91,7 +91,7 @@ export default function SeasonArchive({
         </div>
       )}
 
-      {section === 'periodes' && <PeriodStandings periods={periodRankings} direct={directPeriodFinalists}/>}
+      {section.startsWith('period-') && <PeriodStandings periods={periodRankings} periodNumber={section.slice(7)} rounds={rounds} direct={directPeriodFinalists} onSelectPeriod={n=>setSection('period-'+n)}/>}
       {section === 'rondes' && (
         <div style={panel}>
           <h3>Alle voorrondes en uitslagen</h3>
