@@ -37,7 +37,8 @@ jobs:
       - name: Validate portal JavaScript
         run: |
           node --check app.js
-          node --test auth-recovery.test.cjs competition-cards.test.cjs
+          node --check play-calendar.js
+          node --test auth-recovery.test.cjs competition-cards.test.cjs play-calendar.test.cjs
           node --check password-rules.js
           node --test password-rules.test.cjs
           node --check password-visibility.js
@@ -131,7 +132,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp index.html app.css app.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
+          cp index.html app.css app.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css play-calendar.js play-calendar.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
           cp -R registreren dist/registreren
           rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
@@ -160,6 +161,8 @@ jobs:
               needle = '</body>'
               assert needle in html, f'{module}: ontbrekende HTML-body'
               html = html.replace(needle, '<script defer src="../optsch-nav.js?v=3"></script>\n<script defer src="../optsch-supabase.js?v=3"></script>\n<script defer src="../competition-settings.js?v=osc-reservations1" data-competition="' + module + '"></script>\n<script defer src="../test-roles.js?v=privacy1"></script>\n' + needle, 1)
+              if module != 'ohc':
+                  html = html.replace(needle, '<script defer src="../play-calendar.js?v=1" data-competition="' + module + '"></script>\n' + needle, 1)
               file.write_text(html, encoding='utf-8')
           for module in ('ranking','osc','ohc','supercup','privacy','profiel','xp','meldingen','spelerbeheer','season-management'):
               file = Path('dist') / module / 'index.html'
