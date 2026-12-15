@@ -1,4 +1,5 @@
 import PeriodStandings from './PeriodStandings';
+import LiveSupercupImpact from './LiveSupercupImpact';
 import { useState } from 'react';
 import TeamEventArchive from './TeamEventArchive';
 
@@ -69,6 +70,7 @@ export default function SeasonArchive({
         ))}
       </nav>
 
+      {section === 'stand' && <LiveSupercupImpact season={season} ranking={ranked} periods={periodRankings}/>}
       {section === 'stand' && (
         <div style={panel}>
           <h3>Eindstand Ranking {season.year}</h3>
@@ -91,6 +93,7 @@ export default function SeasonArchive({
         </div>
       )}
 
+      {section.startsWith('period-') && <LiveSupercupImpact season={season} ranking={ranked} periods={periodRankings} periodNumber={Number(section.slice(7))}/>}
       {section.startsWith('period-') && <PeriodStandings periods={periodRankings} periodNumber={section.slice(7)} rounds={rounds} direct={directPeriodFinalists} onSelectPeriod={n=>setSection('period-'+n)}/>}
       {section === 'rondes' && (
         <div style={panel}>
