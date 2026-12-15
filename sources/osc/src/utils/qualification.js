@@ -32,8 +32,9 @@ export function calculateQualification({
   sngs,
   allSngs = sngs,
   seasonYear,
+  byeIds = [],
 }) {
-  if(usesStructure2027(seasonYear,totalPlayers))return qualification2027({rondeType,totalPlayers,sngs,allSngs});
+  if(usesStructure2027(seasonYear,totalPlayers))return qualification2027({rondeType,totalPlayers,sngs,allSngs,byeIds});
   const aantalSngs = sngs.length;
 
   const alleResultaten = sngs.flatMap((sng) =>
@@ -54,7 +55,7 @@ export function calculateQualification({
     };
   }
 
-  if (rondeType === "voorronde" && aantalSngs === 5) {
+  if (rondeType === "voorronde" && aantalSngs === 5 && !byeIds.length) {
     const directDoor = alleResultaten.filter((r) => r.eindpositie <= 6);
 
     const bonusKandidaten = alleResultaten
@@ -76,7 +77,8 @@ export function calculateQualification({
     };
   }
 
-  const doelAantal = getTargetQualifiers(rondeType, totalPlayers, aantalSngs);
+  const doelAantal = rondeType==='voorronde'&&byeIds.length?32-new Set(byeIds).size:getTargetQualifiers(rondeType, totalPlayers, aantalSngs);
+  if(rondeType==='voorronde'&&byeIds.length&&(alleResultaten.some(r=>byeIds.includes(r.player_id))||alleResultaten.length<doelAantal))return {placedIds:new Set(),error:'Ongeldige kwalificatieloting met byes.'};
 
   if (!aantalSngs || !doelAantal) {
     return {

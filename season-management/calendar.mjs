@@ -37,7 +37,7 @@ export function defaultSettings(year){
  const start=summerSaturday(year);
  return {
    ranking:{...(year===2027?{regulation_version:2027,direct_period_finalists:true,period_bonus_stack:2000,summer_before_double:false,summer_after_double:false}:{}),copy_players:true,buy_in:7.5,final_pot_contribution:2.5,best_results_count:year===2027?24:22,round_count:34,cycle_days:6,special_multiplier:2,summer_before_format:'pending',summer_after_format:'pending',max_finalists:27,max_waitlist:5,base_final_stack:20000,total_final_stack:1350000},
-   osc:{qualifiers:5,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
+   osc:{qualifiers:5,buy_in:15,max_players:63,costs:0,round_pot_percentages:[25,20,10,45],preliminary_payout_percentages:year>=2027?[70,30,0]:[50,30,20],final_payout_percentages:[25,16.5,12.5,10.5,8.5,7.5,7,6.5,6]},
    supercup:{event_date:'',...(year===2027?{qualification_sources:[{key:'ranking',label:'Rankingseizoen'},{key:'osc',label:'OSC'},...[1,2,3,4].map(n=>({key:'ranking_period_'+n,label:'Rankingperiode '+n})),{key:'ranking_finale',label:'Rankingfinale'}]}:{})},
    calendar:{cycle_start:`${year}-02-08`,summer_start:addDays(start,1),summer_end:addDays(start,28)}
  };

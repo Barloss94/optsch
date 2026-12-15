@@ -23,7 +23,7 @@ export default function UitlegTab({season}) {
         beschikbaarheid, loting, uitslagen, plaatsing en exports.
       </p>
 
-      {Number(season?.jaar)===2027&&<Structure2027/>}
+      {Number(season?.jaar)>=2027&&<Structure2027/>}
       <div style={{ display: "grid", gap: 18, marginTop: 22 }}>
         <div style={cardStyle}>
           <h3>1. Spelers</h3>

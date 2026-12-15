@@ -24,6 +24,8 @@ export default function RoundResults({
   rondeType,
   profile,
   onRefresh,
+  byeIds = [],
+  byeError = null,
 }) {
   const [msg, setMsg] = useState("");
 
@@ -98,11 +100,13 @@ export default function RoundResults({
 
   async function berekenKwalificatie() {
     setMsg("");
+    if(byeError)return setMsg(byeError);
 
     const result = calculateQualification({
       rondeType,
       totalPlayers: players.length,
       seasonYear: season?.jaar,
+      byeIds,
       sngs: roundSngs,
       allSngs: sngs,
     });
@@ -128,7 +132,7 @@ export default function RoundResults({
       geplaatst: result.placedIds.size,
     });
 
-    setMsg(`Kwalificatie berekend: ${result.placedIds.size} spelers geplaatst.`);
+    setMsg(`Kwalificatie berekend: ${result.placedIds.size} spelers geplaatst${rondeType==='voorronde'&&byeIds.length?' + '+byeIds.length+' byes':''}.`);
 
     onRefresh();
   }

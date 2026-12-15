@@ -50,6 +50,8 @@ export default function RoundLoting({
   sngs,
   rondeType,
   sourcePlayers,
+  byeIds = [],
+  byeError = null,
   profile,
   onRefresh,
 }) {
@@ -64,7 +66,7 @@ export default function RoundLoting({
   const dateKey = ROUND_DATE_KEYS[rondeType] || DATE_KEY_MAP[rondeType] || rondeType;
   const roundSngs = filterSngsByRound(sngs, rondeType);
   const inputPlayers = sourcePlayers || [];
-  const exactSizes=usesStructure2027(season?.jaar,players.length)?tableSizes2027(rondeType,players.length):null;
+  const exactSizes=usesStructure2027(season?.jaar,players.length)?tableSizes2027(rondeType,players.length,byeIds.length):null;
   const targetSngCount = exactSizes?.length ?? getSngCountForRound(rondeType, inputPlayers.length);
 
   const isLocked = roundSngs.some((sng) => sng.locked);
@@ -155,6 +157,10 @@ export default function RoundLoting({
   }
 
   async function lockRound() {
+    if(byeError)return setMsg(byeError);
+    const expectedIds=new Set(inputPlayers.map(p=>p.id));
+    const actualIds=roundEntries.map(p=>p.player_id);
+    if(new Set(actualIds).size!==actualIds.length||actualIds.length!==expectedIds.size||actualIds.some(id=>!expectedIds.has(id)))return setMsg('De loting komt niet overeen met de geplaatste spelers.');
     if(exactSizes&&(!matchesSizes(roundSngs.map(t=>(t.sng_players||[]).length),exactSizes)||roundSngs.some(t=>t.status==='geannuleerd')))return setMsg('De loting voldoet niet aan de verplichte tafelindeling van 2027. Genereer een geldige loting.');
     const confirmed = window.confirm(
       `Weet je zeker dat je ${label} wilt locken?`
@@ -185,6 +191,8 @@ export default function RoundLoting({
 
   async function generateRound() {
     setMsg("");
+    if(byeError)return setMsg(byeError);
+    if(byeIds.length&&rondeType==="kwartfinale"&&inputPlayers.length!==32)return setMsg("Er moeten exact 32 kwartfinalisten zijn, inclusief byes.");
 
     if (!season?.id) {
       return setMsg("Maak eerst een seizoen aan.");

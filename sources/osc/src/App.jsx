@@ -116,6 +116,20 @@ function ManagerApp() {
   const [rounds, setRounds] = useState([]);
   const [players, setPlayers] = useState([]);
   const [sngs, setSngs] = useState([]);
+  const [byeState,setByeState]=useState({key:null,ids:[],error:null});
+  const byeKey=season?.id+':'+players.map(p=>p.id+':'+p.status).sort().join(',');
+  const needsByes=Number(season?.jaar)>=2027&&season?.status!=='gearchiveerd';
+  const competitionPlayers=needsByes?players.filter(p=>p.season_id===season.id&&String(p.status).toLowerCase()==='actief'):players;
+  const byeIds=needsByes&&byeState.key===byeKey?byeState.ids:[];
+  const byeError=needsByes?(byeState.key===byeKey?byeState.error:'Byes worden gecontroleerd…'):null;
+  useEffect(()=>{
+    if(!needsByes||!season?.id)return;
+    let cancelled=false;
+    supabase.rpc('optsch_osc_annual_byes',{p_season_id:season.id}).then(({data,error})=>{
+      if(!cancelled)setByeState({key:byeKey,ids:error?[]:(data||[]).map(r=>r.player_id),error:error?error.message:null});
+    });
+    return ()=>{cancelled=true};
+  },[needsByes,byeKey,season?.id]);
   const [tab, setTab] = useState(getStartTab());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -403,7 +417,7 @@ function ManagerApp() {
 
       <main className="content">
         {tab === "dashboard" && (
-          <DashboardTab season={season} players={players} sngs={sngs} />
+          <DashboardTab season={season} players={competitionPlayers} sngs={sngs} />
         )}
 
         {tab === "spelers" && (
@@ -424,9 +438,11 @@ function ManagerApp() {
 
         {tab === "loting" && (
           <LotingTab
+            byeIds={byeIds}
+            byeError={byeError}
             season={season}
             rounds={rounds}
-            players={players}
+            players={competitionPlayers}
             sngs={sngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
@@ -435,9 +451,11 @@ function ManagerApp() {
 
         {tab === "uitslagen" && (
           <UitslagenTab
+            byeIds={byeIds}
+            byeError={byeError}
             season={season}
             rounds={rounds}
-            players={players}
+            players={competitionPlayers}
             sngs={sngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
@@ -445,7 +463,7 @@ function ManagerApp() {
         )}
 
         {tab === "payouts" && (
-          <PayoutsTab season={season} players={players} sngs={sngs} />
+          <PayoutsTab season={season} players={competitionPlayers} sngs={sngs} />
         )}
 
         {tab === "sngs" && (
@@ -457,7 +475,7 @@ function ManagerApp() {
         )}
 
         {tab === "exports" && (
-          <ExportsTab season={season} players={players} sngs={sngs} />
+          <ExportsTab season={season} players={competitionPlayers} sngs={sngs} byeIds={byeIds} />
         )}
 
         {tab === "logs" && <LogsTab />}

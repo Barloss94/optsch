@@ -91,7 +91,7 @@ jobs:
             cp src/assets/season-logos/ranking-logo.png "$GITHUB_WORKSPACE/dist/ranking/ranking-logo.png"
           fi
           cd "$GITHUB_WORKSPACE/sources/osc"
-          node --test src/utils/structure2027.test.js
+          node --test src/utils/structure2027.test.js src/utils/annualByes.test.js src/utils/annualIntegration.test.js
           npm ci
           npm run build -- --base ./ --outDir "$GITHUB_WORKSPACE/dist/osc"
       - name: Kopieer originele OHC inclusief beheerfuncties

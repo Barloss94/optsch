@@ -48,6 +48,7 @@ export function getRoundPayoutPercentages(rondeType, season) {
     };
   }
 
+  if (Number(season?.jaar ?? season?.year) >= 2027) return {1:70, 2:30, 3:0};
   return {
     1: 50,
     2: 30,

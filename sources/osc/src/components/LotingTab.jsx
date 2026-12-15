@@ -20,13 +20,17 @@ export default function LotingTab({
   sngs,
   profile,
   onRefresh,
+  byeIds = [],
+  byeError = null,
 }) {
-  const kwartfinalisten = getPlacedPlayersFromRound(
+  const playedQualifiers = getPlacedPlayersFromRound(
     sngs,
     "voorronde",
     players
   );
 
+  const byeSet=new Set(byeIds);
+  const kwartfinalisten=players.filter(p=>byeSet.has(p.id)||playedQualifiers.some(q=>q.id===p.id));
   const halveFinalisten = getPlacedPlayersFromRound(
     sngs,
     "kwartfinale",
@@ -41,13 +45,17 @@ export default function LotingTab({
 
   return (
     <div className="grid">
+      {byeError&&<p className="error">{byeError}</p>}
+      {byeIds.length>0&&<div className="card"><h3>Rechtstreeks naar de kwartfinale (bye)</h3><p>{players.filter(p=>byeSet.has(p.id)).map(p=>p.naam).join(", ")}</p></div>}
       <RoundLoting
         season={season}
         rounds={rounds}
         players={players}
         sngs={sngs}
         rondeType="voorronde"
-        sourcePlayers={players}
+        sourcePlayers={players.filter(p=>!byeSet.has(p.id))}
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -59,6 +67,8 @@ export default function LotingTab({
         sngs={sngs}
         rondeType="kwartfinale"
         sourcePlayers={kwartfinalisten}
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -70,6 +80,8 @@ export default function LotingTab({
         sngs={sngs}
         rondeType="halve_finale"
         sourcePlayers={halveFinalisten}
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
@@ -81,6 +93,8 @@ export default function LotingTab({
         sngs={sngs}
         rondeType="finale"
         sourcePlayers={finalisten}
+        byeIds={byeIds}
+        byeError={byeError}
         profile={profile}
         onRefresh={onRefresh}
       />
