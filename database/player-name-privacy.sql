@@ -494,14 +494,15 @@ $function$
 -- Reject initials and abbreviated registration names at the authentication boundary.
 CREATE OR REPLACE FUNCTION optsch_identity_internal.valid_registration_name(p_first text,p_last text)
 RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=''
-AS $
+AS $body$
  SELECT coalesce(length(btrim(p_first)) BETWEEN 2 AND 80 AND length(btrim(p_last)) BETWEEN 2 AND 100
+ AND strpos(p_first,'.')=0 AND strpos(p_last,'.')=0
  AND btrim(p_first) ~ $re$^[[:alpha:]]+(['’-][[:alpha:]]+)*( [[:alpha:]]+(['’-][[:alpha:]]+)*)*$re$
  AND btrim(p_last) ~ $re$^['’]?[[:alpha:]]+(['’-][[:alpha:]]+)*( ['’]?[[:alpha:]]+(['’-][[:alpha:]]+)*)*$re$
  AND NOT EXISTS(SELECT 1 FROM regexp_split_to_table(btrim(p_first),'[[:space:]-]+') t WHERE length(t)<2)
  AND NOT EXISTS(SELECT 1 FROM regexp_split_to_table(btrim(p_last),'[[:space:]-]+') t WHERE length(t)<2)
  AND lower(btrim(p_last)) !~ '(^|[[:space:]])(vd|v/d|vdr)([[:space:]]|$)',false)
-$;
+$body$;
 CREATE OR REPLACE FUNCTION optsch_identity_internal.validate_signup_name()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
 AS $$
