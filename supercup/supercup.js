@@ -10,6 +10,7 @@ const TYPES={
  ranking:{label:'Rankingkampioen',description:'Winnaar van het Rankingklassement'},
  ranking_finale:{label:'Finalekampioen',description:'Winnaar van de Rankingfinale'}
 };
+let fundingByYear=new Map();
 let sb,approved=false,isAdmin=false,editions=[],qualifiers=[],activeEditionId=null,dateState=null,dateRequest=0;
 const withTimeout=(promise,message)=>{let timeoutId;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error(message)),12000);})]).finally(()=>clearTimeout(timeoutId));};
 const alert=(message,failed=false)=>{const el=$('feedback');el.textContent=message||'';el.classList.toggle('error',failed);el.hidden=!message;};
@@ -58,8 +59,19 @@ $('cup-logo-form').addEventListener('submit',async e=>{
  }catch(error){alert('Logo opslaan mislukt: '+(error.message||error),true);}
  finally{button.disabled=false;}
 });
+function renderFunding(edition){
+ const panel=$('cup-funding');if(!panel)return;
+ const funding=isAdmin?(fundingByYear.get(Number(edition?.year))||(!editions.some(e=>Number(e.year)===2027)?fundingByYear.get(2027):null)):null;
+ panel.hidden=!funding;
+ if(!funding)return;
+ const money=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(Number(n)||0).replace('€','♤');
+ $('cup-funding-title').textContent='Prijzenpot Supercup '+funding.year+(funding.status==='concept'?' · concept':'');
+ $('cup-funding-detail').textContent='Ranking: '+money(funding.ranking_fixed)+' + '+funding.period_count+' × '+money(funding.ranking_per_period)+' = '+money(funding.ranking_total)+' · OSC: '+money(funding.osc_total);
+ $('cup-funding-total').textContent=money(funding.total);
+}
 function render(){
  const edition=editions.find(e=>e.id===activeEditionId);
+ renderFunding(edition);
  renderCupLogo(edition);
  const upcoming=$('upcoming-qualification-rules'),historical=$('qualification-edition-heading');
  if(upcoming){upcoming.hidden=editions.some(e=>Number(e.year)===2027);$('upcoming-rule-text').textContent=RULES_2027_TEXT;$('upcoming-rule-order').textContent=RULES_2027_ORDER;}
@@ -120,6 +132,14 @@ async function loadCompetitions(){
  );
  if(edError)throw edError;
  editions=editionRows||[];
+ fundingByYear.clear();
+ if(isAdmin){
+  const years=[...new Set([...editions.map(e=>Number(e.year)),2027])];
+  await Promise.allSettled(years.map(async year=>{
+   const {data,error}=await withTimeout(sb.rpc('optsch_supercup_funding',{p_year:year}),'Supercupbegroting laden duurt te lang.');
+   if(!error&&data)fundingByYear.set(year,data);
+  }));
+ }
  if(!editions.length){activeEditionId=null;qualifiers=[];render();return;}
  if(!editions.some(e=>e.id===activeEditionId)){
    const queryYear=Number(new URLSearchParams(window.location.search).get('jaar'));
