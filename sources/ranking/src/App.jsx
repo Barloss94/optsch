@@ -2256,6 +2256,7 @@ export default function App() {
           seasons={seasons}
           onSelectSeason={setSelectedSeasonId}
         />
+        {Number(season.year)===2026&&!seasons.some(s=>Number(s.year)===2027)&&<details style={{maxWidth:1050,margin:'0 auto 16px',padding:16,border:'1px solid #65412e',borderRadius:12}}><summary style={{cursor:'pointer',fontWeight:700}}>Spelregels Ranking 2027 · volgend seizoen</summary><InfoView season={{year:2027,best_results_count:24}} rulesOnly/></details>}
         <SeasonArchive
           season={season}
           periodRankings={periodRankings}
