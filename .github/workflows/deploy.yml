@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           test -s sources/ranking/package-lock.json
           test -s sources/ranking/src/utils/reportExport.js
-          node --test sources/ranking/src/utils/seasonLogo.test.mjs
+          node --test sources/ranking/src/utils/seasonLogo.test.mjs sources/ranking/src/utils/rules2027.test.mjs
           test -s sources/osc/package-lock.json
           test -s sources/ohc/index.html
       - name: Bouw Ranking en OSC onder OPTSCH
@@ -133,6 +133,7 @@ jobs:
           cp osc-spelers/index.html dist/osc-spelers/index.html
           cp -R spelerbeheer dist/spelerbeheer
           test -s dist/ranking/ranking-season-2.png
+          test -s dist/ranking/test-2027.html
           test -s dist/osc/logo.png
           test -s dist/ohc/assets/ohc-logo.avif
           test -s dist/supercup/assets/season-logos/supercup-logo.png
