@@ -7,10 +7,10 @@ const initialRecovery=new URLSearchParams(location.hash.slice(1));
 const recoveryRequested=initialRecovery.get('type')==='recovery'||initialRecovery.has('error_code');
 const forgotRequested=new URL(location.href).searchParams.get('wachtwoord')==='vergeten';
 const modules = [
-  {id:'ranking', title:'OPTSCH Ranking',symbol:'♠',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
-  {id:'osc',title:'OSC',symbol:'♣',description:'Sit & Go-competitie, deelnemers, lotingen, speeldata, kwalificaties en uitslagen.',url:'./osc/'},
-  {id:'ohc',title:'OPTSCH Heads-Up Cup',symbol:'♦',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'},
-  {id:'supercup',title:'OPTSCH Supercup',symbol:'🏆',description:'De winnaars van OSC, Ranking en Rankingfinale spelen om de Supercup.',url:'./supercup/'}
+  {id:'ranking', title:'OPTSCH Ranking',logo:'./ranking/ranking-season-2.png',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
+  {id:'osc',title:'OSC',logo:'./osc/logo.png',description:'Sit & Go-competitie, deelnemers, lotingen, speeldata, kwalificaties en uitslagen.',url:'./osc/'},
+  {id:'ohc',title:'OPTSCH Heads-Up Cup',logo:'./ohc/assets/ohc-logo.avif',description:'De knock-out cup: loting, wedstrijden, toernooischema en archief.',url:'./ohc/'},
+  {id:'supercup',title:'OPTSCH Supercup',logo:'./supercup/assets/season-logos/supercup-logo.png',description:'Kampioenen van de aangesloten competities strijden om de Supercup. Bekijk de kwalificaties, speeldata en eerdere edities.',url:'./supercup/'}
 ];
 function recoveryError(error,stage='save'){
   const code=error?.code;
@@ -74,7 +74,12 @@ function competitionReturn(href){
 }
 function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function card(m){return '<article class="card"><span class="symbol" aria-hidden="true">'+m.symbol+'</span><h3>'+m.title+'</h3><p>'+m.description+'</p><a class="card-link" href="'+m.url+'">Open competitie</a></article>';}
+const cashgameModule={id:'cashgame',title:'Cashgame',description:'De afzonderlijke Cashgame-app met eigen toegangsrechten.',url:'https://barloss94.github.io/optschcg/',button:'Open Cashgame'};
+function card(m){
+ const logo=m.logo?'<img class="competition-logo" src="'+escapeHtml(m.logo)+'" alt="" width="144" height="144">':'<div class="cashgame-wordmark" aria-hidden="true"><span>GAME</span><strong>TRACKER</strong></div>';
+ return '<article class="card competition-card competition-'+escapeHtml(m.id)+'"><div class="competition-brand">'+logo+'</div><h3>'+escapeHtml(m.title)+'</h3><p>'+escapeHtml(m.description)+'</p><a class="card-link" href="'+escapeHtml(m.url)+'">'+escapeHtml(m.button||'Open competitie')+'</a></article>';
+}
+function competitionCards(isCashManager){return [...modules,...(isCashManager?[cashgameModule]:[])].map(card).join('');}
 async function load(){
   if(refreshing||recovering)return; refreshing=true;
   try {
@@ -118,14 +123,10 @@ async function load(){
     get('general-management-shortcut').hidden=!isGeneralManager;
     get('identity-management-shortcut').hidden=!isGeneralManager;
     await loadNotificationNotice();
-    // De Supercup is uitsluitend een actieve tegel als er een niet-gearchiveerde
-    // editie bestaat. Afgesloten edities staan alleen onder Seizoensarchief.
+    // All four competitions remain accessible between seasons.
     if(supercupResult.error)console.warn('Supercupseizoenen laden mislukt:',supercupResult.error.message);
     const cupEditions=supercupResult.error?[]:(supercupResult.data||[]);
-    const hasActiveSupercup=cupEditions.some(e=>e.archived_at===null);
-    const visible=modules.filter(m=>m.id!=='supercup'||hasActiveSupercup);
-    get('competition-cards').innerHTML=visible.map(card).join('')+(isCashManager?
-      '<article class="card"><span class="symbol" aria-hidden="true">♥</span><h3>Cashgame</h3><p>De afzonderlijke Cashgame-app met eigen toegangsrechten.</p><a class="card-link" href="https://barloss94.github.io/optschcg/">Open Cashgame</a></article>':'');
+    get('competition-cards').innerHTML=competitionCards(isCashManager);
     const roleLabels=[
       isHeadAdmin?'Technisch admin':'Speler',
       ...(isGeneralManager?['Algemeen OPTSCH-beheer']:[]),
