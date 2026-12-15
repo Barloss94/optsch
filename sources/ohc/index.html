@@ -960,7 +960,7 @@ function centerBracketOnFinal(){
  scroll.scrollLeft=Math.max(0,col.offsetLeft+col.offsetWidth/2-scroll.clientWidth/2);
 }
 
-function adminPlayerView(){return `<section class="panel">${heading('Deelnemers beheren',`<span class="pill blue">${data.players.length} spelers</span>`)}<div class="notice">Deelnemersnamen zijn zichtbaar voor alle ingelogde gebruikers. Beschikbaarheid en verhinderingen zijn uitsluitend voor beheerders zichtbaar.</div><div class="notice ${registrationClosed()?'orange':''}">Inschrijfdeadline: ${esc(registrationDeadlineLabel())}. ${!registrationDeadlineConfigured()?'Stel eerst de deadline in via Instellingen.':registrationClosed()?'De inschrijving is gesloten.':'Deelnemers kunnen door de beheerder worden toegevoegd.'} Bestaande gegevens blijven corrigeerbaar.</div>${data.draw.length?'<div class="notice orange">Het deelnemersveld is geloot. Namen en beschikbaarheid kunnen worden aangepast; spelers toevoegen of verwijderen is geblokkeerd totdat de loting opnieuw wordt ingesteld.</div>':''}<div class="tablewrap"><table class="table"><thead><tr><th>Naam</th><th>Niet beschikbaar</th><th></th></tr></thead><tbody>${data.players.map(p=>`<tr><td><strong>${esc(p.name)}</strong></td><td class="muted">${p.blocked.length?p.blocked.map(d=>DAYS.find(x=>x.id===d)?.name||'').join(', '):'Geen verhinderingen opgegeven'}</td><td><div class="btnbar">${button('Bewerk',`selectEdit('${p.id}')`,'alt',true)}${!data.draw.length?button('Verwijder',`removePlayer('${p.id}')`,'danger',true):''}</div></td></tr>`).join('')||'<tr><td colspan="3">Nog geen deelnemers</td></tr>'}</tbody></table></div><hr class="divider"><h3 id="personformtitle">${editPlayer?'Deelnemer bewerken':'Deelnemer toevoegen'}</h3><div class="field"><label for="playerName">Volledige naam (alleen beheer)</label><input id="playerName" type="text" placeholder="Voornaam Achternaam" value="${esc(editPlayer?player(editPlayer)?.name||'':'')}" maxlength="100" ${(data.draw.length||registrationClosed())&&!editPlayer?'disabled':''}></div><div class="field"><label>Op welke dagen is deze speler verhinderd?</label><div class="checkdays">${DAYS.map(d=>`<label class="day"><input type="checkbox" class="blockday" value="${d.id}" ${editPlayer&&player(editPlayer)?.blocked.includes(d.id)?'checked':''}> ${d.name}</label>`).join('')}</div></div><div class="btnbar">${(editPlayer||!registrationClosed())?button(editPlayer?'Wijzigingen opslaan':'Deelnemer toevoegen','savePlayer()',''):''}${editPlayer?button('Annuleren','selectEdit(null)','ghost'):''}</div><hr class="divider"><h3>Inschrijvingen verwerken</h3><div class="notice">Alleen voor de beheerder. Importeer de CSV met ontvangen inschrijvingen. Na de loting kunnen alleen bestaande deelnemers worden bijgewerkt.</div><p class="smalltext muted">Ondersteunt het Google Forms CSV-bestand met kolommen <span class="kbd">Naam</span> en <span class="kbd">Welke weekdagen kan jij echt niet spelen?</span>. Bestaande spelers kunnen worden bijgewerkt. De inschrijfdeadline wordt per toernooi ingesteld via Beheer → Instellingen. Na de officiële loting worden nieuwe deelnemersregels overgeslagen.</p><input type="file" id="csvfile" accept=".csv,text/csv" aria-label="Inschrijvingen CSV" onchange="importCsv(event)"></section>`}
+function adminPlayerView(){return `<section class="panel">${heading('Deelnemers beheren',`<span class="pill blue">${data.players.length} spelers</span>`)}<div class="notice">Deelnemersnamen zijn zichtbaar voor alle ingelogde gebruikers. Beschikbaarheid en verhinderingen zijn uitsluitend voor beheerders zichtbaar.</div><div class="notice ${registrationClosed()?'orange':''}">Inschrijfdeadline: ${esc(registrationDeadlineLabel())}. ${!registrationDeadlineConfigured()?'Stel eerst de deadline in via Instellingen.':registrationClosed()?'De inschrijving is gesloten.':'Deelnemers kunnen door de beheerder worden toegevoegd.'} Bestaande gegevens blijven corrigeerbaar.</div>${data.draw.length?'<div class="notice orange">Het deelnemersveld is geloot. Namen en beschikbaarheid kunnen worden aangepast; spelers toevoegen of verwijderen is geblokkeerd totdat de loting opnieuw wordt ingesteld.</div>':''}<div class="tablewrap"><table class="table"><thead><tr><th>Naam</th><th>Niet beschikbaar</th><th></th></tr></thead><tbody>${data.players.map(p=>`<tr><td><strong>${esc(p.name)}</strong></td><td class="muted">${p.blocked.length?p.blocked.map(d=>DAYS.find(x=>x.id===d)?.name||'').join(', '):'Geen verhinderingen opgegeven'}</td><td><div class="btnbar">${button('Bewerk',`selectEdit('${p.id}')`,'alt',true)}${!data.draw.length?button('Verwijder',`removePlayer('${p.id}')`,'danger',true):''}</div></td></tr>`).join('')||'<tr><td colspan="3">Nog geen deelnemers</td></tr>'}</tbody></table></div><hr class="divider"><h3 id="personformtitle">${editPlayer?'Deelnemer bewerken':'Deelnemer toevoegen'}</h3><div class="field"><label for="playerName">Volledige naam (alleen beheer)</label><input id="playerName" type="text" placeholder="Voornaam Achternaam" value="${esc(editPlayer?player(editPlayer)?.name||'':'')}" maxlength="100" ${(data.draw.length||registrationClosed())&&!editPlayer?'disabled':''}></div><div class="field"><label>Op welke dagen is deze speler verhinderd?</label><div class="checkdays">${DAYS.map(d=>`<label class="day"><input type="checkbox" class="blockday" value="${d.id}" ${editPlayer&&player(editPlayer)?.blocked.includes(d.id)?'checked':''}> ${d.name}</label>`).join('')}</div></div><div class="btnbar">${(editPlayer||!registrationClosed())?button(editPlayer?'Wijzigingen opslaan':'Deelnemer toevoegen','savePlayer()',''):''}${editPlayer?button('Annuleren','selectEdit(null)','ghost'):''}</div><hr class="divider"><h3>Inschrijvingen verwerken</h3><div class="notice">Alleen voor de beheerder. Importeer de CSV met ontvangen inschrijvingen. Na de loting kunnen alleen bestaande deelnemers worden bijgewerkt.</div><p class="smalltext muted">Ondersteunt het Google Forms CSV-bestand met kolommen <span class="kbd">Naam</span> en <span class="kbd">Welke weekdagen kan jij echt niet spelen?</span>. Bestaande spelers kunnen worden bijgewerkt. De inschrijfdeadline wordt per toernooi ingesteld via Beheer → Instellingen. Na sluiting worden geen nieuwe deelnemers geaccepteerd. Voeg indien beschikbaar een oorspronkelijke inschrijftijd en status toe.</p><input type="file" id="csvfile" accept=".csv,text/csv" aria-label="Inschrijvingen CSV" onchange="importCsv(event)"></section>`}
 function drawAvailabilityNotice(){
  if(data.draw.length)
   return '<div class="notice">De bracket ligt vast. De loting heeft mogelijke ontmoetingen zonder gezamenlijke speeldag zo laat mogelijk geplaatst. Komen zulke spelers toch tegen elkaar uit, dan spreken zij zelf een dag af binnen de rondeperiode.</div>';
@@ -1163,7 +1163,7 @@ function adminPlayersPage(){
  return splitPanelAt(adminPlayerView(),'<hr class="divider"><h3>Inschrijvingen verwerken</h3>',true,'');
 }
 function adminImportPage(){
- return splitPanelAt(adminPlayerView(),'<hr class="divider"><h3>Inschrijvingen verwerken (21 november)</h3>',false,'CSV inschrijvingen');
+ return splitPanelAt(adminPlayerView(),'<hr class="divider"><h3>Inschrijvingen verwerken</h3>',false,'CSV inschrijvingen');
 }
 
 /* Handmatige wissels van eerste-ronde-plaatsen. Alleen beheerders;
@@ -1560,7 +1560,7 @@ function generalSettingsPanel(){
  '<div class="field"><label for="ohcRegistrationClose">Uiterste inschrijfdatum en tijd (Nederland)</label>'+
  '<input type="datetime-local" id="ohcRegistrationClose" step="60" value="'+
  esc(localDeadlineInput(data.settings.registrationClosesAt))+'">'+
- '<p class="hint">Tot dit moment kan de organisatie nieuwe spelers handmatig toevoegen. Na de deadline sluit dat automatisch. Eerder ontvangen CSV-inschrijvingen kunnen later nog worden verwerkt.</p></div></div>'+
+ '<p class="hint">Tot dit moment kan de organisatie nieuwe spelers handmatig toevoegen. Na de deadline sluit dat automatisch. Na sluiting kunnen alleen bestaande inschrijvingen worden bijgewerkt.</p></div></div>'+
  '<div class="formgrid"><div class="field"><label for="eventStatus">Huidige inschrijf-/toernooistatus</label><select id="eventStatus">'+
  ['Inschrijving open','Inschrijving gesloten','Loting uitgevoerd','Toernooi bezig','Toernooi afgerond'].map(x=>
  '<option '+(x===data.settings.status?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
@@ -1839,13 +1839,13 @@ function render(){
  const admin=tab==='beheer'||tab.startsWith('beheer-');
  $('main').innerHTML=(tab==='overzicht'?'':pageHead(tab))+
   (info?subNavigation(infoNavigation.filter(([id])=>id!=='prijzen'||isAdmin),tab):admin?subNavigation(adminNavigation,tab):'')+
-  routes[tab]();
+  (tab==='deelnemers'||tab==='overzicht'||tab==='beheer-deelnemers'||tab==='beheer-import'||tab==='beheer-instellingen'?'<section class="panel"><a class="btn alt" href="../inschrijven/?competitie=ohc">Inschrijven, afmelden en wachtlijst</a></section>':'')+routes[tab]();
  if(tab==='boom'||(tab==='archief'&&archiveRecord&&archiveSection==='boom'))requestAnimationFrame(()=>{drawBracketConnections();centerBracketOnFinal()});
  if(tab==='delen')requestAnimationFrame(()=>void updateSharePreview());
 }
 function selectEdit(id){editPlayer=id;render();$('personformtitle')?.scrollIntoView({behavior:'smooth',block:'center'})}
 function changePlayers(){/* De deelnemerslijst wordt na loting niet ongemerkt gewijzigd. */}
-function savePlayer(){
+async function savePlayer(){
  const n=$('playerName')?.value.trim().replace(/\s+/g,' ');
  if(!n){notify('Vul eerst een naam in.');return}
  const blocked=[...document.querySelectorAll('.blockday:checked')].map(x=>Number(x.value));
@@ -1864,13 +1864,16 @@ function savePlayer(){
   if(!registrationDeadlineConfigured()){notify('Stel eerst een inschrijfdeadline in via Beheer → Instellingen.');return}
   if(registrationClosed()){notify('De inschrijving is gesloten.');return}
   if(data.draw.length){notify('Na de loting kunnen geen nieuwe spelers worden toegevoegd.');return}
-  if(data.players.length>=MAX_PLAYERS){notify('De OHC heeft maximaal 32 plaatsen.');return}
-  data.players.push({id:safeId(),name:n,blocked});
+  await saveQueue.catch(()=>false);
+  const {data:registration,error}=await sb.rpc('optsch_cup_register',{p_comp:'ohc',p_name:n,p_availability:{blocked}});
+  if(error){notify(error.message);return}
+  await fetchPublic();await fetchPrivate();editPlayer=null;render();
+  notify(registration.status==='waiting'?'Speler op de wachtlijst geplaatst.':'Deelnemer toegevoegd.');return;
  }
  if(data.draw.length)autoPlanMatches(false);
  editPlayer=null;save();render();notify('Deelnemer opgeslagen; de bracket blijft geldig.');
 }
-function removePlayer(id){const p=player(id);if(!p)return;if(data.draw.length){notify('Wis de loting voordat je een ingelote deelnemer verwijdert.');return}if(!confirm(`Deelnemer ${p.name} verwijderen?`))return;data.players=data.players.filter(x=>x.id!==id);save();editPlayer=null;render();notify('Deelnemer verwijderd.')}
+async function removePlayer(id){const p=player(id);if(!p||!isAdmin)return;if(!confirm('Deelnemer '+p.name+' afmelden?'))return;await saveQueue.catch(()=>false);const {error}=await sb.rpc('optsch_cup_withdraw',{p_comp:'ohc',p_ref:id});if(error){notify(error.message);return}await fetchPublic();await fetchPrivate();editPlayer=null;render();notify('Deelnemer afgemeld.');}
 function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const bytes=new Uint32Array(1);crypto.getRandomValues(bytes);const j=bytes[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 
 function hasCommonPlayday(a,b){
@@ -2212,7 +2215,34 @@ function parseCSV(text){
  }
  return comma.length>1?comma:semicolon;
 }
-async function importCsv(ev){const f=ev.target.files?.[0];if(!f)return;try{const rows=parseCSV(await f.text());const header=rows.shift()?.map(x=>x.trim().toLowerCase())||[];const nameCol=header.findIndex(csvNameColumn);const canCol=header.findIndex(x=>x.includes('welke weekdagen')||x.includes('niet spelen'));const answerCol=header.findIndex(x=>x.includes('doe jij mee'));if(nameCol<0)throw Error('Geen naamkolom gevonden. Gebruik Naam of Voor- en achternaam.');let added=0,updated=0,skipped=0;const previousPlayers=structuredClone(data.players);for(const row of rows){const n=(row[nameCol]||'').trim().replace(/\s+/g,' ');if(!n||(answerCol>=0&&!/^ja\b/i.test((row[answerCol]||'').trim()))){skipped++;continue}const blocked=canCol<0?[]:DAYS.filter(d=>(row[canCol]||'').toLocaleLowerCase('nl').includes(d.search)).map(d=>d.id);const old=data.players.find(p=>p.name.toLocaleLowerCase('nl')===n.toLocaleLowerCase('nl'));if(old){if(canCol>=0)old.blocked=blocked;updated++}else if(data.draw.length){skipped++}else{data.players.push({id:safeId(),name:n,blocked});added++}}if(data.players.length>MAX_PLAYERS){data.players=previousPlayers;notify('CSV bevat meer dan 32 deelnemers. De beheerder moet eerst het definitieve deelnemersveld bepalen.');return}const checked=checkDrawCompatibility(data.draw,data.players);if(!checked.valid){data.players=previousPlayers;notify('CSV niet opgeslagen: '+checked.message);return}if(data.draw.length)autoPlanMatches(false);save();render();notify(`${added} toegevoegd, ${updated} bijgewerkt, ${skipped} overgeslagen${data.draw.length?' (loting is actief)':''}.`)}catch(e){notify(`Import mislukt: ${e.message}`)}}
+function originalRegistrationTime(raw){
+ const value=String(raw||'').trim();if(!value)return null;
+ if(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value)){const t=new Date(value);if(!Number.isNaN(t.getTime()))return t.toISOString();}
+ let m=value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+ let local;if(m)local=m[1]+'-'+m[2]+'-'+m[3]+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');
+ else{m=value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(m)local=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00');}
+ if(!local)throw Error('Ongeldig oorspronkelijk inschrijfmoment: '+value);
+ const formatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Amsterdam',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const matches=[1,2].map(h=>new Date(Date.parse(local+'Z')-h*3600000)).filter(d=>formatter.format(d).replace(' ','T')===local);
+ if(matches.length!==1)throw Error('Ongeldig of dubbel Nederlands inschrijfmoment: '+value);
+ return matches[0].toISOString();
+}
+async function importCsv(ev){const f=ev.target.files?.[0];if(!f||!isAdmin)return;let added=0,waiting=0,updated=0,skipped=0;try{
+ const rows=parseCSV(await f.text()),header=rows.shift()?.map(x=>x.trim().toLowerCase())||[];
+ const nameCol=header.findIndex(csvNameColumn),canCol=header.findIndex(x=>x.includes('welke weekdagen')||x.includes('niet spelen')),answerCol=header.findIndex(x=>x.includes('doe jij mee')),timeCol=header.findIndex(x=>/^(timestamp|tijdstempel|inschrijftijd|inschrijfmoment|inschrijfdatum)$/.test(x)),statusCol=header.indexOf('status');
+ if(nameCol<0)throw Error('Geen naamkolom gevonden. Gebruik Naam of Voor- en achternaam.');
+ await saveQueue.catch(()=>false);
+ for(const row of rows){const n=(row[nameCol]||'').trim().replace(/\s+/g,' ');if(!n||(answerCol>=0&&!/^ja\b/i.test((row[answerCol]||'').trim()))){skipped++;continue}
+ const blocked=canCol<0?[]:DAYS.filter(d=>(row[canCol]||'').toLocaleLowerCase('nl').includes(d.search)).map(d=>d.id);
+ const old=data.players.find(p=>p.name.toLocaleLowerCase('nl')===n.toLocaleLowerCase('nl'));
+ if(old){if(canCol>=0){const {error}=await sb.rpc('optsch_cup_update_availability',{p_comp:'ohc',p_ref:old.id,p_availability:{blocked}});if(error)throw error;}updated++;continue;}
+ const {data:registration,error}=await sb.rpc('optsch_cup_register',{p_comp:'ohc',p_name:n,p_availability:{blocked},p_registered_at:originalRegistrationTime(timeCol<0?null:row[timeCol]),p_waitlist:statusCol>=0&&/wachtlijst|reserve/i.test(row[statusCol]||'')});
+ if(error)throw error;if(registration.status==='waiting')waiting++;else added++;
+ }
+ notify(added+' toegevoegd, '+waiting+' wachtlijst, '+updated+' bijgewerkt, '+skipped+' overgeslagen.');
+ }catch(e){notify('Import gestopt: '+e.message+' ('+added+' toegevoegd, '+waiting+' wachtlijst, '+updated+' bijgewerkt).');}
+ finally{await fetchPublic();await fetchPrivate();render();}}
+
 function exportJson(){if(!isAdmin||archiveReadonly)return;const blob=new Blob([JSON.stringify({...data,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='OHC-backup.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000)}
 function resetAll(){if(!isAdmin||!confirm('Loting, speeldata en uitslagen definitief wissen? De deelnemers blijven behouden.'))return;data.draw=[];data.results={};data.schedule={};data.settings.resultText={};data.settings.status='Inschrijving open';editPlayer=null;save();render();notify('Loting en uitslagen gewist. De vastgestelde speelperiodes blijven behouden.')}
 addEventListener('resize',()=>{if(tab==='boom')requestAnimationFrame(drawBracketConnections)});
