@@ -2,7 +2,7 @@
 const PROJECT_URL = 'https://lnlaqrljtwrxtfsyotnn.supabase.co';
 const PUBLISHABLE_KEY = "sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
 const get = (id) => document.getElementById(id);
-let sb, refreshing = false, currentId = null, recovering = false, activeTerms = null;
+let sb, refreshing = false, currentId = null, recovering = false;
 const initialRecovery=new URLSearchParams(location.hash.slice(1));
 const recoveryRequested=initialRecovery.get('type')==='recovery'||initialRecovery.has('error_code');
 const forgotRequested=new URL(location.href).searchParams.get('wachtwoord')==='vergeten';
@@ -72,7 +72,7 @@ function competitionReturn(href){
     return target.href;
   }catch{return null;}
 }
-function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel','terms-pending'])get(id).hidden=id!==name;}
+function show(name){for(const id of ['login-panel','pending','dashboard','forgot-panel','recovery-panel'])get(id).hidden=id!==name;}
 function escapeHtml(text){return String(text??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const cashgameModule={id:'cashgame',title:'Cashgame',description:'De afzonderlijke Cashgame-app met eigen toegangsrechten.',url:'https://barloss94.github.io/optschcg/',button:'Open Cashgame'};
 function card(m){
@@ -95,19 +95,16 @@ async function load(){
     const {data:profile,error:profileError}=await sb.from('profiles')
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
-    if(OPTSCHTerms.enabled()){
-      activeTerms=await OPTSCHTerms.current(sb);
-      if(!await OPTSCHTerms.accepted(sb,activeTerms)){get('terms-form').reset();OPTSCHTerms.renderRelease(activeTerms,get('terms-link'),get('terms-release'));status('');show('terms-pending');return;}
-      if(!await OPTSCHPrivacyStatement.require(sb,competitionReturn(location.href)||'/'))return;
-    }
+    // Return here first so guest approval and name preferences still run before deep links.
+    const returnUrl=competitionReturn(location.href);
+    if(!await OPTSCHTerms.require(sb,returnUrl?'/?next='+encodeURIComponent(returnUrl):'/'))return;
     window.optschTestRoles?.mount(sb);
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
     const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');
     if(privacyError)throw privacyError;
-    if(privacy?.needs_choice){const target=new URL('privacy/',location.href);const next=competitionReturn(location.href);if(next)target.searchParams.set('next',next);location.replace(target.href);return;}}
-    const returnUrl=competitionReturn(location.href);
+    if(privacy?.needs_choice){const target=new URL('privacy/',location.href);if(returnUrl)target.searchParams.set('next',returnUrl);location.replace(target.href);return;}}
     if(returnUrl){location.replace(returnUrl);return;}
     const isHeadAdmin=profile.role==='admin';
     // Functierechten staan per onderdeel in een eigen tabel en veranderen de
@@ -219,7 +216,6 @@ async function start(){
       if(response.error)throw response.error;await load();
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
-  get('terms-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget;if(!form.elements.accepted.checked)return;const button=form.querySelector('button');button.disabled=true;get('terms-feedback').textContent='';try{await OPTSCHTerms.accept(sb,activeTerms);form.reset();await load();}catch(error){get('terms-feedback').textContent='Akkoord opslaan mislukt: '+(error.message||error);}finally{button.disabled=false;}});
   get('logout').addEventListener('click',async()=>{await stopThisBrowserPush();await sb.auth.signOut();await load();});
   get('pending-guests').addEventListener('click',async(event)=>{
     const button=event.target.closest('button[data-approve-guest]');

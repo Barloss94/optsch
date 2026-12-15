@@ -18,4 +18,90 @@ test('Missing acceptance redirects to guest acknowledgement, preserving route',a
 
 const privacy=globalThis.OPTSCHPrivacyStatement;
 test('Privacy acknowledgement is separate and versioned',async()=>{const rows=[];const db={from(table){if(table==='optsch_privacy_releases')return {select:()=>({order:()=>({limit:()=>({single:async()=>({data:first,error:null})})})})};assert.equal(table,'optsch_privacy_acknowledgements');return {select:()=>({eq:(_key,version)=>({maybeSingle:async()=>({data:rows.find(r=>r.version===version)||null,error:null})})}),insert:async row=>{rows.push(row);return {error:null};}};}};assert.equal(await privacy.acknowledged(db),null);await assert.rejects(privacy.acknowledge(db,{version:'0.9'}),/gewijzigd/);await privacy.acknowledge(db,first);assert.deepEqual(rows,[{version:'1.0'}]);assert.ok(await privacy.acknowledged(db));});
-test('Missing privacy acknowledgement redirects to separate screen',async()=>{let target;globalThis.location={hostname:'optsch.eu',origin:'https://optsch.eu',pathname:'/ranking/',search:'',replace:v=>{target=v}};const db={from(table){if(table.endsWith('_releases'))return {select:()=>({order:()=>({limit:()=>({single:async()=>({data:first,error:null})})})})};return {select:()=>({eq:()=>({maybeSingle:async()=>({data:table==='optsch_terms_acceptances'?{version:'1.0'}:null,error:null})})})};}};assert.equal(await terms.require(db),false);assert.equal(new URL(target).pathname,'/privacystatement/kennisname.html');});
+function portalDb({termsDone=false,privacyDone=false}={}){
+ const inserts=[];
+ const saved=new Set();
+ if(termsDone)saved.add('optsch_terms_acceptances');
+ if(privacyDone)saved.add('optsch_privacy_acknowledgements');
+ return {inserts,from(table){
+  if(table.endsWith('_releases')){
+   const release=table==='optsch_terms_releases'?first:{...first,version:'2.0'};
+   return {select:()=>({order:()=>({limit:()=>({single:async()=>({data:release,error:null})})})})};
+  }
+  return {
+   select:()=>({eq:(_key,version)=>({maybeSingle:async()=>({data:saved.has(table)?{version}:null,error:null})})}),
+   insert:async row=>{inserts.push([table,row.version]);saved.add(table);return {error:null};}
+  };
+ }};
+}
+test('Both missing documents and either missing document share one confirmation page',async()=>{
+ for(const termsDone of [false,true])for(const privacyDone of [false,true]){
+  let url;
+  globalThis.location={hostname:'optsch.eu',origin:'https://optsch.eu',replace:v=>{url=new URL(v);}};
+  const db=portalDb({termsDone,privacyDone});
+  const ready=await terms.require(db,'/osc/?seizoen=2027#uitslagen');
+  assert.equal(ready,termsDone&&privacyDone);
+  assert.deepEqual(db.inserts,[]);
+  if(ready){assert.equal(url,undefined);continue;}
+  assert.equal(url.pathname,'/voorwaarden/akkoord.html');
+  assert.equal(url.searchParams.get('next'),'/osc/?seizoen=2027#uitslagen');
+ }
+});
+
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=file=>fs.readFileSync(require('node:path').join(__dirname,file),'utf8');
+async function openForm(db){
+ const elements={accepted:{checked:false},acknowledged:{checked:false}};
+ const button={};
+ const form={elements,hidden:true,querySelector:()=>button,addEventListener:(_,handler)=>{form.submit=()=>handler({preventDefault(){}});}};
+ const nodes={'accept-form':form,logout:{addEventListener(){}}};
+ let target;
+ const location={href:'https://optsch.eu/voorwaarden/akkoord.html?next=%2Fprofiel%2F',origin:'https://optsch.eu',replace:v=>{target=v;}};
+ db.auth={getSession:async()=>({data:{session:{user:{id:'test'}}}})};
+ const ctx={URL,location,document:{getElementById:id=>nodes[id]??={}},window:{supabase:{createClient:()=>db}}};
+ vm.createContext(ctx);
+ vm.runInContext(source('terms.js'),ctx);
+ vm.runInContext(source('voorwaarden/akkoord.js'),ctx);
+ await new Promise(resolve=>setImmediate(resolve));
+ return {form,nodes,elements,button,target:()=>target};
+}
+test('One explicit submission records two independent versions with separate document links',async()=>{
+ const db=portalDb();
+ const {form,nodes,elements,target}=await openForm(db);
+ assert.equal(form.hidden,false);
+ assert.equal(nodes['terms-link'].href,'https://optsch.eu/voorwaarden/v1.0.html');
+ assert.equal(nodes['privacy-link'].href,'https://optsch.eu/privacystatement/v2.0.html');
+ elements.accepted.checked=true;
+ await form.submit();
+ assert.deepEqual(db.inserts,[]);
+ elements.acknowledged.checked=true;
+ await Promise.all([form.submit(),form.submit()]);
+ assert.deepEqual(db.inserts,[['optsch_terms_acceptances','1.0'],['optsch_privacy_acknowledgements','2.0']]);
+ assert.equal(target(),'/profiel/');
+});
+test('Previously confirmed versions require no extra click or duplicate write',async()=>{
+ for(const termsDone of [true,false]){
+  const db=portalDb({termsDone,privacyDone:!termsDone});
+  const {form,nodes,elements,target}=await openForm(db);
+  assert.equal(nodes[termsDone?'terms-check':'privacy-check'].hidden,true);
+  elements[termsDone?'acknowledged':'accepted'].checked=true;
+  await form.submit();
+  assert.deepEqual(db.inserts,termsDone?[['optsch_privacy_acknowledgements','2.0']]:[['optsch_terms_acceptances','1.0']]);
+  assert.equal(target(),'/profiel/');
+ }
+ const db=portalDb({termsDone:true,privacyDone:true});
+ const screen=await openForm(db);
+ assert.equal(screen.form.hidden,true);
+ assert.equal(screen.target(),'/profiel/');
+ assert.deepEqual(db.inserts,[]);
+});
+test('The legacy statement route forwards only allowed destinations',()=>{
+ for(const next of ['/supercup/?jaar=2026','https://invalid.example/']){
+  let target;
+  const location={href:'https://optsch.eu/privacystatement/kennisname.html?next='+encodeURIComponent(next),origin:'https://optsch.eu',replace:url=>{target=new URL(url,location.href);}};
+  vm.runInNewContext(source('privacystatement/kennisname.js'),{location,OPTSCHTerms:terms,URL});
+  assert.equal(target.pathname,'/voorwaarden/akkoord.html');
+  assert.equal(target.searchParams.get('next'),next.startsWith('/')?next:'/');
+ }
+});

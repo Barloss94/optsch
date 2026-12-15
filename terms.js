@@ -20,13 +20,16 @@ async function accepted(db,release){
  if(error)throw error;
  return data||null;
 }
-async function requireTerms(db,next){
- if(!enabled())return true;
- if(await accepted(db))return requirePrivacy(db,next);
+function redirectToAgreements(next){
  const u=new URL('/voorwaarden/akkoord.html',root.location.origin);
  u.searchParams.set('next',safeNext(next||root.location.pathname+root.location.search,root.location.origin));
  root.location.replace(u.href);
  return false;
+}
+async function requireTerms(db,next){
+ if(!enabled())return true;
+ if(!await accepted(db))return redirectToAgreements(next);
+ return requirePrivacy(db,next);
 }
 async function accept(db,shown){
  const release=await current(db);
@@ -55,9 +58,7 @@ async function acknowledged(db,release){
 async function requirePrivacy(db,next){
  if(!enabled())return true;
  if(await acknowledged(db))return true;
- const u=new URL('/privacystatement/kennisname.html',root.location.origin);
- u.searchParams.set('next',safeNext(next||root.location.pathname+root.location.search,root.location.origin));
- root.location.replace(u.href);return false;
+ return redirectToAgreements(next);
 }
 async function acknowledge(db,shown){
  const release=await privacyCurrent(db);

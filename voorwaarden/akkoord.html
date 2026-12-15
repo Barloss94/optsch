@@ -1,1 +1,69 @@
-<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Algemene voorwaarden accepteren | OPTSCH</title><link rel="icon" href="../optsch-logo.png"><link rel="stylesheet" href="../app.css"><link rel="stylesheet" href="../optsch-theme.css"><style>main.terms{max-width:850px;margin:24px auto;line-height:1.65;padding:clamp(16px,4vw,36px)}.terms h2{margin-top:30px;font-size:1.25rem}.terms li{margin:8px 0}.terms-check{display:flex;align-items:flex-start;gap:12px;margin:18px 0}.terms-check input{width:20px;height:20px;flex:none;margin-top:3px}.terms a{color:inherit;text-decoration:underline}@media print{body,main.terms{background:white!important;color:black!important}header,footer,.print-control{display:none!important}}</style><script defer src="../optsch-supabase.js"></script><script defer src="../terms.js?v=3"></script><script defer src="./akkoord.js?v=2"></script></head><body class="optsch-central"><div class="site"><header class="header"><a class="optsch-sub-brand" href="../"><img src="../optsch-logo.png" alt="" width="64" height="64"><span>OPTSCH<br><small>COMPETITIES</small></span></a><a href="../">Naar OPTSCH</a></header><main class="auth-panel terms"><p class="eyebrow">OPTSCH-account · Gast</p><h1>Algemene voorwaarden</h1><p>Je hebt tijdelijk alleen gasttoegang. Om je bestaande accountrechten te gebruiken, moet je akkoord gaan met de actuele algemene voorwaarden.</p><p id="status" role="status">Account controleren…</p><p id="terms-release"></p><form id="accept-form" hidden><label class="terms-check"><input type="checkbox" name="accepted" required><span>Ik ga akkoord met de <a id="terms-link" href="./v1.0.html" target="_blank" rel="noopener">algemene voorwaarden</a>.</span></label><button type="submit" class="button primary">Akkoord en doorgaan</button><p id="feedback" role="alert"></p></form><button type="button" id="logout" hidden>Uitloggen</button></main><footer>© OPTSCH · Ranking · OSC · Heads-Up Cup · Supercup</footer></div></body></html>
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voorwaarden en privacy | OPTSCH</title>
+  <link rel="icon" href="../optsch-logo.png">
+  <link rel="stylesheet" href="../app.css?v=competition-cards1">
+  <link rel="stylesheet" href="../optsch-theme.css?v=1">
+  <style>
+    main.agreements{max-width:680px;margin:clamp(20px,5vh,52px) auto;padding:clamp(18px,4vw,36px)}
+    .agreements .eyebrow,.agreements a{color:var(--gold)}
+    .agreements h1{font-size:clamp(1.45rem,4vw,2rem);line-height:1.15;letter-spacing:-.025em;margin:6px 0 10px}
+    .agreements h2{font-size:1.1rem;margin:0}
+    .agreements p{margin:0;font-size:.92rem}
+    .agreements .eyebrow{font-size:.75rem}
+    .agreements section{border-top:1px solid var(--line);padding-top:18px}
+    .agreements h2 a{display:inline-flex;align-items:center;gap:8px;text-underline-offset:4px;text-decoration-thickness:1px}
+    .agreements h2 a:hover{color:white}
+    .agreements .details{margin-top:5px;font-size:.82rem}
+    .agreements label{flex-direction:row;align-items:flex-start;gap:11px;font-size:.97rem;line-height:1.45;cursor:pointer;margin-top:8px;padding:6px 0}
+    .agreements input{width:20px;height:20px;flex:none;margin:1px 0 0}
+    .agreements .done{color:#97e2bc;margin-top:10px;font-weight:600}
+    .agreements .note-privacy{margin-left:31px;font-size:.82rem}
+    .agreements button:disabled{opacity:.7;cursor:progress}
+    .agreements p:empty{display:none}
+    #status{margin-top:16px}
+    footer a{color:inherit;text-underline-offset:3px}
+    @media(max-width:480px){.site{padding:0 12px}.header{min-height:70px}.agreements form{margin-top:18px}.agreements h2{font-size:1rem}}
+  </style>
+  <script defer src="../optsch-supabase.js?v=3"></script>
+  <script defer src="../terms.js?v=4"></script>
+  <script defer src="./akkoord.js?v=3"></script>
+</head>
+<body class="optsch-central">
+<div class="site">
+  <header class="header">
+    <a class="optsch-sub-brand" href="../"><img src="../optsch-logo.png" alt="" width="64" height="64"><span>OPTSCH<br><small>COMPETITIES</small></span></a>
+    <button type="button" class="minimal" id="logout" hidden>Uitloggen</button>
+  </header>
+  <main class="auth-panel agreements">
+    <p class="eyebrow">Jouw OPTSCH-account</p>
+    <h1>Voorwaarden en privacy</h1>
+    <p id="status" role="status">Account controleren…</p>
+    <form id="accept-form" hidden>
+      <p>Lees de documenten voordat je verdergaat. Elke link opent in een nieuw tabblad.</p>
+      <section aria-labelledby="terms-title">
+        <h2 id="terms-title"><a id="terms-link" href="./" target="_blank" rel="noopener">Algemene voorwaarden <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a></h2>
+        <p class="details" id="terms-release"></p>
+        <label id="terms-check"><input type="checkbox" name="accepted" required autocomplete="off"><span>Ik ga akkoord met de algemene voorwaarden.</span></label>
+        <p class="done" id="terms-done" hidden>✓ Eerder akkoord gegaan</p>
+      </section>
+      <section aria-labelledby="privacy-title">
+        <h2 id="privacy-title"><a id="privacy-link" href="../privacystatement/" target="_blank" rel="noopener">Privacystatement <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 10 14M10 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/></svg></a></h2>
+        <p class="details" id="privacy-release"></p>
+        <div id="privacy-check">
+          <label><input type="checkbox" name="acknowledged" required autocomplete="off" aria-describedby="privacy-note"><span>Ik heb kennisgenomen van het privacystatement.</span></label>
+          <p class="note-privacy" id="privacy-note">Hiermee geef je geen toestemming voor afzonderlijke gegevensverwerkingen.</p>
+        </div>
+        <p class="done" id="privacy-done" hidden>✓ Kennisname al bevestigd</p>
+      </section>
+      <p class="error" id="feedback" role="alert"></p>
+      <button type="submit" class="button primary">Bevestigen en doorgaan</button>
+    </form>
+  </main>
+  <footer>© OPTSCH · <a href="../profiel/account-verwijderen.html">Account verwijderen</a></footer>
+</div>
+</body>
+</html>
