@@ -168,9 +168,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const button=event.target.closest('button[data-link-account],button[data-reject-account]');
   if(!button||button.disabled||busy)return;
   if(button.dataset.rejectAccount){
-   if(!window.confirm('Deze registratie weigeren? Het spelersprofiel wordt verwijderd. De speler moet daarna zelf opnieuw registreren om een nieuwe aanvraag in te dienen.'))return;
+   const reason=window.prompt('Geef de reden voor de weigering op. Deze reden wordt aan de speler getoond.','');
+   if(reason===null)return;const clean=reason.trim();
+   if(!clean){status('Vul een reden voor de weigering in.',true);return;}
+   if(clean.length>500){status('De reden mag maximaal 500 tekens bevatten.',true);return;}
    busy=true;button.disabled=true;
-   try{await rpc('optsch_reject_guest',{p_guest_id:button.dataset.rejectAccount});await loadAll();status('Registratie geweigerd en spelersprofiel verwijderd.');}
+   try{await rpc('optsch_reject_guest',{p_guest_id:button.dataset.rejectAccount,p_reason:clean});await loadAll();status('Registratie geweigerd en spelersprofiel verwijderd.');}
    catch(error){status('Weigeren mislukt: '+(error.message||error),true);}
    finally{busy=false;button.disabled=false;}
    return;

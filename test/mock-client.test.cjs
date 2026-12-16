@@ -116,12 +116,14 @@ test('native verification, password changes and recovery are isolated in the loc
 });
 
 test('registration refusal removes the profile and requires player resubmission',async()=>{
- reset();const db=createClient();const guest={p_guest_id:'guest-demo'};
+ reset();const db=createClient();const guest={p_guest_id:'guest-demo',p_reason:'Volledige achternaam ontbreekt.'};
  role('player');assert.ok((await db.rpc('optsch_reject_guest',guest)).error);
  role('admin');assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,1);
+ assert.ok((await db.rpc('optsch_reject_guest',{p_guest_id:'guest-demo',p_reason:' '})).error);
  assert.equal((await db.rpc('optsch_reject_guest',guest)).error,null);
  assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,0);
  assert.equal((await db.rpc('optsch_rejected_guests')).data[0].id,'guest-demo');
+ assert.equal((await db.rpc('optsch_rejected_guests')).data[0].reason,'Volledige achternaam ontbreekt.');
  assert.equal((await db.rpc('optsch_unlinked_registered_accounts')).data.length,0);
  assert.ok((await db.rpc('optsch_approve_guest',guest)).error);
  assert.ok((await db.rpc('optsch_link_registered_player',{p_user_id:'guest-demo',p_player_id:5,p_approve:true})).error);

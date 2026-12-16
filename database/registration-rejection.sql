@@ -5,10 +5,14 @@ CREATE TABLE IF NOT EXISTS optsch_identity_internal.registration_rejections(
  rejected_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
  rejected_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  email text,
- display_name text
+ display_name text,
+ reason text NOT NULL
 );
 ALTER TABLE optsch_identity_internal.registration_rejections ADD COLUMN IF NOT EXISTS email text;
 ALTER TABLE optsch_identity_internal.registration_rejections ADD COLUMN IF NOT EXISTS display_name text;
+ALTER TABLE optsch_identity_internal.registration_rejections ADD COLUMN IF NOT EXISTS reason text;
+UPDATE optsch_identity_internal.registration_rejections SET reason='Geen reden vastgelegd bij deze eerdere weigering.' WHERE reason IS NULL OR btrim(reason)='';
+ALTER TABLE optsch_identity_internal.registration_rejections ALTER COLUMN reason SET NOT NULL;
 UPDATE optsch_identity_internal.registration_rejections r SET email=coalesce(r.email,p.email),display_name=coalesce(r.display_name,p.display_name) FROM public.profiles p WHERE p.id=r.guest_id;
 ALTER TABLE optsch_identity_internal.registration_rejections DROP CONSTRAINT IF EXISTS registration_rejections_guest_id_fkey;
 ALTER TABLE optsch_identity_internal.registration_rejections ADD CONSTRAINT registration_rejections_guest_id_fkey FOREIGN KEY(guest_id) REFERENCES auth.users(id) ON DELETE CASCADE;
@@ -26,12 +30,15 @@ REVOKE ALL ON FUNCTION optsch_identity_internal.prevent_rejected_registration_pr
 DROP TRIGGER IF EXISTS optsch_prevent_rejected_registration_promotion ON public.profiles;
 CREATE TRIGGER optsch_prevent_rejected_registration_promotion BEFORE UPDATE OF role ON public.profiles
 FOR EACH ROW EXECUTE FUNCTION optsch_identity_internal.prevent_rejected_registration_promotion();
-CREATE OR REPLACE FUNCTION public.optsch_reject_guest(p_guest_id uuid)
+DROP FUNCTION IF EXISTS public.optsch_reject_guest(uuid);
+CREATE OR REPLACE FUNCTION public.optsch_reject_guest(p_guest_id uuid,p_reason text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE v_role text; v_player uuid;
+DECLARE v_role text; v_player uuid;v_reason text:=btrim(coalesce(p_reason,''));
 BEGIN
  IF auth.uid() IS NULL OR NOT public.optsch_is_general_manager() THEN RAISE EXCEPTION 'Alleen algemene OPTSCH-beheerders mogen registraties weigeren' USING ERRCODE='42501';END IF;
  IF p_guest_id IS NULL OR p_guest_id=auth.uid() THEN RAISE EXCEPTION 'Ongeldige registratie';END IF;
+ IF v_reason='' THEN RAISE EXCEPTION 'Een reden voor de weigering is verplicht';END IF;
+ IF length(v_reason)>500 THEN RAISE EXCEPTION 'De reden mag maximaal 500 tekens bevatten';END IF;
  SELECT p.role,p.player_id INTO v_role,v_player FROM public.profiles p WHERE p.id=p_guest_id FOR UPDATE;
  IF NOT FOUND OR v_role<>'viewer' THEN RAISE EXCEPTION 'Dit account is niet meer in afwachting van goedkeuring';END IF;
  IF v_player IS NOT NULL OR optsch_email_security.is_privileged(p_guest_id)
@@ -39,22 +46,23 @@ BEGIN
  OR EXISTS(SELECT 1 FROM public.optsch_guest_approvals a WHERE a.guest_id=p_guest_id)
  THEN RAISE EXCEPTION 'Alleen een nieuw, nog niet goedgekeurd of gekoppeld gastaccount kan worden geweigerd';END IF;
  IF NOT EXISTS(SELECT 1 FROM auth.users u WHERE u.id=p_guest_id AND u.deleted_at IS NULL AND u.confirmation_sent_at IS NOT NULL AND u.email_confirmed_at>=u.confirmation_sent_at) THEN RAISE EXCEPTION 'De registratie is nog niet via e-mail bevestigd';END IF;
- INSERT INTO optsch_identity_internal.registration_rejections(guest_id,rejected_by,email,display_name)
- SELECT p_guest_id,auth.uid(),p.email,p.display_name FROM public.profiles p WHERE p.id=p_guest_id
- ON CONFLICT(guest_id) DO UPDATE SET rejected_by=excluded.rejected_by,rejected_at=clock_timestamp(),email=excluded.email,display_name=excluded.display_name;
+ INSERT INTO optsch_identity_internal.registration_rejections(guest_id,rejected_by,email,display_name,reason)
+ SELECT p_guest_id,auth.uid(),p.email,p.display_name,v_reason FROM public.profiles p WHERE p.id=p_guest_id
+ ON CONFLICT(guest_id) DO UPDATE SET rejected_by=excluded.rejected_by,rejected_at=clock_timestamp(),email=excluded.email,display_name=excluded.display_name,reason=excluded.reason;
  DELETE FROM public.profiles p WHERE p.id=p_guest_id;
  IF NOT FOUND THEN RAISE EXCEPTION 'Het geweigerde spelersprofiel kon niet worden verwijderd';END IF;
  RETURN true;
 END $$;
-REVOKE ALL ON FUNCTION public.optsch_reject_guest(uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.optsch_reject_guest(uuid) TO authenticated;
+REVOKE ALL ON FUNCTION public.optsch_reject_guest(uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.optsch_reject_guest(uuid,text) TO authenticated;
 DROP FUNCTION IF EXISTS public.optsch_reopen_guest(uuid);
+DROP FUNCTION IF EXISTS public.optsch_rejected_guests();
 CREATE OR REPLACE FUNCTION public.optsch_rejected_guests()
-RETURNS TABLE(id uuid,email text,display_name text,rejected_at timestamptz)
+RETURNS TABLE(id uuid,email text,display_name text,rejected_at timestamptz,reason text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT public.optsch_is_general_manager() THEN RAISE EXCEPTION 'Geen beheerrechten' USING ERRCODE='42501';END IF;
- RETURN QUERY SELECT r.guest_id,r.email,r.display_name,r.rejected_at FROM optsch_identity_internal.registration_rejections r ORDER BY r.rejected_at DESC;
+ RETURN QUERY SELECT r.guest_id,r.email,r.display_name,r.rejected_at,r.reason FROM optsch_identity_internal.registration_rejections r ORDER BY r.rejected_at DESC;
 END $$;
 REVOKE ALL ON FUNCTION public.optsch_rejected_guests() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.optsch_rejected_guests() TO authenticated;
@@ -69,6 +77,14 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 $$;
 REVOKE ALL ON FUNCTION public.optsch_my_registration_status() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.optsch_my_registration_status() TO authenticated;
+CREATE OR REPLACE FUNCTION public.optsch_my_registration_rejection()
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+ SELECT CASE WHEN r.guest_id IS NULL THEN NULL ELSE pg_catalog.jsonb_build_object('reason',r.reason,'rejected_at',r.rejected_at) END
+ FROM (SELECT auth.uid() AS user_id) me
+ LEFT JOIN optsch_identity_internal.registration_rejections r ON r.guest_id=me.user_id
+$$;
+REVOKE ALL ON FUNCTION public.optsch_my_registration_rejection() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.optsch_my_registration_rejection() TO authenticated;
 CREATE OR REPLACE FUNCTION public.optsch_resubmit_registration(p_first_name text,p_last_name text,p_terms_version text,p_privacy_version text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 DECLARE v_user auth.users%rowtype;v_first text:=btrim(coalesce(p_first_name,''));v_last text:=btrim(coalesce(p_last_name,''));

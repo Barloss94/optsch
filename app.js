@@ -111,8 +111,12 @@ async function load(){
     const {data:registration,error:registrationError}=await sb.rpc('optsch_my_registration_status');
     if(registrationError)throw registrationError;
     if(registration==='rejected'){
+      const rejection=await sb.rpc('optsch_my_registration_rejection');
+      if(rejection.error)throw rejection.error;
       get('pending-title').textContent='Registratie geweigerd';
       get('pending-description').textContent='Een algemene OPTSCH-beheerder heeft je registratie geweigerd. Het bijbehorende spelersprofiel is verwijderd. Om opnieuw toegang aan te vragen moet je je opnieuw registreren.';
+      get('pending-rejection-reason').textContent='Reden: '+(rejection.data?.reason||'Geen reden beschikbaar.');
+      get('pending-rejection-reason').hidden=false;
       get('pending-profile-link').hidden=true;
       get('rejected-registration-actions').hidden=false;
       status('');show('pending');return;
@@ -201,7 +205,7 @@ function renderGuestRows(data,rejected=false){
   return data.map(p=>
     '<div class="guest-row"><div><strong>'+escapeHtml(p.display_name||p.email||'Gast')+
     '</strong><p>'+escapeHtml(p.email||'')+'</p></div><div class="guest-actions">'+
-    (rejected?'<span class="hint">Profiel verwijderd · speler moet opnieuw registreren</span>':
+    (rejected?'<div><p class="hint">Profiel verwijderd · speler moet opnieuw registreren</p><p><strong>Reden:</strong> '+escapeHtml(p.reason||'Geen reden beschikbaar.')+'</p></div>':
       '<button type="button" class="button primary" data-approve-guest="'+escapeHtml(p.id)+'">Goedkeuren als speler</button>'+
       '<button type="button" class="button guest-reject" data-reject-guest="'+escapeHtml(p.id)+'">Weigeren</button>')+
     '</div></div>'
@@ -221,7 +225,7 @@ async function loadGuests(){
 }
 const guestDecisions={
   approve:{rpc:'optsch_approve_guest',question:'Dit gastaccount toelaten als OPTSCH-speler?',done:'Gast is goedgekeurd als speler.'},
-  reject:{rpc:'optsch_reject_guest',question:'Deze registratie weigeren? Het spelersprofiel wordt verwijderd. De speler moet daarna zelf opnieuw registreren om een nieuwe aanvraag in te dienen.',done:'Registratie geweigerd en spelersprofiel verwijderd.'}
+  reject:{rpc:'optsch_reject_guest',done:'Registratie geweigerd en spelersprofiel verwijderd.'}
 };
 async function decideGuest(event){
   const button=event.target.closest('button[data-approve-guest],button[data-reject-guest]');
@@ -229,10 +233,18 @@ async function decideGuest(event){
   const type=button.dataset.approveGuest?'approve':'reject';
   const id=button.dataset.approveGuest||button.dataset.rejectGuest;
   const decision=guestDecisions[type];
-  if(!confirm(decision.question))return;
+  let args={p_guest_id:id};
+  if(type==='reject'){
+    const reason=prompt('Geef de reden voor de weigering op. Deze reden wordt aan de speler getoond.','');
+    if(reason===null)return;
+    const clean=reason.trim();
+    if(!clean){get('guest-message').textContent='Vul een reden voor de weigering in.';return;}
+    if(clean.length>500){get('guest-message').textContent='De reden mag maximaal 500 tekens bevatten.';return;}
+    args.p_reason=clean;
+  }else if(!confirm(decision.question))return;
   const buttons=button.closest('.guest-row').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
   try{
-    const {error}=await sb.rpc(decision.rpc,{p_guest_id:id});if(error)throw error;
+    const {error}=await sb.rpc(decision.rpc,args);if(error)throw error;
     get('guest-message').textContent=decision.done;await loadGuests();
   }catch(error){get('guest-message').textContent='Actie mislukt: '+(error.message||'Probeer opnieuw.');}
   finally{buttons.forEach(b=>b.disabled=false);}

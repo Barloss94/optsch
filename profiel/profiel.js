@@ -242,7 +242,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(error)throw error;
    if(!profile||!['admin','player'].includes(profile.role)){
       const registration=await rpc('optsch_my_registration_status');
-      if(registration==='rejected'){$('registration-title').textContent='Registratie geweigerd';$('registration-description').textContent='Je registratie is geweigerd en het bijbehorende spelersprofiel is verwijderd. Registreer je opnieuw om een nieuw profiel en een nieuwe aanvraag aan te maken.';$('rejected-registration-link').hidden=false;}
+      if(registration==='rejected'){const rejection=await rpc('optsch_my_registration_rejection');$('registration-title').textContent='Registratie geweigerd';$('registration-description').textContent='Je registratie is geweigerd en het bijbehorende spelersprofiel is verwijderd. Registreer je opnieuw om een nieuw profiel en een nieuwe aanvraag aan te maken.';$('registration-rejection-reason').textContent='Reden: '+(rejection?.reason||'Geen reden beschikbaar.');$('registration-rejection-reason').hidden=false;$('rejected-registration-link').hidden=false;}
       $('status').textContent='';$('not-allowed').hidden=false;return;
    }
    const privacy=await rpc('optsch_my_name_privacy');

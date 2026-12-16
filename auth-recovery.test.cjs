@@ -22,13 +22,14 @@ test('central return only permits same-origin OSC and OHC pages',()=>{
 });
 
 test('registration buttons escape user content and make refusal final for the removed profile',()=>{
- const guest={id:'guest-1',display_name:'<script>test</script>',email:'guest@example.invalid'};
+ const guest={id:'guest-1',display_name:'<script>test</script>',email:'guest@example.invalid',reason:'<img src=x onerror=alert(1)>'};
  const pending=context.renderGuestRows([guest]);
  assert.match(pending,/data-approve-guest="guest-1"/);
  assert.match(pending,/data-reject-guest="guest-1"/);
  assert.doesNotMatch(pending,/<script>/);
  const rejected=context.renderGuestRows([guest],true);
  assert.match(rejected,/Profiel verwijderd/);
+ assert.match(rejected,/&lt;img src=x onerror=alert\(1\)&gt;/);
  assert.doesNotMatch(rejected,/data-approve-guest/);
  assert.doesNotMatch(rejected,/data-reopen-guest/);
 });
