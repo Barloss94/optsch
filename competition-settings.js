@@ -35,7 +35,7 @@ let seasonDraft=null;
 async function seasonEditor(){
  if(module==='ohc')return section('Nieuwe editie','<p>In het OHC-beheer vind je alle editie-instellingen: toernooinaam, inschrijving, speelweken, uitgesloten dagen, buy-in, kosten en prijspercentages.</p><a href="#beheer-instellingen" data-close>Open OHC-editie-instellingen</a>');
  const v=await rpc('optsch_competition_season_draft',{p_competition:module});
- const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=osc-reservations1',base).href);
+ const {draftSettings,planningWindow}=await import(new URL('season-management/calendar.mjs?v=planning-window1',base).href);
  const initial=draftSettings(v.draft?.year??v.next_year);
  const d=v.draft||{year:v.next_year,revision:null,settings:initial[module]};
  seasonDraft=v.draft;
@@ -48,6 +48,7 @@ async function seasonEditor(){
  const summerSlot=(slot,label)=>'<label>Naam '+e(label.toLowerCase())+' (optioneel)<input data-season-key="summer_'+slot+'_name" maxlength="80" placeholder="Nog in te vullen" value="'+e(s['summer_'+slot+'_name']||'')+'"></label><label>Toernooivorm '+e(label.toLowerCase())+'<select data-season-key="summer_'+slot+'_format">'+[['pending','Nog te bepalen'],['normal','Regulier toernooi'],['team_event','Team Event']].map(([key,title])=>'<option value="'+key+'" '+((s['summer_'+slot+'_format']||'pending')===key?'selected':'')+'>'+title+'</option>').join('')+'</select></label>'+(rules2027?'':check('summer_'+slot+'_double','Dubbele punten '+label.toLowerCase()));
  const periodField='<label>Periodes (rondes : beste resultaten)<input type="text" data-season-key="periods" data-periods="true" placeholder="1-8:6; 9-16:6" value="'+e((s.periods||[]).map(p=>p.rounds.join(',')+':'+p.best).join('; '))+'"><small>Bijvoorbeeld 1-8:6; 9-16:6. Gebruik komma’s voor losse rondes. De twee speciale zomerrondes vallen buiten de periodes.</small></label>';
  let fields='';
+ if(globalThis.OPTSCHMockClient){const w=planningWindow(d.year,{[module]:s},module);fields+=group('Speelperiode competitie','<label>Startdatum toernooien<input type="date" data-season-key="play_start_date" required value="'+e(w.start)+'"></label><label>Einddatum toernooien<input type="date" data-season-key="play_end_date" required value="'+e(w.end)+'"></label>','Alle toernooien, inclusief de finale, moeten binnen deze periode vallen. Bestaande kalenderregels blijven gelden.');}
  if(module==='ranking'){
   fields+=group('Seizoen en speelstructuur',num('round_count','Aantal voorrondes',1,70,1,34)+num('cycle_days','Speelcyclus (dagen)',1,14,1,6)+num('best_results_count','Meetellende resultaten algemene stand',1,70,1,22)+check('copy_players','Bestaande spelers en aliassen meenemen',true));
   fields+=group('Periodes en kwalificatie',periodField+check('direct_period_finalists','Periodekampioenen rechtstreeks naar finale'),'De laatste ronde van iedere periode krijgt automatisch dubbele punten. Het aantal periodes volgt uit de ingevulde periode-indeling.');
@@ -144,6 +145,7 @@ function readSeasonFields(root){
      values[input.dataset.seasonKey]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;
     }
 
+ if(values.play_start_date&&values.play_end_date&&values.play_start_date>values.play_end_date)throw Error('De einddatum moet op of na de startdatum liggen.');
  const sourceRows=readCupRows(root);if(sourceRows)values.qualification_sources=sourceRows;
  return values;
 }
@@ -235,6 +237,7 @@ function mount(){
     const values=readSeasonFields(panel);
     const {draftSettings}=await import(new URL('season-management/calendar.mjs?v=osc-reservations1',base).href);
     const settings=draftSettings(year),calendar=[];
+    for(const k of ['play_start_date','play_end_date'])if(values[k]&&values[k].slice(0,4)!==String(year))values[k]=settings[module][k];
     const created=await rpc('optsch_save_joint_plan_checked',{p_year:year,p_settings:settings,p_calendar:calendar,p_revision:null});
     seasonDraft={year,revision:created.revision,settings:settings[module]};
     try{
