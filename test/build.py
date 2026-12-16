@@ -77,6 +77,8 @@ def rewrite(s):
     # Agreement redirects use absolute paths and allowlists.
     s=s.replace("allowed=['/',","allowed=['/test/',").replace("return '/';","return '/test/';")
     return s
+cash=TEST/'cashgame';cash.mkdir(exist_ok=True)
+shutil.copy2(ROOT/'test/cashgame-source.html',cash/'index.html')
 for f in TEST.rglob('*'):
     if not f.is_file() or f.name=='mock-client.js' or f.suffix not in {'.html','.js','.mjs','.css'}:continue
     s=rewrite(f.read_text(errors='strict'))
@@ -92,9 +94,6 @@ for f in TEST.rglob('*'):
         if 'mock-client.js' not in s:raise RuntimeError('No mock boot: '+str(f))
         s=s.replace('<title>','<title>TEST · ',1)
     f.write_text(s)
-# Original C-game is a separate application. Do not send testers to the real one.
-cash=TEST/'cashgame';cash.mkdir(exist_ok=True)
-(cash/'index.html').write_text('''<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; object-src 'none'; form-action 'none'"><title>TEST · C-game</title><link rel="stylesheet" href="../app.css"><script src="../mock-client.js"></script></head><body class="optsch-central"><main class="site"><h1>C-game</h1><p>Deze afzonderlijke applicatie is nog niet opgenomen in de centrale broncode. De productiesite blijft gesloten vanuit deze testomgeving.</p><a href="../">Terug naar OPTSCH</a></main></body></html>''')
 for page in ['index.html','ranking/index.html','osc/index.html','ohc/index.html','supercup/index.html','inschrijven/index.html','profiel/index.html','meldingen/index.html']:
     assert 'mock-client.js' in (TEST/page).read_text(),page
 print('Isolated test copy built:',len(list(TEST.rglob('*.html'))),'HTML pages')
