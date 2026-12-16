@@ -1,5 +1,5 @@
 """Generate isolated test edition from the same compiled website and frontend source."""
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, hashlib
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 DIST=ROOT/'dist'
@@ -86,7 +86,7 @@ for f in TEST.rglob('*'):
         s=re.sub(r'<script\b[^>]*src=["\x27][^"\x27]*test-roles\.js[^"\x27]*["\x27][^>]*>\s*</script>', '',s,flags=re.I)
         s=re.sub(r'<link\b[^>]*rel=["\x27]manifest["\x27][^>]*>', '',s,flags=re.I)
         s=re.sub(r'<meta\b[^>]*http-equiv=["\x27]Content-Security-Policy["\x27][^>]*>', '',s,flags=re.I)
-        relative=os.path.relpath(TEST/'mock-client.js',f.parent).replace(os.sep,'/')
+        relative=os.path.relpath(TEST/'mock-client.js',f.parent).replace(os.sep,'/')+'?v='+hashlib.sha256((TEST/'mock-client.js').read_bytes()).hexdigest()[:12]
         inject='<meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; connect-src \'none\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:; worker-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'"><script src="'+relative+'"></script>'
         s=re.sub(r'<head(?:\s[^>]*)?>',lambda m:m.group()+inject,s,count=1,flags=re.I)
         if 'mock-client.js' not in s:raise RuntimeError('No mock boot: '+str(f))
