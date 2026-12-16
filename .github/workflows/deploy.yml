@@ -145,6 +145,7 @@ jobs:
           cp -R voorwaarden dist/voorwaarden
           cp -R privacystatement dist/privacystatement
           cp -R profiel dist/profiel
+          cp -R email-verificatie-test dist/email-verificatie-test
           cp -R xp dist/xp
           mkdir -p dist/osc-spelers
           cp osc-spelers/index.html dist/osc-spelers/index.html
