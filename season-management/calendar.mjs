@@ -44,8 +44,15 @@ export function defaultSettings(year){
  };
 }
 // Conceptregels worden vóór de gezamenlijke kalender vastgelegd.
+export function planningWindow(year,cfg,module){
+ const final=lastSaturdayNovember(year);
+ const defaults={ranking:[year+'-02-01',year+'-11-30'],osc:[year+'-03-01',addDays(final,-7)],supercup:[addDays(final,1),addDays(final,14)]};
+ const [start,end]=defaults[module];const value=cfg?.[module]||{};return {start:value.play_start_date||start,end:value.play_end_date||end};
+}
+export function windowErrors(year,cfg){const errors=[];const dateOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&iso(day(d))===d;for(const [module,label] of [['ranking','Ranking'],['osc','OSC'],['supercup','Supercup']]){const {start,end}=planningWindow(year,cfg,module);if(!dateOk(start)||!dateOk(end)||start>end||start.slice(0,4)!==String(year)||end.slice(0,4)!==String(year))errors.push(label+': kies een geldige begin- en einddatum in het seizoenjaar.');}return errors;}
 export function draftSettings(year){
  const cfg=defaultSettings(year);
+ if(globalThis.OPTSCHMockClient)for(const m of ['ranking','osc','supercup']){const w=planningWindow(year,cfg,m);Object.assign(cfg[m],{play_start_date:w.start,play_end_date:w.end});}
  if(year===2027)Object.assign(cfg.ranking,{regulation_version:2027,direct_period_finalists:true,period_bonus_stack:2000,summer_before_double:false,summer_after_double:false});
  // De voorgestelde 2027-indeling is gebaseerd op de reeds besproken 34 rondes.
  // Voor andere jaren stelt de Rankingbeheerder zelf de periode-indeling vast.
@@ -61,12 +68,12 @@ function available(date,events,blocked,summerStart,summerEnd,minimumGap=2){
  if(blocked.has(date)||date>=summerStart&&date<=summerEnd)return false;
  return events.every(e=>Math.abs(diffDays(date,e.date))>=minimumGap);
 }
-function pickExtra(year,month,target,events,blocked,summerStart,summerEnd){
+function pickExtra(year,month,target,events,blocked,summerStart,summerEnd,min='',max='9999-12-31'){
  const selected=[];
  for(let d=1;d<=31;d++){
    const s=`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
    if(day(s).getUTCMonth()!==month-1)continue;
-   if(available(s,events,blocked,summerStart,summerEnd))selected.push(s);
+   if(s>=min&&s<=max&&available(s,events,blocked,summerStart,summerEnd))selected.push(s);
  }
  selected.sort((a,b)=>Math.abs(diffDays(a,target))-Math.abs(diffDays(b,target))||a.localeCompare(b));
  return selected[0]||null;
@@ -78,6 +85,8 @@ function assignDates(slots,month,count){
 }
 export function generateSchedule(year,settings){
  const cfg=settings||defaultSettings(year);
+ const boundsErrors=windowErrors(year,cfg);if(boundsErrors.length)return {events:[],issues:boundsErrors};
+ const rankWindow=planningWindow(year,cfg,'ranking'),oscWindow=planningWindow(year,cfg,'osc'),inWindow=(d,w)=>d>=w.start&&d<=w.end;
  const target=Number(cfg.ranking.round_count??34),cycle=Number(cfg.ranking.cycle_days??6);
  if(!Number.isInteger(target)||target<1||target>70||!Number.isInteger(cycle)||cycle<1||cycle>14)return {events:[],issues:['Ongeldige Rankingkalenderinstellingen.']};
  const summerStart=cfg.calendar.summer_start,summerEnd=cfg.calendar.summer_end;
@@ -99,18 +108,18 @@ export function generateSchedule(year,settings){
    }
    events.push({date,type:'ranking',source:date===d?'cycle':'cycle-shift'});
  }
- const reservedBefore=events.filter(e=>e.date<summerStart).at(-1)?.date;
- const reservedAfter=events.find(e=>e.date>summerEnd)?.date;
+ const reservedBefore=events.filter(e=>e.date<summerStart&&inWindow(e.date,rankWindow)).at(-1)?.date;
+ const reservedAfter=events.find(e=>e.date>summerEnd&&inWindow(e.date,rankWindow))?.date;
  const reserved=new Set([reservedBefore,reservedAfter].filter(Boolean));
  if(!reservedBefore||!reservedAfter)issues.push('Geen cyclusdag vóór of na de zomerstop beschikbaar.');
  const phaseConfig=[{month:3,n:4,type:'osc_qual'},{month:6,n:4,type:'osc_quarter'},{month:9,n:2,type:'osc_semi'}];
  for(const p of phaseConfig){
-   const selected=assignDates(events.filter(e=>!reserved.has(e.date)),p.month,p.n);
+   const selected=assignDates(events.filter(e=>!reserved.has(e.date)&&inWindow(e.date,oscWindow)),p.month,p.n);
    selected.forEach(e=>{e.type=p.type;});
    for(let i=selected.length;i<p.n;i++){
      const targetDay=Math.round((i+1)*28/(p.n+1));
      const preferred=`${year}-${String(p.month).padStart(2,'0')}-${String(targetDay).padStart(2,'0')}`;
-     const date=pickExtra(year,p.month,preferred,events,blocked,summerStart,summerEnd);
+     const date=pickExtra(year,p.month,preferred,events,blocked,summerStart,summerEnd,oscWindow.start,oscWindow.end);
      if(!date){issues.push('Onvoldoende ruimte voor '+eventLabel({type:p.type})+'.');break;}
      events.push({date,type:p.type,source:'extra'});
    }
@@ -120,12 +129,13 @@ export function generateSchedule(year,settings){
    const targets=[`${year}-03-24`,`${year}-04-06`,`${year}-04-12`];
    const preferred=targets[n-4];
    const month=n===4?3:4;
-   const candidate=pickExtra(year,month,preferred,events,blocked,summerStart,summerEnd);
+   const candidate=pickExtra(year,month,preferred,events,blocked,summerStart,summerEnd,oscWindow.start,oscWindow.end);
    if(!candidate){issues.push('Geen extra OSC-datum gevonden in '+(month===3?'maart':'april')+'.');continue;}
    events.push({date:candidate,type:'osc_qual',source:'extra'});
  }
  // Bij latere seizoenstart of een feestdag zijn mogelijk aanvullende Rankingdagen nodig.
  // Die worden expliciet als extra gemarkeerd; het ingestelde aantal blijft leidend.
+ for(let i=events.length-1;i>=0;i--)if(rankingTypes.has(events[i].type)&&!inWindow(events[i].date,rankWindow))events.splice(i,1);
  let rankingCount=events.filter(e=>rankingTypes.has(e.type)).length;
  const wants=target-rankingCount;
  if(wants>0){
@@ -135,7 +145,7 @@ export function generateSchedule(year,settings){
      for(const month of candidateMonths){
        for(let d=1;d<=31;d++){
          const date=`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-         if(day(date).getUTCMonth()!==month-1||date<first||date>lastPreFinal)continue;
+         if(day(date).getUTCMonth()!==month-1||date<first||date>lastPreFinal||!inWindow(date,rankWindow))continue;
          if(reservedBefore&&date>reservedBefore&&date<summerStart||reservedAfter&&date>summerEnd&&date<reservedAfter)continue;
          if(available(date,events,blocked,summerStart,summerEnd,3)){
            const monthCount=events.filter(e=>e.date.startsWith(`${year}-${String(month).padStart(2,'0')}`)).length;
@@ -155,8 +165,8 @@ export function generateSchedule(year,settings){
    }
    issues.push((-wants)+' Rankingcyclusdagen weggelaten om het ingestelde aantal te bereiken.');
  }
- events.push({date:oscFinal,type:'osc_final',source:'final'});
- events.push({date:lastSaturdayNovember(year),type:'ranking_final',source:'final'});
+ if(inWindow(oscFinal,oscWindow))events.push({date:oscFinal,type:'osc_final',source:'final'});else issues.push('De vaste OSC-finale valt buiten de ingestelde speelperiode.');
+ const rf=lastSaturdayNovember(year);if(inWindow(rf,rankWindow))events.push({date:rf,type:'ranking_final',source:'final'});else issues.push('De vaste Rankingfinale valt buiten de ingestelde speelperiode.');
  events.sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type));
  applyRankingRoundRules(events,cfg);
  return {events,issues};
@@ -192,7 +202,7 @@ export function applyRankingRoundRules(events,cfg){
  return events;
 }
 export function validateSchedule(year,settings,events){
- const errors=[],notes=[],group={};
+ const errors=windowErrors(year,settings),notes=[],group={};
  if(!Array.isArray(events)){return {errors:['Kalender ontbreekt.'],notes:[]};}
  const summerStart=settings?.calendar?.summer_start,summerEnd=settings?.calendar?.summer_end;
  if(!summerStart||!summerEnd||diffDays(summerEnd,summerStart)!==27)errors.push('De zomerstop moet precies 28 dagen duren.');
@@ -206,6 +216,7 @@ export function validateSchedule(year,settings,events){
    if(blocked.has(event.date))errors.push('Feestdag uitgesloten: '+event.date);
    if(event.date>=summerStart&&event.date<=summerEnd)errors.push('Speeldatum in zomerstop: '+event.date);
    if(event.date<`${year}-02-01`||event.date>`${year}-11-30`)errors.push('Datum buiten seizoen: '+event.date);
+   const module=event.type.startsWith('osc_')?'osc':'ranking',w=planningWindow(year,settings,module);if(event.date<w.start||event.date>w.end)errors.push(eventLabel(event)+' valt buiten de ingestelde speelperiode: '+event.date);
  }
  const target=Number(settings.ranking.round_count??34);
  const ranks=events.filter(e=>rankingTypes.has(e.type)),qual=events.filter(e=>e.type==='osc_qual');
@@ -261,6 +272,7 @@ export function validateSchedule(year,settings,events){
    if(events.some(e=>!['osc_final','ranking_final'].includes(e.type)&&diffDays(oscFinal,e.date)>0&&diffDays(oscFinal,e.date)<3))
      errors.push('Vóór OSC-finale moeten twee volledige dagen vrij zijn.');
  }
+ const cw=planningWindow(year,settings,'supercup'),rf=lastSaturdayNovember(year);if(cw.start>addDays(rf,14)||cw.end<addDays(rf,1))errors.push('De Supercup-speelperiode overlapt niet met de 14 dagen na de Rankingfinale.');
  const phases=['osc_qual','osc_quarter','osc_semi','osc_final'];
  const datesFor=type=>events.filter(e=>e.type===type).map(e=>e.date).sort();
  for(let i=0;i<phases.length-1;i++){
