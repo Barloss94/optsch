@@ -86,6 +86,17 @@ async function load(){
     const {data:{session},error:sessionError}=await sb.auth.getSession();
     if(sessionError)throw sessionError;
     const user=session?.user;
+    // Email verification policy is determined on the server, not from client role flags.
+    if(user&&!forgotRequested){
+      const {data:policy,error:policyError}=await sb.rpc('optsch_email_policy');
+      if(policyError)throw policyError;
+      if(policy&&(policy.mandatory||policy.optional_enabled)&&!policy.verified){
+        const target=new URL('./email-verificatie-test/',location.href);
+        target.searchParams.set('return','login');
+        if(competitionReturn(location.href))target.searchParams.set('next',competitionReturn(location.href));
+        location.replace(target.href);return;
+      }
+    }
     if(forgotRequested){status('');show('forgot-panel');return;}
     if(!user){currentId=null;get('logout').hidden=true;get('session-name').textContent='';status('');show(forgotRequested?'forgot-panel':'login-panel');window.optschTestRoles?.mount(sb);return;}
     currentId=user.id;
