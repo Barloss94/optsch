@@ -1,5 +1,6 @@
 import '../../../../password-rules.js';
 const rules=globalThis.OPTSCHPasswordRules;
+export const passwordAuthError=rules.authError;
 export const validatePassword=(password,confirmation,current=null)=>rules.validate(password,confirmation,current);
 export default function PasswordRequirements({password,confirmation=null,current=null,id='password-requirements'}){
  return <div id={id} style={{display:'grid',gap:6,padding:'12px 14px',border:'1px solid #444',borderRadius:10,background:'rgba(255,255,255,.025)',fontSize:13,width:'100%',boxSizing:'border-box'}}>

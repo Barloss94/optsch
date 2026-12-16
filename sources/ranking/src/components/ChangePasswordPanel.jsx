@@ -1,6 +1,6 @@
 import PasswordInput from './PasswordInput';
 import { useState } from 'react';
-import PasswordRequirements,{validatePassword} from './PasswordRequirements';
+import PasswordRequirements,{validatePassword,passwordAuthError} from './PasswordRequirements';
 import { supabase } from '../lib/supabaseClient';
 
 export default function ChangePasswordPanel({
@@ -78,21 +78,6 @@ export default function ChangePasswordPanel({
 
     try {
       const {
-        error: verifyError
-      } =
-        await supabase.auth.signInWithPassword({
-          email: user.email,
-          password: currentPassword
-        });
-
-      if (verifyError) {
-        alert(
-          'Het huidige wachtwoord is niet correct.'
-        );
-        return;
-      }
-
-      const {
         error: updateError
       } =
         await supabase.auth.updateUser({
@@ -101,7 +86,7 @@ export default function ChangePasswordPanel({
         });
 
       if (updateError) {
-        alert(updateError.message);
+        alert(passwordAuthError(updateError));
         return;
       }
 

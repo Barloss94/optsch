@@ -70,7 +70,7 @@ async function start(){
    if(data?.session){await sb.auth.signOut({scope:'local'});throw Error('E-mailbevestiging is niet actief. Neem contact op met een beheerder.');}
    confirmationEmail=payload.email;lastConfirmationSent=Date.now();
    form.reset();form.hidden=true;$('register-complete').hidden=false;
-   $('register-next').textContent='Controleer je inbox en spammap en bevestig je e-mailadres via de bevestigingsmail. Pas daarna kun je inloggen en kan een beheerder je gastaccount goedkeuren. Heb je al een account, log dan in.';
+   $('register-next').textContent='Controleer je inbox en spammap en bevestig je e-mailadres binnen één uur via de bevestigingsmail. Pas daarna kun je inloggen en kan een beheerder je gastaccount goedkeuren. Heb je al een account, log dan in.';
   }catch(error){errorBox.textContent=error?.message==='E-mailbevestiging is niet actief. Neem contact op met een beheerder.'?error.message:registrationError(error);}
   finally{busy=false;button.disabled=false;button.textContent='Registreren';}
  });

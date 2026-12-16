@@ -90,3 +90,27 @@ test('demo rejects calendar dates outside the configured competition window',asy
  assert.ok((await db.rpc('optsch_supercup_reschedule',{p_date:'2027-12-09'})).error);
  assert.equal((await db.rpc('optsch_supercup_reschedule',{p_date:'2027-12-06'})).error,null);
 });
+
+test('native verification, password changes and recovery are isolated in the local demo',async()=>{
+ reset();const db=createClient();await db.auth.signOut();
+ const email='test@example.invalid',password='Ab1!cd';
+ const signup=await db.auth.signUp({email,password,options:{data:{display_name:'Test Speler'}}});
+ assert.equal(signup.error,null);assert.equal(signup.data.session,null);
+ assert.ok((await db.auth.signInWithPassword({email,password})).error);
+ assert.equal(global.OPTSCHMockClient.confirmDemoMail(),'signup');
+ assert.equal((await db.auth.signInWithPassword({email,password})).error,null);
+ assert.ok((await db.auth.updateUser({password:'Cd2!ef'})).error);
+ assert.equal((await db.auth.updateUser({password:'Cd2!ef',current_password:password})).error,null);
+ const temp=createClient('','',{auth:{persistSession:false}});
+ assert.ok((await temp.auth.updateUser({email:'new@example.invalid'})).error);
+ assert.equal((await temp.auth.signInWithPassword({email,password:'Cd2!ef'})).error,null);
+ assert.equal((await temp.auth.updateUser({email:'new@example.invalid'})).error,null);
+ await temp.auth.signOut({scope:'local'});
+ assert.equal((await db.auth.getUser()).data.user.email,email);
+ assert.equal(global.OPTSCHMockClient.confirmDemoMail(),'email_change');
+ assert.equal((await db.auth.signInWithPassword({email:'new@example.invalid',password:'Cd2!ef'})).error,null);
+ await db.auth.resetPasswordForEmail('new@example.invalid');
+ assert.equal(global.OPTSCHMockClient.confirmDemoMail(),'recovery');
+ assert.equal((await db.auth.updateUser({password:'Ef3!gh'})).error,null);
+ reset();
+});

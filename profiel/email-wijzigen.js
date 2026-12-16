@@ -27,11 +27,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
  const temp=window.supabase.createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'optsch-email-change-'+crypto.randomUUID()}});
  try{
  const login=await temp.auth.signInWithPassword({email:user.email,password});
- if(login.error||!login.data?.session||login.data.user?.id!==user.id)throw Error('Het huidige wachtwoord is onjuist of inloggen is niet gelukt.');
+ if(login.error||!login.data?.session||login.data.user?.id!==user.id)throw login.error?.status===429?login.error:Error('Het huidige wachtwoord is onjuist of inloggen is niet gelukt.');
  const {data,error}=await temp.auth.updateUser({email},{emailRedirectTo:new URL('../',location.href).href});
  if(error)throw error;
- if(data?.user?.email?.toLowerCase()===email){status('De authenticatieserver meldt dat het adres is gewijzigd. Controleer je account en neem contact op met een beheerder als je geen bevestigingsmail hebt ontvangen.');form.hidden=true;return;}
- form.reset();status('Bevestigingsverzoek aangevraagd. Controleer uitsluitend je nieuwe mailbox, inclusief de spammap. Je oude adres blijft in gebruik totdat de wijziging volledig is bevestigd.');
+ if(data?.user?.email?.toLowerCase()===email){status('De authenticatieserver heeft het adres onmiddellijk gewijzigd. Dat is niet de verwachte verificatiestroom; neem contact op met een beheerder.');form.hidden=true;return;}
+ form.reset();status('Bevestigingsverzoek aangevraagd. Controleer uitsluitend je nieuwe mailbox, inclusief de spammap. Bevestig binnen één uur. Je oude adres blijft in gebruik totdat de wijziging volledig is bevestigd.');
  }finally{try{await temp.auth.signOut({scope:'local'});}catch{}}
  }catch(error){status(error?.status===429?'Te veel aanvragen. Probeer het later opnieuw.':error.message||'De wijziging is niet aangevraagd.');}finally{button.disabled=false;}
  });

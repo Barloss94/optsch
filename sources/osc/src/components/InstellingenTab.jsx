@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
+import "../../../../password-rules.js";
+const passwordRules=globalThis.OPTSCHPasswordRules;
 
 const inputStyle = {
   width: "100%",
@@ -52,6 +54,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [msg, setMsg] = useState("");
+  const [passwordSaving,setPasswordSaving]=useState(false);
 
   useEffect(() => {
     if (!season) return;
@@ -130,59 +133,17 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
   async function changePassword() {
     setMsg("");
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setMsg("Vul alle wachtwoordvelden in.");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setMsg("Nieuwe wachtwoorden komen niet overeen.");
-      return;
-    }
-
-    if (!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[!@#$%^&*()_+\-=\[\]{};:\'"\\|,.<>/?`~]/.test(newPassword)) {
-      setMsg("Gebruik kleine letters, hoofdletters, cijfers en speciale tekens.");return;
-    }
-    if (newPassword.length < 6) {
-      setMsg("Nieuw wachtwoord moet minimaal 6 tekens zijn.");
-      return;
-    }
-
-    const email = profile?.email;
-
-    if (!email) {
-      setMsg("Geen e-mailadres gevonden.");
-      return;
-    }
-
-    const { error: loginError } = await supabase.auth.signInWithPassword({
-      email,
-      password: currentPassword,
-    });
-
-    if (loginError) {
-      setMsg("Huidig wachtwoord is onjuist.");
-      return;
-    }
-
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword,
-      current_password: currentPassword,
-    });
-
-    if (error) {
-      setMsg(error.message);
-      return;
-    }
-
-    await createLog("password_changed", {
-      gebruiker: profile?.naam || profile?.email,
-    });
-
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setMsg("Wachtwoord gewijzigd.");
+    if(passwordSaving)return;
+    const invalid=passwordRules.validate(newPassword,confirmPassword,currentPassword);
+    if(!currentPassword||invalid){setMsg(!currentPassword?"Vul je huidige wachtwoord in.":invalid);return;}
+    setPasswordSaving(true);
+    try{
+      const {error}=await supabase.auth.updateUser({password:newPassword,current_password:currentPassword});
+      if(error){setMsg(passwordRules.authError(error));return;}
+      setCurrentPassword("");setNewPassword("");setConfirmPassword("");
+      setMsg("Wachtwoord gewijzigd.");
+    }catch{setMsg("De inlogserver reageert niet. Probeer opnieuw.");}
+    finally{setPasswordSaving(false);}
   }
 
   function DateGroup({ title, group, data, onChange }) {
@@ -327,7 +288,9 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
           style={inputStyle}
         />
 
-        <button onClick={changePassword} style={{ marginTop: 22 }}>
+        <ul aria-live="polite" style={{listStyle:"none",padding:0}}>{passwordRules.checks(newPassword,confirmPassword,currentPassword).map(rule=><li key={rule.id} style={{color:rule.ok?"#86e5a5":"#b8b8b8"}}>{rule.ok?"✓":"○"} {rule.label}</li>)}</ul>
+        <p>De server controleert ook op uitgelekte wachtwoorden.</p>
+        <button onClick={changePassword} disabled={passwordSaving} style={{ marginTop: 22 }}>
           Wachtwoord wijzigen
         </button>
       </div>

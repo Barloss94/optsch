@@ -15,15 +15,32 @@ function checks(password='',confirmation=null,current=null){
  return rules;
 }
 function validate(password,confirmation=null,current=null){return checks(password,confirmation,current).find(rule=>!rule.ok)?.error||'';}
+function authError(error){
+ const code=error?.code;
+ if(code==='weak_password'||error?.name==='AuthWeakPasswordError'){
+  const reasons=Array.isArray(error?.reasons)?error.reasons:[];
+  if(reasons.includes('pwned'))return 'Dit wachtwoord is bekend uit een datalek. Kies een uniek wachtwoord.';
+  if(reasons.includes('length'))return 'Het wachtwoord is te kort.';
+  if(reasons.includes('characters'))return 'Gebruik kleine letters, hoofdletters, cijfers en speciale tekens.';
+  return 'Kies een sterker, uniek wachtwoord.';
+ }
+ if(code==='current_password_mismatch'||code==='invalid_credentials')return 'Het huidige wachtwoord is onjuist.';
+ if(code==='current_password_required')return 'Vul je huidige wachtwoord in.';
+ if(code==='same_password')return 'Je nieuwe wachtwoord moet verschillen van je huidige wachtwoord.';
+ if(code==='session_not_found'||code==='session_expired'||error?.status===401)return 'Je sessie is verlopen. Log opnieuw in.';
+ if(error?.status===429||code==='over_request_rate_limit')return 'Te veel pogingen. Probeer het later opnieuw.';
+ return 'Het wachtwoord kon niet worden gewijzigd. Probeer opnieuw of neem contact op met een beheerder.';
+}
 function mount(form){
  const list=form.querySelector('[data-password-rules]');
  if(!list||list.dataset.mounted)return;
  const password=form.elements.namedItem(form.dataset.passwordField||'password');
  const confirmation=form.elements.namedItem(form.dataset.passwordConfirm||'confirm');
+ const current=form.dataset.passwordCurrent?form.elements.namedItem(form.dataset.passwordCurrent):null;
  if(!password||!confirmation)return;
  list.dataset.mounted='true';
  function refresh(){
-  const rules=checks(password.value,confirmation.value);
+  const rules=checks(password.value,confirmation.value,current?current.value:null);
   for(const rule of rules){
    const item=list.querySelector('[data-rule="'+rule.id+'"]');
    if(!item)continue;
@@ -32,7 +49,7 @@ function mount(form){
    item.setAttribute('aria-label',rule.label+': '+(rule.ok?'Voldaan':'Nog niet voldaan'));
   }
  }
- for(const rule of checks('','')){
+ for(const rule of checks('','',current?'':null)){
   const item=document.createElement('li');item.dataset.rule=rule.id;
   const icon=document.createElement('span');icon.className='password-rule-icon';icon.setAttribute('aria-hidden','true');
   item.append(icon,document.createTextNode(rule.label));list.append(item);
@@ -43,7 +60,7 @@ function mount(form){
  window.addEventListener('pageshow',refresh);
  refresh();
 }
-const api={checks,validate,mount,MIN_LENGTH,SYMBOLS};
+const api={checks,validate,authError,mount,MIN_LENGTH,SYMBOLS};
 root.OPTSCHPasswordRules=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 if(typeof document!=='undefined'){

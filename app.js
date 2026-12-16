@@ -5,6 +5,7 @@ const get = (id) => document.getElementById(id);
 let sb, refreshing = false, currentId = null, recovering = false;
 const initialRecovery=new URLSearchParams(location.hash.slice(1));
 const recoveryRequested=initialRecovery.get('type')==='recovery'||initialRecovery.has('error_code');
+const emailChangeRequested=initialRecovery.get('type')==='email_change';
 const forgotRequested=new URL(location.href).searchParams.get('wachtwoord')==='vergeten';
 const modules = [
   {id:'ranking', title:'OPTSCH Ranking',logo:'./ranking/ranking-season-2.png',description:'Ranglijsten, voorrondes, persoonlijke statistieken en de finale.',url:'./ranking/'},
@@ -26,6 +27,7 @@ function recoveryError(error,stage='save'){
     return details.length?'Kies een sterker wachtwoord: '+details.join('; ')+'.':'Je wachtwoord voldoet niet aan de beveiligingseisen. Kies een langer, uniek wachtwoord met letters, cijfers en speciale tekens.';
   }
   switch(code){
+    case 'current_password_required': case 'current_password_mismatch': return 'De inlogserver herkent deze sessie niet als wachtwoordherstel. Vraag een nieuwe herstellink aan; je oude wachtwoord is niet nodig voor een geldige herstelsessie.';
     case 'same_password': return 'Je nieuwe wachtwoord is hetzelfde als je huidige wachtwoord. Kies een ander wachtwoord.';
     case 'email_address_invalid': return 'Dit e-mailadres of e-maildomein wordt niet geaccepteerd. Controleer het adres.';
     case 'email_address_not_authorized': return 'De mailserver mag geen herstelmail naar dit adres versturen. Neem contact op met een beheerder.';
@@ -240,7 +242,18 @@ async function start(){
   sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;
     if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&uid!==currentId))setTimeout(()=>{void load();},0);
   });
-  if(!recovering)await load();
+  if(emailChangeRequested&&!initialRecovery.has('error_code')){
+    // The verified email-change callback can create a session. End all refresh
+    // sessions and ask the player to log in again with the new address.
+    try{
+      const {data,error}=await sb.auth.getUser();
+      if(error||!data?.user?.email||data.user.new_email)throw Error();
+      const signedOut=await sb.auth.signOut({scope:'global'});
+      history.replaceState(null,'',new URL('./',location.href).href);
+      await load();
+      get('login-error').textContent=signedOut.error?'Je e-mailadres is gewijzigd. Log uit en opnieuw in.':'Je nieuwe e-mailadres is bevestigd. Log opnieuw in met dit adres.';
+    }catch{await load();status('De bevestiging kon niet worden gecontroleerd. Probeer opnieuw of neem contact op met een beheerder.');}
+  }else if(!recovering)await load();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentId&&!get('dashboard').hidden)void loadNotificationNotice();});
 }
 document.addEventListener('DOMContentLoaded',()=>{void start();});
