@@ -9,7 +9,7 @@ export async function verifyEmailAction(sb, purpose, target, label, level=3) {
  if(error||!data?.session)throw new Error('Log opnieuw in.');
  const userId=data.session.user.id;
  const url='https://lnlaqrljtwrxtfsyotnn.supabase.co/functions/v1/optsch-email-verification';
- const key=sb.supabaseKey;
+ const key=sb.supabaseKey||"sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI";
  if(!key)throw new Error('Inlogmodule niet beschikbaar.');
  async function invoke(body){
   const s=await sb.auth.getSession();
@@ -37,4 +37,27 @@ export async function verifyEmailAction(sb, purpose, target, label, level=3) {
   form.addEventListener('submit',async e=>{e.preventDefault();verify.disabled=true;send.disabled=true;try{const r=await invoke({action:'verify',code:input.value});input.value='';if(r.status==='verified'){finish(true);return;}message.textContent=messages[r.status]||'Verificatie mislukt.';}catch(e){message.textContent=e.message;}finally{verify.disabled=false;send.disabled=false;}});
   dialog.showModal();
  });
+}
+
+const actionInfo={
+ new_results:[1,'Nieuwe uitslag invoeren'],add_participant:[1,'Deelnemers toevoegen'],draw:[1,'Loting uitvoeren'],csv_import:[1,'CSV importeren'],schedule_change:[1,'Speeldagen aanpassen'],
+ correct_results:[2,'Bestaande uitslag corrigeren'],change_prizes:[2,'Prijzen of kosten aanpassen'],change_rules:[2,'Competitie-instellingen wijzigen'],merge_players:[2,'Spelers koppelen of samenvoegen'],change_qualification:[2,'Kwalificatie aanpassen'],change_final_calendar:[2,'Definitieve kalender wijzigen'],
+ ohc_archive_and_start_new:[3,'OHC definitief archiveren'],ohc_reset_current:[3,'OHC definitief wissen'],optsch_archive_joint_plan:[3,'Seizoen definitief afsluiten'],optsch_email_set_preference:[3,'Beveiligingsvoorkeur wijzigen']
+};
+export async function guardedRpc(sb,name,args={}){
+ const result=await sb.rpc(name,args);
+ if(result.error?.code!=='42501')return result;
+ const match=/^EMAIL_VERIFICATION_REQUIRED: ([a-z0-9_]+)$/.exec(result.error.message||'');
+ const action=match?.[1],info=actionInfo[action];
+ if(!info)return result;
+ let target={};
+ if(info[0]===3){
+  if(action==='ohc_archive_and_start_new')target={p_event_id:args.p_event_id,p_expected_version:args.p_expected_version,p_archive_title:args.p_archive_title??null};
+  else if(action==='ohc_reset_current')target={p_event_id:args.p_event_id,p_expected_version:args.p_expected_version};
+  else if(action==='optsch_archive_joint_plan')target={p_year:args.p_year};
+  else if(action==='optsch_email_set_preference')target={p_enabled:args.p_enabled};
+  else return result;
+ }
+ await verifyEmailAction(sb,action,target,info[1],info[0]);
+ return sb.rpc(name,args);
 }
