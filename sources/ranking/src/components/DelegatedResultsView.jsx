@@ -43,6 +43,8 @@ export default function DelegatedResultsView({ season, rounds, players, roundRes
         selected.round_number+' definitief toevoegen? Alleen Rankingbeheer kan achteraf corrigeren.')) return;
     setSubmitting(true);setError('');setSuccess('');
     try {
+      const {verifyEmailAction}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);
+      await verifyEmailAction(supabase,'new_results',{},'Rankinguitslag invoeren.',1);
       const { data,error:rpcError } = await supabase.rpc('optsch_submit_ranking_results',{
         p_round_id:selected.id,p_ordered_player_ids:chosen
       });
