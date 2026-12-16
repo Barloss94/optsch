@@ -96,7 +96,8 @@ export default function ChangePasswordPanel({
         error: updateError
       } =
         await supabase.auth.updateUser({
-          password: newPassword
+          password: newPassword,
+          current_password: currentPassword
         });
 
       if (updateError) {
