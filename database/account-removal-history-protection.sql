@@ -1,5 +1,5 @@
 -- Protect archived labels from stale admin forms, and expose the OSC archive marker to the existing client.
-CREATE OR REPLACE VIEW public.osc_players AS
+CREATE OR REPLACE VIEW public.osc_players WITH (security_invoker = true) AS
 SELECT id,season_id,naam,beschikbaarheid_json,status,created_at,archived_after_account_removal FROM osc.players;
 
 CREATE FUNCTION optsch_identity_internal.keep_rank_archive_data() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$
