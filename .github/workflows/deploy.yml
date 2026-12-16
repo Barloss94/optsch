@@ -36,7 +36,8 @@ jobs:
           done
       - name: Validate portal JavaScript
         run: |
-          node --check test/test.js
+          node --check test/mock-client.js
+          node --test test/mock-client.test.cjs
           node --check app.js
           node --check play-calendar.js
           node --test auth-recovery.test.cjs competition-cards.test.cjs play-calendar.test.cjs
@@ -134,7 +135,6 @@ jobs:
         run: |
           set -euo pipefail
           cp index.html app.css app.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css play-calendar.js play-calendar.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
-          cp -R test dist/test
           cp -R registreren dist/registreren
           rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
@@ -252,6 +252,9 @@ jobs:
           ./node_modules/.bin/vite build --config vite.season-management.config.mjs
           node --check "$GITHUB_WORKSPACE/dist/season-management/season-management.js"
           test -s "$GITHUB_WORKSPACE/dist/season-management/season-management.js"
+      - name: Bouw volledige geïsoleerde OPTSCH-testomgeving
+        shell: bash
+        run: python3 test/build.py
       - name: Bewaar complete site als buildartifact
         uses: actions/upload-artifact@v4
         with:
