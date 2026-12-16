@@ -6,12 +6,12 @@
 <meta name="description" content="OPTSCH: één ingang voor Ranking, OSC, Heads-Up Cup en Supercup.">
 <link rel="manifest" href="./manifest.webmanifest">
 
-<link rel="stylesheet" href="./app.css?v=competition-cards1">
+<link rel="stylesheet" href="./app.css?v=registration-decisions1">
 <script defer src="./optsch-supabase.js?v=3"></script>
 <link rel="stylesheet" href="./password-rules.css?v=1">
 <script defer src="./password-rules.js?v=3"></script>
 <script defer src="./terms.js?v=4"></script>
-<script defer src="./app.js?v=auth-settings3"></script>
+<script defer src="./app.js?v=registration-decisions1"></script>
 <script defer src="./play-calendar.js?v=2" data-competition="all"></script>
 <link rel="icon" type="image/png" href="./optsch-logo.png">
 <link rel="stylesheet" href="./optsch-theme.css?v=1">
@@ -40,8 +40,8 @@
 </section>
 <section id="forgot-panel" class="auth-panel" hidden><h2>Wachtwoord vergeten</h2><p>Vul je e-mailadres in. Als er een account bestaat, ontvang je een herstelmail.</p><form id="forgot-form"><label>E-mailadres<input type="email" name="email" autocomplete="email" required></label><button class="button primary" type="submit">Herstellink aanvragen</button></form><p id="forgot-status" role="status"></p><p><a href="./">Terug naar inloggen</a></p></section>
 <section id="recovery-panel" class="auth-panel" hidden><h2>Nieuw wachtwoord instellen</h2><form id="recovery-form" data-password-checklist data-password-confirm="confirm" hidden><label>Nieuw wachtwoord<span class="password-field"><input type="password" name="password" autocomplete="new-password" minlength="6" required aria-describedby="recovery-password-rules"><button type="button" class="password-toggle" data-password-toggle aria-label="Wachtwoord tonen" aria-pressed="false" title="Wachtwoord tonen"><svg class="password-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="password-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3 3.6M6.2 6.2A18 18 0 0 0 2 12s3.6 7 10 7a11 11 0 0 0 4.1-.8"/></svg></button></span></label><label>Herhaal wachtwoord<span class="password-field"><input type="password" name="confirm" autocomplete="new-password" minlength="6" required aria-describedby="recovery-password-rules"><button type="button" class="password-toggle" data-password-toggle aria-label="Wachtwoord tonen" aria-pressed="false" title="Wachtwoord tonen"><svg class="password-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="password-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a15 15 0 0 1-3 3.6M6.2 6.2A18 18 0 0 0 2 12s3.6 7 10 7a11 11 0 0 0 4.1-.8"/></svg></button></span></label><div class="password-requirements" id="recovery-password-rules"><p class="password-requirements-title">Wachtwoordvereisten</p><ul data-password-rules aria-live="polite"></ul><p class="password-hint">Je nieuwe wachtwoord moet ook verschillen van je huidige wachtwoord. Dat wordt bij het opslaan gecontroleerd.</p></div><button class="button primary" type="submit">Wachtwoord opslaan</button></form><p id="recovery-status" role="status" aria-live="polite">Herstellink controleren…</p><p><a href="?wachtwoord=vergeten">Nieuwe herstellink aanvragen</a></p></section>
-<section id="pending" class="notice" hidden><h2>Account in behandeling</h2>
-<p>Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p><p><a href="./profiel/">Mijn accountgegevens</a></p></section>
+<section id="pending" class="notice" hidden><h2 id="pending-title">Account in behandeling</h2>
+<p id="pending-description">Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.</p><p><a href="./profiel/">Mijn accountgegevens</a></p></section>
 <section id="dashboard" hidden>
 <div class="section-header"><div><p class="eyebrow">Jouw competities</p><h2>Competitieoverzicht</h2></div><span class="tag" id="role-text"></span></div>
 <div class="admin-tools" style="display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:20px">
@@ -55,9 +55,10 @@
 <div id="competition-cards" class="cards"></div>
 <section id="optsch-play-calendar" hidden aria-label="Centrale speelkalender"></section>
 <section id="general-management-shortcut" class="admin-tools" hidden>
-  <div><p class="eyebrow">Algemeen OPTSCH-beheer</p><h2>Gastaccounts goedkeuren</h2>
-  <p>Barry, Jordi en Daniël kunnen gastaccounts toelaten als speler. Dit verleent geen extra competitiebeheerrechten.</p>
+  <div><p class="eyebrow">Algemeen OPTSCH-beheer</p><h2>Registraties beoordelen</h2>
+  <p>Barry, Jordi en Daniël kunnen gastaccounts goedkeuren of weigeren. Goedkeuring verleent geen extra competitiebeheerrechten.</p>
   <div id="pending-guests" class="guest-list">Gasten laden…</div>
+  <details><summary>Geweigerde registraties<span id="rejected-guest-count"></span></summary><div id="rejected-guests" class="guest-list">Geweigerde registraties laden…</div></details>
   <p id="guest-message" role="status" class="hint"></p></div>
   <a class="admin-link" href="./spelerbeheer/">Spelers koppelen aan registraties</a>
 </section>

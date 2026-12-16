@@ -113,7 +113,14 @@ async function load(){
     if(!await OPTSCHTerms.require(sb,returnUrl?'/?next='+encodeURIComponent(returnUrl):'/'))return;
     window.optschTestRoles?.mount(sb);
     const allowed=['admin','player'];
-    if(!profile||!allowed.includes(profile.role)){status('');show('pending');return;}
+    if(!profile||!allowed.includes(profile.role)){
+      const {data:registration,error:registrationError}=await sb.rpc('optsch_my_registration_status');
+      if(registrationError)throw registrationError;
+      const refused=registration==='rejected';
+      get('pending-title').textContent=refused?'Registratie geweigerd':'Account in behandeling';
+      get('pending-description').textContent=refused?'Een algemene OPTSCH-beheerder heeft je registratie geweigerd. Je hebt geen toegang tot de competities. Neem contact op met een beheerder als je hierover vragen hebt.':'Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.';
+      status('');show('pending');return;
+    }
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
     const {data:privacy,error:privacyError}=await sb.rpc('optsch_my_name_privacy');
     if(privacyError)throw privacyError;
@@ -182,18 +189,46 @@ async function stopThisBrowserPush(){
     localStorage.removeItem('optsch-push-account');
   }catch(e){console.warn('Browserpush afmelden mislukt',e.message);}
 }
-async function loadGuests(){
-  const target=get('pending-guests');
-  target.textContent='Gasten laden…';
-  const {data,error}=await sb.rpc('optsch_pending_verified_guests');
-  if(error){target.textContent='Gasten laden mislukt: '+error.message;return;}
-  if(!data?.length){target.textContent='Er zijn geen gasten die op goedkeuring wachten.';return;}
-  target.innerHTML=data.map(p=>
+function renderGuestRows(data,rejected=false){
+  return data.map(p=>
     '<div class="guest-row"><div><strong>'+escapeHtml(p.display_name||p.email||'Gast')+
-    '</strong><p>'+escapeHtml(p.email||'')+'</p></div>'+
-    '<button type="button" class="button primary" data-approve-guest="'+escapeHtml(p.id)+
-    '">Goedkeuren als speler</button></div>'
+    '</strong><p>'+escapeHtml(p.email||'')+'</p></div><div class="guest-actions">'+
+    (rejected?'<button type="button" class="button" data-reopen-guest="'+escapeHtml(p.id)+'">Opnieuw in behandeling</button>':
+      '<button type="button" class="button primary" data-approve-guest="'+escapeHtml(p.id)+'">Goedkeuren als speler</button>'+
+      '<button type="button" class="button guest-reject" data-reject-guest="'+escapeHtml(p.id)+'">Weigeren</button>')+
+    '</div></div>'
   ).join('');
+}
+async function loadGuests(){
+  const target=get('pending-guests'),refused=get('rejected-guests');
+  target.textContent='Gasten laden…';refused.textContent='Geweigerde registraties laden…';
+  const [pending,rejected]=await Promise.all([sb.rpc('optsch_pending_verified_guests'),sb.rpc('optsch_rejected_guests')]);
+  if(pending.error)target.textContent='Gasten laden mislukt: '+pending.error.message;
+  else if(!pending.data?.length)target.textContent='Er zijn geen gasten die op goedkeuring wachten.';
+  else target.innerHTML=renderGuestRows(pending.data);
+  if(rejected.error)refused.textContent='Geweigerde registraties laden mislukt: '+rejected.error.message;
+  else if(!rejected.data?.length)refused.textContent='Geen geweigerde registraties.';
+  else refused.innerHTML=renderGuestRows(rejected.data,true);
+  get('rejected-guest-count').textContent=rejected.data?.length?' ('+rejected.data.length+')':'';
+}
+const guestDecisions={
+  approve:{rpc:'optsch_approve_guest',question:'Dit gastaccount toelaten als OPTSCH-speler?',done:'Gast is goedgekeurd als speler.'},
+  reject:{rpc:'optsch_reject_guest',question:'Deze registratie weigeren? Het account krijgt geen toegang tot de competities. Je kunt de aanvraag later opnieuw in behandeling nemen.',done:'Registratie geweigerd.'},
+  reopen:{rpc:'optsch_reopen_guest',question:'Deze geweigerde registratie opnieuw in behandeling nemen? Het account krijgt pas toegang na goedkeuring.',done:'Registratie opnieuw in behandeling genomen.'}
+};
+async function decideGuest(event){
+  const button=event.target.closest('button[data-approve-guest],button[data-reject-guest],button[data-reopen-guest]');
+  if(!button||button.disabled)return;
+  const type=button.dataset.approveGuest?'approve':button.dataset.rejectGuest?'reject':'reopen';
+  const id=button.dataset.approveGuest||button.dataset.rejectGuest||button.dataset.reopenGuest;
+  const decision=guestDecisions[type];
+  if(!confirm(decision.question))return;
+  const buttons=button.closest('.guest-row').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+  try{
+    const {error}=await sb.rpc(decision.rpc,{p_guest_id:id});if(error)throw error;
+    get('guest-message').textContent=decision.done;await loadGuests();
+  }catch(error){get('guest-message').textContent='Actie mislukt: '+(error.message||'Probeer opnieuw.');}
+  finally{buttons.forEach(b=>b.disabled=false);}
 }
 async function start(){
   if(!window.supabase?.createClient){status('De inlogmodule kon niet worden geladen. Controleer de internetverbinding.');return;}
@@ -228,17 +263,8 @@ async function start(){
     }catch(error){get('login-error').textContent=error.message||'Inloggen mislukt.';}finally{button.disabled=false;}
   });
   get('logout').addEventListener('click',async()=>{await stopThisBrowserPush();await sb.auth.signOut();await load();});
-  get('pending-guests').addEventListener('click',async(event)=>{
-    const button=event.target.closest('button[data-approve-guest]');
-    if(!button||button.disabled)return;
-    const id=button.dataset.approveGuest;
-    if(!confirm('Dit gastaccount toelaten als OPTSCH-speler?'))return;
-    button.disabled=true;
-    const {error}=await sb.rpc('optsch_approve_guest',{p_guest_id:id});
-    if(error){get('guest-message').textContent='Goedkeuren mislukt: '+error.message;button.disabled=false;return;}
-    get('guest-message').textContent='Gast is goedgekeurd als speler.';
-    await loadGuests();
-  });
+  get('pending-guests').addEventListener('click',decideGuest);
+  get('rejected-guests').addEventListener('click',decideGuest);
   sb.auth.onAuthStateChange((event,session)=>{const uid=session?.user?.id||null;
     if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&uid!==currentId))setTimeout(()=>{void load();},0);
   });

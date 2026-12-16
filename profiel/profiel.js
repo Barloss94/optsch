@@ -241,6 +241,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const {data:profile,error}=await timeout(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
    if(error)throw error;
    if(!profile||!['admin','player'].includes(profile.role)){
+      const registration=await rpc('optsch_my_registration_status');
+      if(registration==='rejected'){$('registration-title').textContent='Registratie geweigerd';$('registration-description').textContent='Je registratie is geweigerd. Neem contact op met een beheerder als je hierover vragen hebt.';}
       $('status').textContent='';$('not-allowed').hidden=false;return;
    }
    const privacy=await rpc('optsch_my_name_privacy');

@@ -114,3 +114,20 @@ test('native verification, password changes and recovery are isolated in the loc
  assert.equal((await db.auth.updateUser({password:'Ef3!gh'})).error,null);
  reset();
 });
+
+test('registration refusal is reversible and does not grant access or permit linking',async()=>{
+ reset();const db=createClient();const guest={p_guest_id:'guest-demo'};
+ role('player');assert.ok((await db.rpc('optsch_reject_guest',guest)).error);
+ role('admin');assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,1);
+ assert.equal((await db.rpc('optsch_reject_guest',guest)).error,null);
+ assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,0);
+ assert.equal((await db.rpc('optsch_rejected_guests')).data[0].id,'guest-demo');
+ assert.equal((await db.rpc('optsch_unlinked_registered_accounts')).data.length,0);
+ assert.ok((await db.rpc('optsch_approve_guest',guest)).error);
+ assert.ok((await db.rpc('optsch_link_registered_player',{p_user_id:'guest-demo',p_player_id:5,p_approve:true})).error);
+ role('player');assert.ok((await db.rpc('optsch_reopen_guest',guest)).error);
+ role('admin');assert.equal((await db.rpc('optsch_reopen_guest',guest)).error,null);
+ assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,1);
+ assert.equal((await db.rpc('optsch_rejected_guests')).data.length,0);
+ reset();
+});

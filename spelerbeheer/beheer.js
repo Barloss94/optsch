@@ -35,7 +35,8 @@ async function loadChoices(){
 }
 async function loadAccounts(){
  if(!canGeneral)return;
- const rows=await rpc('optsch_unlinked_registered_accounts');
+ const [rows,pending]=await Promise.all([rpc('optsch_unlinked_registered_accounts'),rpc('optsch_pending_verified_guests')]);
+ const pendingIds=new Set(pending.map(p=>p.id));
  const el=$('account-rows');
  el.innerHTML=rows.length?rows.map(record=>
    '<article class="request-row" data-account="'+esc(record.id)+'">'+
@@ -45,7 +46,7 @@ async function loadAccounts(){
    '<div class="actions"><button type="button" class="secondary" data-link-account="'+esc(record.id)+'" '+
    'data-approve="'+(record.role==='viewer'?'true':'false')+'">'+
    (record.role==='viewer'?'Koppelen en gast goedkeuren':'Aan bestaande speler koppelen')+
-   '</button></div></article>'
+   '</button>'+(record.role==='viewer'&&pendingIds.has(record.id)?'<button type="button" class="secondary" style="border-color:#e08b8b;color:#ef9999" data-reject-account="'+esc(record.id)+'">Weigeren</button>':'')+'</div></article>'
  ).join(''):'<p class="empty">Er zijn geen websiteaccounts zonder centraal spelersprofiel.</p>';
 }
 async function loadExternal(source){
@@ -164,8 +165,16 @@ document.addEventListener('DOMContentLoaded',async()=>{
   catch(error){status(error.message||String(error),true);}
  });
  $('account-rows').addEventListener('click',async event=>{
-  const button=event.target.closest('button[data-link-account]');
+  const button=event.target.closest('button[data-link-account],button[data-reject-account]');
   if(!button||button.disabled||busy)return;
+  if(button.dataset.rejectAccount){
+   if(!window.confirm('Deze registratie weigeren? De gast krijgt geen toegang tot de competities. Je kunt de aanvraag later heropenen op de hoofdpagina.'))return;
+   busy=true;button.disabled=true;
+   try{await rpc('optsch_reject_guest',{p_guest_id:button.dataset.rejectAccount});await loadAll();status('Registratie geweigerd.');}
+   catch(error){status('Weigeren mislukt: '+(error.message||error),true);}
+   finally{busy=false;button.disabled=false;}
+   return;
+  }
   const row=button.closest('[data-account]');
   const id=row.querySelector('select.player-select').value;
   if(!id){status('Selecteer eerst het juiste spelersprofiel.',true);return;}
