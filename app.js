@@ -183,9 +183,7 @@ async function stopThisBrowserPush(){
 async function loadGuests(){
   const target=get('pending-guests');
   target.textContent='Gasten laden…';
-  const {data,error}=await sb.from('profiles')
-    .select('id,email,display_name,created_at')
-    .eq('role','viewer').order('created_at',{ascending:true});
+  const {data,error}=await sb.rpc('optsch_pending_verified_guests');
   if(error){target.textContent='Gasten laden mislukt: '+error.message;return;}
   if(!data?.length){target.textContent='Er zijn geen gasten die op goedkeuring wachten.';return;}
   target.innerHTML=data.map(p=>
