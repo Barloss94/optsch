@@ -1,6 +1,6 @@
 'use strict';
 import {createClient} from '@supabase/supabase-js';
-import {draftSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules,maximumOscQualificationDays} from './calendar.mjs';
+import {draftSettings,generateSchedule,validateSchedule,eventLabel,diffDays,applyRankingRoundRules,maximumOscQualificationDays,planningWindow} from './calendar.mjs';
 
 const sb=createClient('https://lnlaqrljtwrxtfsyotnn.supabase.co','sb_publishable_wXilWOoEC4fEBswRNtnWAw_MRQ0AooI');
 const $=id=>document.getElementById(id);
@@ -38,6 +38,7 @@ function loadValues(){
  $('ranking-summary').textContent=(cfg.ranking.round_count??34)+' voorrondes · beste '+cfg.ranking.best_results_count+' resultaten · '+(cfg.ranking.periods?.length??0)+' periodes';
  $('osc-summary').textContent=maximumOscQualificationDays(cfg.osc.max_players??63)+' gereserveerde kwalificatiedagen · maximaal '+cfg.osc.max_players+' deelnemers';
  $('cup-summary').textContent='Voorsteldatum: 7 dagen na de Rankingfinale. De gekwalificeerde spelers bepalen de speeldag via de Supercup-app.';
+ if(globalThis.OPTSCHMockClient){for(const [m,id] of [['ranking','ranking-summary'],['osc','osc-summary'],['supercup','cup-summary']]){const w=planningWindow(current.year,cfg,m);$(id).textContent+=' · Speelperiode: '+w.start+' t/m '+w.end;}}
  $('cycle-start').value=cfg.calendar.cycle_start;
  $('summer-start').value=cfg.calendar.summer_start;
  $('summer-end').value=cfg.calendar.summer_end;
