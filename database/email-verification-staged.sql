@@ -8,7 +8,7 @@ INSERT INTO optsch_email_security.key_material(singleton,secret) VALUES (true,ex
 CREATE TABLE optsch_email_security.challenges (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
- session_id uuid NOT NULL REFERENCES auth.sessions(id) ON DELETE CASCADE,
+ session_id uuid NOT NULL, -- Keep quota history across logout; session validity is checked separately.
  email text NOT NULL,
  code_mac bytea NOT NULL,
  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
