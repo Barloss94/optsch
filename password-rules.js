@@ -1,10 +1,13 @@
 (function(root){
 'use strict';
 const SYMBOLS="!@#$%^&*()_+-=[]{};'\\:\"|<>?,./`~";
-const MIN_LENGTH=8;
+const MIN_LENGTH=6;
 function checks(password='',confirmation=null,current=null){
  const rules=[
-  {id:'length',label:'Minimaal 8 tekens',ok:password.length>=MIN_LENGTH,error:'Je wachtwoord moet minimaal 8 tekens bevatten.'},
+  {id:'length',label:'Minimaal 6 tekens',ok:password.length>=MIN_LENGTH,error:'Je wachtwoord moet minimaal 6 tekens bevatten.'},
+  {id:'lower',label:'Minimaal één kleine letter',ok:/[a-z]/.test(password),error:'Gebruik minimaal één kleine letter.'},
+  {id:'upper',label:'Minimaal één hoofdletter',ok:/[A-Z]/.test(password),error:'Gebruik minimaal één hoofdletter.'},
+  {id:'digit',label:'Minimaal één cijfer',ok:/[0-9]/.test(password),error:'Gebruik minimaal één cijfer.'},
   {id:'symbol',label:'Minimaal één leesteken of speciaal teken (bijv. ! ? @ #)',ok:[...password].some(c=>SYMBOLS.includes(c)),error:'Je wachtwoord moet minimaal één leesteken of speciaal teken bevatten, bijvoorbeeld !, ? of @.'}
  ];
  if(confirmation!==null)rules.push({id:'match',label:'Beide wachtwoorden komen overeen',ok:password.length>0&&password===confirmation,error:'De twee wachtwoorden komen niet overeen.'});
