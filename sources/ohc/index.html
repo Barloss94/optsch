@@ -498,7 +498,7 @@ function registrationBanner(){
 function load(){return structuredClone(DEFAULT)}
 let data=load();let tab=location.hash.slice(1)||'overzicht';let editPlayer=null;
 const $=(id)=>document.getElementById(id);
-function save(){if(!isAdmin){notify('Je hebt geen beheerrechten.');return Promise.resolve(false)}ensureRoundSettings();const snapshot=structuredClone(data),token=mutationToken;saveQueue=saveQueue.catch(()=>false).then(async()=>{if(token!==mutationToken)return false;const response=await sb.rpc('ohc_save_state',{p_event_id:eventId,p_expected_version:currentVersion,p_state:snapshot});if(response.error){mutationToken++;await fetchPrivate();notify('Niet opgeslagen: '+response.error.message);render();return false}currentVersion=Number(response.data);return true});return saveQueue}
+function save(){if(!isAdmin){notify('Je hebt geen beheerrechten.');return Promise.resolve(false)}ensureRoundSettings();const snapshot=structuredClone(data),token=mutationToken;saveQueue=saveQueue.catch(()=>false).then(async()=>{if(token!==mutationToken)return false;let response;try{const {guardedRpc}=await import('../email-action.js');response=await guardedRpc(sb,'ohc_save_state',{p_event_id:eventId,p_expected_version:currentVersion,p_state:snapshot});}catch(error){response={error};}if(response.error){mutationToken++;await fetchPrivate();notify('Niet opgeslagen: '+response.error.message);render();return false}currentVersion=Number(response.data);return true});return saveQueue}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function player(id){return data.players.find(p=>p.id===id)}
 function participantNumber(id){const index=data.players.findIndex(p=>p.id===id);return index<0?null:index+1}
@@ -1671,7 +1671,7 @@ async function resetCurrentTournament(){
  if(prompt('Let op: alle huidige OHC-gegevens inclusief spelers verdwijnen definitief. Er wordt GEEN archief gemaakt.\n\nTyp RESET om te bevestigen:')!=='RESET')return;
  if(!confirm('Definitief het volledige actieve toernooi resetten? Deze actie kan niet ongedaan worden gemaakt.'))return;
  await saveQueue.catch(()=>false);
- const response=await sb.rpc('ohc_reset_current',{p_event_id:eventId,p_expected_version:currentVersion});
+ let response;try{const {guardedRpc}=await import('../email-action.js');response=await guardedRpc(sb,'ohc_reset_current',{p_event_id:eventId,p_expected_version:currentVersion});}catch(error){response={error};}
  if(response.error){notify('Reset mislukt: '+response.error.message);await fetchPublic();await fetchPrivate();render();return}
  currentVersion=Number(response.data);
  try{await refreshCurrentAfterLifecycle();notify('Het actieve toernooi is volledig leeggemaakt.')}catch(e){notify('Reset is opgeslagen, maar het verversen mislukte: '+e.message)}
@@ -1682,9 +1682,9 @@ async function archiveAndStartNew(){
  if(!title||title.length>100){notify('Voer een archiefnaam van maximaal 100 tekens in.');return}
  if(!confirm('Het huidige toernooi archiveren als "'+title+'" en een nieuwe, volledig lege competitie starten?\n\nSpelers, uitslagen, loting en speeldata van dit toernooi blijven alleen in het archief bestaan.'))return;
  await saveQueue.catch(()=>false);
- const response=await sb.rpc('ohc_archive_and_start_new',{
+ let response;try{const {guardedRpc}=await import('../email-action.js');response=await guardedRpc(sb,'ohc_archive_and_start_new',{
   p_event_id:eventId,p_expected_version:currentVersion,p_archive_title:title
- });
+ });}catch(error){response={error};}
  if(response.error){notify('Archiveren mislukt: '+response.error.message);await fetchPublic();await fetchPrivate();render();return}
  currentVersion=Number(response.data?.version||currentVersion+1);
  try{await refreshCurrentAfterLifecycle();notify('Toernooi gearchiveerd. De nieuwe competitie is helemaal leeg.')}catch(e){notify('Archiveren is opgeslagen, maar het verversen mislukte: '+e.message)}
