@@ -8,6 +8,12 @@ function validName(value,last=false){
  const pattern=last?/^['’]?\p{L}+(?:['’-]\p{L}+)*(?: ['’]?\p{L}+(?:['’-]\p{L}+)*)*$/u:/^\p{L}+(?:['’-]\p{L}+)*(?: \p{L}+(?:['’-]\p{L}+)*)*$/u;
  return name.length>=2&&pattern.test(name)&&name.split(/[\s-]+/).every(t=>t.length>=2)&&(!last||!/(^|\s)(vd|v\/d|vdr)(\s|$)/i.test(name));
 }
+function optionalPokerrrr2Id(values){
+ const tag=String(values.get('pokerrrr2_id')||'').trim();
+ if(!tag)return null;
+ if(!/^#?[A-Za-z0-9]{5}$/.test(tag))throw Error('Vul een geldig Pokerrrr2-ID in, bijvoorbeeld #ABCDE, of laat het veld leeg.');
+ return '#'+tag.replace(/^#/,'').toUpperCase();
+}
 function registrationPayload(values,redirect,requiredVersion='1.0',privacyVersion='1.0'){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim(),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
  if(!validName(first)||!validName(last,true)||first.length>80||last.length>100)throw Error('Vul je volledige voor- en achternaam in, zonder afkortingen.');
@@ -16,14 +22,15 @@ function registrationPayload(values,redirect,requiredVersion='1.0',privacyVersio
  if(validation)throw Error(validation);
  if(values.get('terms_accepted')!=='yes')throw Error('Ga akkoord met de algemene voorwaarden om te registreren.');
  if(values.get('privacy_acknowledged')!=='yes')throw Error('Bevestig kennisname van het privacystatement om te registreren.');
- return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last,optsch_terms_version:requiredVersion,optsch_privacy_version:privacyVersion}}};
+ const tag=optionalPokerrrr2Id(values);
+ return {email,password,options:{emailRedirectTo:redirect,data:{first_name:first,last_name:last,display_name:first+' '+last,optsch_terms_version:requiredVersion,optsch_privacy_version:privacyVersion,...(tag?{optsch_pokerrrr2_id:tag}:{})}}};
 }
 function reRegistrationPayload(values,requiredVersion='1.0',privacyVersion='1.0'){
  const first=String(values.get('first_name')||'').trim(),last=String(values.get('last_name')||'').trim();
  if(!validName(first)||!validName(last,true)||first.length>80||last.length>100)throw Error('Vul je volledige voor- en achternaam in, zonder afkortingen.');
  if(values.get('terms_accepted')!=='yes')throw Error('Ga akkoord met de algemene voorwaarden om je opnieuw te registreren.');
  if(values.get('privacy_acknowledged')!=='yes')throw Error('Bevestig kennisname van het privacystatement om je opnieuw te registreren.');
- return {p_first_name:first,p_last_name:last,p_terms_version:requiredVersion,p_privacy_version:privacyVersion};
+ return {p_first_name:first,p_last_name:last,p_terms_version:requiredVersion,p_privacy_version:privacyVersion,p_pokerrrr2_id:optionalPokerrrr2Id(values)};
 }
 function registrationError(error){
  const code=error?.code;
@@ -63,6 +70,11 @@ async function start(){
   button.textContent='Opnieuw registreren';
   document.querySelector('.registration-link').hidden=true;
  }
+ const helpToggle=$('pokerrrr2-help-toggle'),help=$('pokerrrr2-help');
+ helpToggle.addEventListener('click',()=>{
+  help.hidden=!help.hidden;
+  helpToggle.setAttribute('aria-expanded',String(!help.hidden));
+ });
  status.hidden=true;form.hidden=false;
  let busy=false,confirmationEmail='',lastConfirmationSent=0;
  const resend=$('resend-confirmation');

@@ -20,8 +20,9 @@ async function rpc(name,args={}){
  if(error)throw error;
  return data;
 }
-function optionList(selected='',allowAccounts=false){
- let results=choices.filter(p=>p.name!=='Cashgame-deelnemer'&&(allowAccounts||!p.has_account));
+function optionList(selected='',allowAccounts=false,suggested=null){
+ const results=choices.filter(p=>p.name!=='Cashgame-deelnemer'&&(allowAccounts||!p.has_account));
+ if(suggested?.id===selected&&!results.some(p=>p.id===selected))results.unshift(suggested);
  return '<option value="">Selecteer het gecontroleerde spelersprofiel…</option>'+
    results.map(p=>{
 
@@ -29,6 +30,15 @@ function optionList(selected='',allowAccounts=false){
      return '<option value="'+esc(p.id)+'"'+(selected===p.id?' selected':'')+'>'+
        esc(p.name+sources)+'</option>';
    }).join('');
+}
+function registrationMatchHint(record){
+ switch(record.pokerrrr2_match){
+  case 'matched':return 'Voorgesteld op basis van het Pokerrrr2-ID. Controleer het profiel vóór je bevestigt.';
+  case 'ambiguous':return 'Dit ID komt bij meerdere spelers voor. Controleer welk profiel bij de aanvraag hoort.';
+  case 'unavailable':return 'Het gevonden profiel is niet beschikbaar voor koppeling. Controleer de aanvraag.';
+  case 'unknown':return 'Geen speler gevonden met dit Pokerrrr2-ID.';
+  default:return '';
+ }
 }
 async function loadChoices(){
  choices=await rpc('optsch_player_link_choices',{p_search:$('search-player').value.trim()||null});
@@ -38,16 +48,22 @@ async function loadAccounts(){
  const [rows,pending]=await Promise.all([rpc('optsch_unlinked_registered_accounts'),rpc('optsch_pending_verified_guests')]);
  const pendingIds=new Set(pending.map(p=>p.id));
  const el=$('account-rows');
- el.innerHTML=rows.length?rows.map(record=>
+ el.innerHTML=rows.length?rows.map(record=>{
+  const suggestion=record.suggested_player;
+  const hint=registrationMatchHint(record);
+  return (
    '<article class="request-row" data-account="'+esc(record.id)+'">'+
    '<strong>'+esc(record.name||record.email)+'</strong>'+
    '<p class="muted tiny">'+esc(record.email||'')+' · '+esc(record.role==='viewer'?'Gast (wacht op akkoord)':'Speler (nog niet gekoppeld)')+'</p>'+
-   '<label>Bijbehorend OPTSCH-profiel<select class="player-select">'+optionList()+'</select></label>'+
+   (record.pokerrrr2_id?'<p class="muted tiny">Opgegeven Pokerrrr2-ID: '+esc(record.pokerrrr2_id)+'</p>':'')+
+   (hint?'<p class="muted tiny">'+esc(hint)+'</p>':'')+
+   '<label>Bijbehorend OPTSCH-profiel<select class="player-select">'+optionList(suggestion?.id,false,suggestion)+'</select></label>'+
    '<div class="actions"><button type="button" class="secondary" data-link-account="'+esc(record.id)+'" '+
    'data-approve="'+(record.role==='viewer'?'true':'false')+'">'+
    (record.role==='viewer'?'Koppelen en gast goedkeuren':'Aan bestaande speler koppelen')+
    '</button>'+(record.role==='viewer'&&pendingIds.has(record.id)?'<button type="button" class="secondary" style="border-color:#e08b8b;color:#ef9999" data-reject-account="'+esc(record.id)+'">Weigeren</button>':'')+'</div></article>'
- ).join(''):'<p class="empty">Er zijn geen websiteaccounts zonder centraal spelersprofiel.</p>';
+  );
+ }).join(''):'<p class="empty">Er zijn geen websiteaccounts zonder centraal spelersprofiel.</p>';
 }
 async function loadExternal(source){
  const el=$('ohc-rows');

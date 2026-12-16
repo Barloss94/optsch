@@ -135,3 +135,24 @@ test('registration refusal removes the profile and requires player resubmission'
  assert.equal((await db.from('profiles').select('*').eq('id','00000000-0000-4000-8000-000000000001').maybeSingle()).data.display_name,'Nieuwe Speler');
  reset();
 });
+
+test('submitted Pokerrrr2 ID suggests a profile after email confirmation and requires approval',async()=>{
+ reset();const db=createClient();await db.auth.signOut();
+ const email='ranking@example.invalid';
+ assert.equal((await db.auth.signUp({email,password:'Ab1!cd',options:{data:{display_name:'Test Speler',optsch_pokerrrr2_id:'#ABC12'}}})).error,null);
+ role('admin');
+ assert.equal((await db.rpc('optsch_unlinked_registered_accounts')).data[0].pokerrrr2_id,null);
+ assert.equal((await db.rpc('optsch_unlinked_registered_accounts')).data[0].suggested_player,null);
+ global.OPTSCHMockClient.confirmDemoMail();
+ role('player');assert.ok((await db.rpc('optsch_unlinked_registered_accounts')).error);
+ role('admin');
+ const [request]=(await db.rpc('optsch_unlinked_registered_accounts')).data;
+ assert.equal(request.email,email);
+ assert.equal(request.pokerrrr2_id,'#ABC12');
+ assert.equal(request.pokerrrr2_match,'matched');
+ assert.equal(request.suggested_player.id,5);
+ assert.equal(state().guestLinked,undefined);
+ assert.equal((await db.rpc('optsch_link_registered_player',{p_user_id:request.id,p_player_id:request.suggested_player.id,p_approve:true})).error,null);
+ assert.deepEqual((await db.rpc('optsch_unlinked_registered_accounts')).data,[]);
+ reset();
+});

@@ -20,7 +20,18 @@ test('Configured six-character minimum and all four character groups',()=>{asser
 
 test('Re-registration creates only a fresh profile request and does not ask for a second password',()=>{
  const payload=reRegistrationPayload(make({password:'',confirm_password:''}),'2.0','1.1');
- assert.deepEqual(payload,{p_first_name:'Jan',p_last_name:'de Test',p_terms_version:'2.0',p_privacy_version:'1.1'});
+ assert.deepEqual(payload,{p_first_name:'Jan',p_last_name:'de Test',p_terms_version:'2.0',p_privacy_version:'1.1',p_pokerrrr2_id:null});
  assert.throws(()=>reRegistrationPayload(make({first_name:'D.'})));
  assert.throws(()=>reRegistrationPayload(make({terms_accepted:'no'})),/algemene voorwaarden/);
+});
+
+test('Optional Pokerrrr2 ID is normalized in both registration paths',()=>{
+ for(const tag of [' ab12c ','#ab12c']){
+  assert.equal(registrationPayload(make({pokerrrr2_id:tag}),'https://optsch.eu/').options.data.optsch_pokerrrr2_id,'#AB12C');
+  assert.equal(reRegistrationPayload(make({pokerrrr2_id:tag})).p_pokerrrr2_id,'#AB12C');
+ }
+ for(const tag of ['#AB12','#ABC DEF','#ABCDE,#12345','ß1234']){
+  assert.throws(()=>registrationPayload(make({pokerrrr2_id:tag}),'https://optsch.eu/'),/Pokerrrr2-ID/);
+  assert.throws(()=>reRegistrationPayload(make({pokerrrr2_id:tag})),/Pokerrrr2-ID/);
+ }
 });
