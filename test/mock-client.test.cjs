@@ -81,3 +81,12 @@ test('C-game financial demo operations and extra Supercup results',async()=>{
  assert.equal((await run('optsch_supercup_extra_results',{p_edition_id:3})).results.length,3);
  assert.equal(state().tables.supercup_qualifiers.find(q=>q.qualification==='extra_demo').player_id,8);
 });
+
+
+test('demo rejects calendar dates outside the configured competition window',async()=>{
+ reset();const db=createClient();const settings={ranking:{play_start_date:'2027-02-01',play_end_date:'2027-11-27'},osc:{play_start_date:'2027-03-01',play_end_date:'2027-11-20'},supercup:{play_start_date:'2027-12-03',play_end_date:'2027-12-07'}};
+ assert.ok((await db.rpc('optsch_save_joint_plan_checked',{p_year:2027,p_settings:settings,p_calendar:[{type:'ranking',date:'2027-01-30'}]})).error);
+ assert.equal((await db.rpc('optsch_save_joint_plan_checked',{p_year:2027,p_settings:settings,p_calendar:[]})).error,null);
+ assert.ok((await db.rpc('optsch_supercup_reschedule',{p_date:'2027-12-09'})).error);
+ assert.equal((await db.rpc('optsch_supercup_reschedule',{p_date:'2027-12-06'})).error,null);
+});
