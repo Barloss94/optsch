@@ -9,7 +9,7 @@ const hints={admin_ranking_missing:'uur na speeldatum',admin_finale_deadline:'uu
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const belongs=c=>c.startsWith(module+'_')||c.startsWith('admin_'+module+'_')||c==='admin_alias_'+module||c==='admin_link_'+module||(module==='ranking'&&c.startsWith('admin_finale_'));
 const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),12000);})]).finally(()=>clearTimeout(t));};
-let sb,panel,content,status,loaded=false,busy=false,authorized=false,settingsMode='general';
+let sb,panel,content,status,loaded=false,busy=false,loading=false,authorized=false,settingsMode='general';
 let savedSeasonInputs=null;
 function seasonInputsChanged(){try{return savedSeasonInputs!==JSON.stringify(readSeasonFields(panel));}catch{return true;}}
 function applySettingsMode(){if(!content)return;for(const part of content.querySelectorAll('[data-settings-part]'))part.hidden=part.dataset.settingsPart!==settingsMode;}
@@ -150,7 +150,8 @@ function readSeasonFields(root){
  return values;
 }
 async function load(){
- if(busy)return;
+ if(busy||loading)return;
+ loading=true;
  message('Instellingen laden…');
  try{
   if(!sb){
@@ -176,7 +177,7 @@ async function load(){
   }
   content.insertAdjacentHTML('beforeend','<p class="opt-muted">Persoonlijke spelersmeldingen en browserpush beheer je via <a href="'+e(new URL('profiel/#meldingsinstellingen',base).href)+'">Mijn spelersprofiel</a>.</p>');
   loaded=true;message('');
- }catch(err){message('Instellingen laden mislukt: '+(err.message||err),true);}
+ }catch(err){message('Instellingen laden mislukt: '+(err.message||err),true);}finally{loading=false;}
 }
 function mount(){
  if(document.getElementById('optsch-competition-settings'))return;
