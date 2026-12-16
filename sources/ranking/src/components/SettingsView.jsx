@@ -132,6 +132,8 @@ function FinalePayoutSettings({season,onSettingsChanged}) {
   if(!valid||busy)return;
   setBusy(true);setMessage('');
   try{
+   const {verifyEmailAction}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);
+   await verifyEmailAction(supabase,'change_prizes',{},'Finaleprijzen aanpassen.',2);
    const {error}=await supabase.rpc('optsch_set_ranking_final_payout',{p_season_id:season.id,p_percentages:numbers,p_expected_rules:season.variable_rules??null});
    if(error)throw error;
    setMessage('Finaleverdeling opgeslagen.');await onSettingsChanged?.();
