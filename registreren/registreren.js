@@ -42,7 +42,16 @@ async function start(){
   OPTSCHPrivacyStatement.renderRelease(privacyRelease,$('register-privacy-link'),$('register-privacy-release'));
  }catch{status.textContent='Je sessie kon niet worden gecontroleerd. Vernieuw de pagina.';return;}
  status.hidden=true;form.hidden=false;
- let busy=false;
+ let busy=false,confirmationEmail='',lastConfirmationSent=0;
+ const resend=$('resend-confirmation');
+ resend.addEventListener('click',async()=>{
+   if(!confirmationEmail||resend.disabled)return;
+   if(Date.now()-lastConfirmationSent<60000){$('resend-status').textContent='Wacht minstens één minuut voordat je een nieuwe bevestigingsmail aanvraagt.';return;}
+   resend.disabled=true;
+   try{const {error}=await sb.auth.resend({type:'signup',email:confirmationEmail,options:{emailRedirectTo:home}});if(error)throw error;
+   lastConfirmationSent=Date.now();$('resend-status').textContent='Als de registratie nog bevestigd moet worden, is een nieuwe bevestigingsmail aangevraagd. Controleer ook je spammap.';}
+   catch(error){$('resend-status').textContent=registrationError(error);}finally{resend.disabled=false;}
+ });
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(busy)return;errorBox.textContent='';
   let payload;try{payload=registrationPayload(new FormData(form),home,release.acceptance_version,privacyRelease.version);}catch(error){errorBox.textContent=error.message;return;}
@@ -54,10 +63,11 @@ async function start(){
    if(latestPrivacy.version!==privacyRelease.version){privacyRelease=latestPrivacy;OPTSCHPrivacyStatement.renderRelease(privacyRelease,$('register-privacy-link'),$('register-privacy-release'));form.elements.privacy_acknowledged.checked=false;errorBox.textContent='Het privacystatement is gewijzigd. Bekijk de actuele versie en bevestig opnieuw.';return;}
    const {data,error}=await sb.auth.signUp(payload);
    if(error)throw error;
-   if(data?.session){location.replace(home);return;}
+   if(data?.session){await sb.auth.signOut({scope:'local'});throw Error('E-mailbevestiging is niet actief. Neem contact op met een beheerder.');}
+   confirmationEmail=payload.email;lastConfirmationSent=Date.now();
    form.reset();form.hidden=true;$('register-complete').hidden=false;
-   $('register-next').textContent='Controleer je inbox en spammap voor een eventuele bevestigingsmail. Bevestig je e-mailadres als daarom wordt gevraagd. Heb je al een account, log dan in. Nieuwe gastaccounts moeten eerst door een beheerder worden goedgekeurd.';
-  }catch(error){errorBox.textContent=registrationError(error);}
+   $('register-next').textContent='Controleer je inbox en spammap en bevestig je e-mailadres via de bevestigingsmail. Pas daarna kun je inloggen en kan een beheerder je gastaccount goedkeuren. Heb je al een account, log dan in.';
+  }catch(error){errorBox.textContent=error?.message==='E-mailbevestiging is niet actief. Neem contact op met een beheerder.'?error.message:registrationError(error);}
   finally{busy=false;button.disabled=false;button.textContent='Registreren';}
  });
 }
