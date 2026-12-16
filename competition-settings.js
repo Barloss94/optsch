@@ -13,7 +13,7 @@ let sb,panel,content,status,loaded=false,busy=false,loading=false,authorized=fal
 let savedSeasonInputs=null;
 function seasonInputsChanged(){try{return savedSeasonInputs!==JSON.stringify(readSeasonFields(panel));}catch{return true;}}
 function applySettingsMode(){if(!content)return;for(const part of content.querySelectorAll('[data-settings-part]'))part.hidden=part.dataset.settingsPart!==settingsMode;}
-async function rpc(name,args={}){const {data,error}=await timeout(sb.rpc(name,args));if(error)throw error;return data;}
+async function rpc(name,args={}){let result;if(['optsch_save_competition_season_draft','optsch_save_joint_plan_checked'].includes(name)){const {guardedRpc}=await import(new URL('email-action.js',base).href);result=await guardedRpc(sb,name,args);}else result=await timeout(sb.rpc(name,args));const {data,error}=result;if(error)throw error;return data;}
 function message(v,error=false){status.textContent=v;status.classList.toggle('error',error);}
 function options(rows,selected=''){return '<option value="">Selecteer na controle…</option>'+rows.map(r=>'<option value="'+e(r.id)+'" '+(r.id===selected?'selected':'')+'>'+e(r.name+(r.event?' · '+r.event:''))+'</option>').join('');}
 function section(title,html){return '<section class="opt-settings-section"><h3>'+e(title)+'</h3>'+html+'</section>';}
