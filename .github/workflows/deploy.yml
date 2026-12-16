@@ -134,7 +134,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp index.html app.css app.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css play-calendar.js play-calendar.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
+          cp index.html app.css app.js email-action.js terms.js password-rules.js password-rules.css password-visibility.js password-visibility.css test-roles.js optsch-nav.js competition-settings.js competition-settings.css play-calendar.js play-calendar.css sw.js manifest.webmanifest optsch-icon.svg optsch-logo.png optsch-theme.css dist/
           cp -R registreren dist/registreren
           rm dist/registreren/registreren.test.cjs
           cp -R meldingen dist/meldingen
