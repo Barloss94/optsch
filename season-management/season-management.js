@@ -295,6 +295,8 @@ async function save(){
  busy=true;
  $('save-plan').disabled=true;$('activate').disabled=true;
  try{
+   const {verifyEmailAction}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);
+   await verifyEmailAction(sb,'change_final_calendar',{},'Gezamenlijke kalender en instellingen aanpassen.',2);
    const {data,error}=await timeout(sb.rpc('optsch_save_joint_plan_checked',{
      p_year:current.year,p_settings:current.settings,p_calendar:current.calendar,p_revision:current.revision??null
    }));
@@ -352,6 +354,8 @@ async function archive(){
  busy=true;
  $('archive-joint').disabled=true;
  try{
+   const {verifyEmailAction}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);
+   await verifyEmailAction(sb,'optsch_archive_joint_plan',{p_year:year},'Seizoen '+year+' definitief afsluiten.');
    const {error}=await timeout(sb.rpc('optsch_archive_joint_plan',{p_year:year}));
    if(error)throw error;
    await loadPlans(year);
