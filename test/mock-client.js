@@ -2,7 +2,7 @@
 (function(g){
 'use strict';
 const KEY='optsch-full-demo-v2',uid='00000000-0000-4000-8000-000000000001',now=()=>new Date().toISOString(),id=()=>crypto.randomUUID(),date=(n=0)=>new Date(Date.now()+n*86400000).toISOString(),day=n=>date(n).slice(0,10),clone=x=>structuredClone(x);
-const roles=['admin','player','viewer','general','ranking','ranking_results','osc','ohc','supercup','season_approver','cashgame'];
+const roles=['admin','player','viewer','rejected','general','ranking','ranking_results','osc','ohc','supercup','season_approver','cashgame'];
 const names=['Alex van Dijk','Robin Bos','Sam Visser','Noa Bakker','Kim de Vries','Jules Smit','Charlie Meijer','Riley Jansen','Dani van Leeuwen','Jamie Peters','Max Mulder','Bo van der Meer','Sacha Vos','Sky Hendriks','Jo de Groot','Liv Verhoeven','Pip van Gelder','Ari Brouwer','Isa de Wit','Tess van Dam','Mika Jacobs','Lou van den Berg','Jip de Graaf','Nikki Kok','Sven van Vliet','Luca Scholten','Ren van Loon','Dylan van Beek','Taylor Willems','Quinn Dekker','Nino van Rijn','Suze van der Wal'];
 const players=names.map((name,i)=>({id:i+1,player_id:i+1,preferred_name:name,display_name:name,name,naam:name,season_id:3,active:true,is_active:true}));
 const sources=['ranking','osc','ranking_period_1','ranking_period_2','ranking_period_3','ranking_period_4','ranking_finale'].map(key=>({key,label:key.replaceAll('_',' '),slots:1}));
@@ -29,7 +29,7 @@ const save=()=>localStorage.setItem(KEY,JSON.stringify(state));save();
 const ok=(data=null,count=null)=>({data:clone(data),error:null,count,status:200});
 const fail=message=>({data:null,error:{message,code:'DEMO_UNSUPPORTED'},status:400});
 const admin=c=>state.role==='admin'||state.role===c;
-const approved=()=>state.signed&&state.role!=='viewer';
+const approved=()=>state.signed&&!['viewer','rejected'].includes(state.role);
 const user=()=>state.signed?{id:uid,email:state.profile.email,role:'authenticated',new_email:state.pendingEmail||undefined,user_metadata:{display_name:state.profile.display_name}}:null;
 const session=()=>user()?{user:user(),access_token:'demo-only',refresh_token:'demo-only',expires_at:Math.floor(Date.now()/1000)+3600}:null;
 const profile=()=>({id:uid,...state.profile,role:state.role==='admin'?'admin':state.role==='viewer'?'viewer':'player',financial_stats_enabled:admin('ranking')});
@@ -49,7 +49,7 @@ function auth(temporary=false){
 const aliases={optsch_ranking_display_players:'players',optsch_ranking_display_round_results:'round_results',optsch_ranking_display_final_results:'final_results',optsch_ranking_team_event_players:'team_event_players',optsch_supercup_display_qualifiers:'supercup_qualifiers',ohc_archive_public:'ohc_archives'};
 function rows(table){
  switch(table){
- case 'profiles':return [profile(),{id:'guest-demo',email:'gast@example.invalid',display_name:'Nieuwe testgast',role:state.guestApproved?'player':'viewer',created_at:now()}];
+ case 'profiles':return [...(state.role==='rejected'?[]:[profile()]),...(state.guestRejected?[]:[{id:'guest-demo',email:'gast@example.invalid',display_name:'Nieuwe testgast',role:state.guestApproved?'player':'viewer',created_at:now()}])];
  case 'optsch_module_managers':return ['ranking','osc','ohc','supercup','cashgame'].filter(admin).map(module=>({user_id:uid,module}));
  case 'optsch_general_managers':return admin('general')?[{user_id:uid}]:[];
  case 'optsch_season_approvers':return (admin('season_approver')?['ranking','osc','ohc','supercup']:[]).map(competition=>({user_id:uid,competition}));
@@ -223,9 +223,9 @@ function rpc(name,a={}){
  case 'optsch_email_policy':return ok({mandatory:false,optional_enabled:false,verified:true});
  case 'optsch_pending_verified_guests':return admin('general')?ok(!state.guestApproved&&!state.guestRejected?[{id:'guest-demo',email:'gast@example.invalid',display_name:'Nieuwe testgast'}]:[]):fail('Geen beheerrechten');
  case 'optsch_rejected_guests':return admin('general')?ok(state.guestRejected?[{id:'guest-demo',email:'gast@example.invalid',display_name:'Nieuwe testgast',rejected_at:state.guestRejected}]:[]):fail('Geen beheerrechten');
- case 'optsch_my_registration_status':return ok(state.role==='viewer'?'pending':'approved');
+ case 'optsch_my_registration_status':return ok(state.role==='rejected'?'rejected':state.role==='viewer'?'pending':'approved');
  case 'optsch_reject_guest':if(!admin('general')||a.p_guest_id!=='guest-demo'||state.guestApproved||state.guestLinked)return fail('Registratie kan niet worden geweigerd');state.guestRejected=now();save();return ok(true);
- case 'optsch_reopen_guest':if(!admin('general')||a.p_guest_id!=='guest-demo'||!state.guestRejected)return fail('Registratie kan niet worden heropend');delete state.guestRejected;save();return ok(true);
+ case 'optsch_resubmit_registration':if(state.role!=='rejected')return fail('Dit account heeft geen geweigerde registratie');state.profile.first_name=a.p_first_name;state.profile.last_name=a.p_last_name;state.profile.display_name=a.p_first_name+' '+a.p_last_name;state.role='viewer';state.terms=true;state.privacy=true;save();return ok(true);
  case 'optsch_approve_guest':if(!admin('general')||state.guestRejected||a.p_guest_id!=='guest-demo')return fail('Geen beheerrechten of registratie geweigerd');state.guestApproved=true;break;
  case 'optsch_competition_season_draft':{const p=(t.optsch_joint_season_plans||[]).find(p=>p.status==='concept');return ok({next_year:2027,can_create:admin('admin'),draft:p?{year:p.year,revision:p.revision,settings:p.settings[c]}:null})}
  case 'optsch_save_joint_plan_checked':{if(!admin('admin'))return fail('Geen beheerrechten');const err=planningError(a.p_settings,a.p_calendar,a.p_year);if(err)return fail(err);let plan=(t.optsch_joint_season_plans||=[]).find(p=>p.year===a.p_year);if(!plan){plan={id:id(),year:a.p_year,status:'concept',revision:0};t.optsch_joint_season_plans.push(plan)}Object.assign(plan,{settings:a.p_settings,calendar:a.p_calendar,revision:plan.revision+1});state.approvals={};out={id:plan.id,revision:plan.revision};break}

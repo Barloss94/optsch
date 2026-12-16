@@ -168,9 +168,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const button=event.target.closest('button[data-link-account],button[data-reject-account]');
   if(!button||button.disabled||busy)return;
   if(button.dataset.rejectAccount){
-   if(!window.confirm('Deze registratie weigeren? De gast krijgt geen toegang tot de competities. Je kunt de aanvraag later heropenen op de hoofdpagina.'))return;
+   if(!window.confirm('Deze registratie weigeren? Het spelersprofiel wordt verwijderd. De speler moet daarna zelf opnieuw registreren om een nieuwe aanvraag in te dienen.'))return;
    busy=true;button.disabled=true;
-   try{await rpc('optsch_reject_guest',{p_guest_id:button.dataset.rejectAccount});await loadAll();status('Registratie geweigerd.');}
+   try{await rpc('optsch_reject_guest',{p_guest_id:button.dataset.rejectAccount});await loadAll();status('Registratie geweigerd en spelersprofiel verwijderd.');}
    catch(error){status('Weigeren mislukt: '+(error.message||error),true);}
    finally{busy=false;button.disabled=false;}
    return;

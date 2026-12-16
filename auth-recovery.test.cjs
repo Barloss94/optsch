@@ -21,13 +21,14 @@ test('central return only permits same-origin OSC and OHC pages',()=>{
  for(const value of ['https://evil.example/osc/','//evil.example/ohc/','javascript:alert(1)','/ranking/','/osc/../','/osc/other','https://user@optsch.eu/ohc/'])assert.equal(next(value),null,value);
 });
 
-test('registration buttons escape user content and allow refusal and reopening',()=>{
+test('registration buttons escape user content and make refusal final for the removed profile',()=>{
  const guest={id:'guest-1',display_name:'<script>test</script>',email:'guest@example.invalid'};
  const pending=context.renderGuestRows([guest]);
  assert.match(pending,/data-approve-guest="guest-1"/);
  assert.match(pending,/data-reject-guest="guest-1"/);
  assert.doesNotMatch(pending,/<script>/);
  const rejected=context.renderGuestRows([guest],true);
- assert.match(rejected,/data-reopen-guest="guest-1"/);
+ assert.match(rejected,/Profiel verwijderd/);
  assert.doesNotMatch(rejected,/data-approve-guest/);
+ assert.doesNotMatch(rejected,/data-reopen-guest/);
 });

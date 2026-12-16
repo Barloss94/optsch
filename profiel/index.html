@@ -4,7 +4,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="./profiel.css?v=avengers1">
 <script defer src="../optsch-supabase.js?v=3"></script>
-<script defer src="./profiel.js?v=14-registration"></script>
+<script defer src="./profiel.js?v=15-rejected-profile"></script>
 <link rel="icon" type="image/png" href="../optsch-logo.png">
 <link rel="stylesheet" href="../optsch-theme.css?v=1">
 </head><body class="optsch-central">
@@ -16,7 +16,7 @@
 <p id="status" role="status">Profiel controleren…</p><button id="retry-profile" class="secondary" type="button" onclick="location.reload()" hidden>Opnieuw proberen</button><script>window.setTimeout(function(){var s=document.getElementById("status");if(s.textContent==="Profiel controleren…"){s.textContent="Het profiel kon niet worden geladen. Probeer opnieuw.";document.getElementById("retry-profile").hidden=false;}},20000);</script>
 <section class="panel" id="not-allowed" hidden><h2 id="registration-title">Account in behandeling</h2>
 <p id="registration-description">Je kunt deze pagina gebruiken zodra Barry, Jordi of Daniël je OPTSCH-account heeft goedgekeurd.</p>
-<p><a href="./email-wijzigen.html">E-mailadres wijzigen</a> · <a href="./wachtwoord-wijzigen.html">Wachtwoord wijzigen</a> · <a href="./account-verwijderen.html">Account verwijderen</a></p><a href="../">Terug naar OPTSCH</a></section>
+<p id="rejected-registration-link" hidden><a class="primary" href="../registreren/?opnieuw=1">Opnieuw registreren</a></p><p><a href="./email-wijzigen.html">E-mailadres wijzigen</a> · <a href="./wachtwoord-wijzigen.html">Wachtwoord wijzigen</a> · <a href="./account-verwijderen.html">Account verwijderen</a></p><a href="../">Terug naar OPTSCH</a></section>
 <div id="workspace" hidden>
 
 <section class="panel">

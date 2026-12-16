@@ -1,16 +1,24 @@
--- Registration refusal preserves the account as a viewer and is reversible.
+-- Registration refusal removes the application profile. The auth account is
+-- retained solely so the player sees the refusal and can submit a new profile.
 CREATE TABLE IF NOT EXISTS optsch_identity_internal.registration_rejections(
- guest_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
+ guest_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
  rejected_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
- rejected_at timestamptz NOT NULL DEFAULT clock_timestamp()
+ rejected_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ email text,
+ display_name text
 );
+ALTER TABLE optsch_identity_internal.registration_rejections ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE optsch_identity_internal.registration_rejections ADD COLUMN IF NOT EXISTS display_name text;
+UPDATE optsch_identity_internal.registration_rejections r SET email=coalesce(r.email,p.email),display_name=coalesce(r.display_name,p.display_name) FROM public.profiles p WHERE p.id=r.guest_id;
+ALTER TABLE optsch_identity_internal.registration_rejections DROP CONSTRAINT IF EXISTS registration_rejections_guest_id_fkey;
+ALTER TABLE optsch_identity_internal.registration_rejections ADD CONSTRAINT registration_rejections_guest_id_fkey FOREIGN KEY(guest_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE optsch_identity_internal.registration_rejections ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE optsch_identity_internal.registration_rejections FROM PUBLIC,anon,authenticated;
 CREATE OR REPLACE FUNCTION optsch_identity_internal.prevent_rejected_registration_promotion()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 BEGIN
  IF NEW.role <> 'viewer' AND EXISTS(SELECT 1 FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=NEW.id) THEN
-  RAISE EXCEPTION 'Deze registratie is geweigerd. Neem de aanvraag eerst opnieuw in behandeling.' USING ERRCODE='42501';
+  RAISE EXCEPTION 'Deze registratie is geweigerd. De speler moet zichzelf opnieuw registreren.' USING ERRCODE='42501';
  END IF;
  RETURN NEW;
 END $$;
@@ -31,41 +39,61 @@ BEGIN
  OR EXISTS(SELECT 1 FROM public.optsch_guest_approvals a WHERE a.guest_id=p_guest_id)
  THEN RAISE EXCEPTION 'Alleen een nieuw, nog niet goedgekeurd of gekoppeld gastaccount kan worden geweigerd';END IF;
  IF NOT EXISTS(SELECT 1 FROM auth.users u WHERE u.id=p_guest_id AND u.deleted_at IS NULL AND u.confirmation_sent_at IS NOT NULL AND u.email_confirmed_at>=u.confirmation_sent_at) THEN RAISE EXCEPTION 'De registratie is nog niet via e-mail bevestigd';END IF;
- INSERT INTO optsch_identity_internal.registration_rejections(guest_id,rejected_by) VALUES(p_guest_id,auth.uid()) ON CONFLICT(guest_id) DO NOTHING;
+ INSERT INTO optsch_identity_internal.registration_rejections(guest_id,rejected_by,email,display_name)
+ SELECT p_guest_id,auth.uid(),p.email,p.display_name FROM public.profiles p WHERE p.id=p_guest_id
+ ON CONFLICT(guest_id) DO UPDATE SET rejected_by=excluded.rejected_by,rejected_at=clock_timestamp(),email=excluded.email,display_name=excluded.display_name;
+ DELETE FROM public.profiles p WHERE p.id=p_guest_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Het geweigerde spelersprofiel kon niet worden verwijderd';END IF;
  RETURN true;
 END $$;
 REVOKE ALL ON FUNCTION public.optsch_reject_guest(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.optsch_reject_guest(uuid) TO authenticated;
-CREATE OR REPLACE FUNCTION public.optsch_reopen_guest(p_guest_id uuid)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
-DECLARE v_role text;
-BEGIN
- IF auth.uid() IS NULL OR NOT public.optsch_is_general_manager() THEN RAISE EXCEPTION 'Alleen algemene OPTSCH-beheerders mogen registraties opnieuw in behandeling nemen' USING ERRCODE='42501';END IF;
- SELECT p.role INTO v_role FROM public.profiles p WHERE p.id=p_guest_id FOR UPDATE;
- IF NOT FOUND OR v_role<>'viewer' THEN RAISE EXCEPTION 'Dit account is geen gastaccount';END IF;
- DELETE FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=p_guest_id;
- IF NOT FOUND THEN RAISE EXCEPTION 'Deze registratie is niet geweigerd';END IF;
- RETURN true;
-END $$;
-REVOKE ALL ON FUNCTION public.optsch_reopen_guest(uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.optsch_reopen_guest(uuid) TO authenticated;
+DROP FUNCTION IF EXISTS public.optsch_reopen_guest(uuid);
 CREATE OR REPLACE FUNCTION public.optsch_rejected_guests()
 RETURNS TABLE(id uuid,email text,display_name text,rejected_at timestamptz)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
 BEGIN
  IF auth.uid() IS NULL OR NOT public.optsch_is_general_manager() THEN RAISE EXCEPTION 'Geen beheerrechten' USING ERRCODE='42501';END IF;
- RETURN QUERY SELECT p.id,p.email,p.display_name,r.rejected_at FROM optsch_identity_internal.registration_rejections r JOIN public.profiles p ON p.id=r.guest_id WHERE p.role='viewer' ORDER BY r.rejected_at DESC;
+ RETURN QUERY SELECT r.guest_id,r.email,r.display_name,r.rejected_at FROM optsch_identity_internal.registration_rejections r ORDER BY r.rejected_at DESC;
 END $$;
 REVOKE ALL ON FUNCTION public.optsch_rejected_guests() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.optsch_rejected_guests() TO authenticated;
 CREATE OR REPLACE FUNCTION public.optsch_my_registration_status()
 RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
- SELECT CASE WHEN p.role='viewer' AND EXISTS(SELECT 1 FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=p.id) THEN 'rejected'
- WHEN p.role='viewer' THEN 'pending' WHEN p.role IN ('player','admin') THEN 'approved' ELSE 'pending' END
- FROM public.profiles p WHERE p.id=auth.uid()
+ SELECT CASE
+  WHEN EXISTS(SELECT 1 FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=auth.uid()) THEN 'rejected'
+  WHEN EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=auth.uid() AND p.role IN ('player','admin')) THEN 'approved'
+  WHEN EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=auth.uid() AND p.role='viewer') THEN 'pending'
+  ELSE 'missing'
+ END
 $$;
 REVOKE ALL ON FUNCTION public.optsch_my_registration_status() FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.optsch_my_registration_status() TO authenticated;
+CREATE OR REPLACE FUNCTION public.optsch_resubmit_registration(p_first_name text,p_last_name text,p_terms_version text,p_privacy_version text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE v_user auth.users%rowtype;v_first text:=btrim(coalesce(p_first_name,''));v_last text:=btrim(coalesce(p_last_name,''));
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Log eerst in om je opnieuw te registreren' USING ERRCODE='42501';END IF;
+ IF NOT EXISTS(SELECT 1 FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=auth.uid()) THEN RAISE EXCEPTION 'Dit account heeft geen geweigerde registratie';END IF;
+ IF EXISTS(SELECT 1 FROM public.profiles p WHERE p.id=auth.uid()) THEN RAISE EXCEPTION 'Voor dit account bestaat al een spelersprofiel';END IF;
+ IF length(v_first)<2 OR length(v_first)>80 OR length(v_last)<2 OR length(v_last)>100
+ OR v_first !~ '^[[:alpha:]][[:alpha:] ''’.-]*[[:alpha:]]$' OR v_last !~ '^[[:alpha:]''’][[:alpha:] ''’.-]*[[:alpha:]]$'
+ THEN RAISE EXCEPTION 'Vul je volledige voor- en achternaam in, zonder afkortingen';END IF;
+ IF p_terms_version IS DISTINCT FROM (SELECT t.acceptance_version FROM public.optsch_terms_releases t WHERE t.effective_on<=current_date ORDER BY t.effective_on DESC,t.release_id DESC LIMIT 1)
+ THEN RAISE EXCEPTION 'De gekozen algemene voorwaarden zijn niet actueel';END IF;
+ IF p_privacy_version IS DISTINCT FROM (SELECT p.version FROM public.optsch_privacy_releases p WHERE p.effective_on<=current_date ORDER BY p.effective_on DESC,p.release_id DESC LIMIT 1)
+ THEN RAISE EXCEPTION 'Het gekozen privacystatement is niet actueel';END IF;
+ SELECT * INTO v_user FROM auth.users u WHERE u.id=auth.uid() AND u.deleted_at IS NULL AND u.email_confirmed_at IS NOT NULL FOR UPDATE;
+ IF NOT FOUND OR v_user.email IS NULL THEN RAISE EXCEPTION 'Het inlogaccount of geverifieerde e-mailadres ontbreekt';END IF;
+ DELETE FROM optsch_identity_internal.registration_rejections r WHERE r.guest_id=auth.uid();
+ INSERT INTO public.profiles(id,email,display_name,role,first_name,last_name,player_id,financial_stats_enabled)
+ VALUES(auth.uid(),v_user.email,v_first||' '||v_last,'viewer',v_first,v_last,NULL,false);
+ INSERT INTO public.optsch_terms_acceptances(user_id,version,accepted_at) VALUES(auth.uid(),p_terms_version,clock_timestamp()) ON CONFLICT(user_id,version) DO UPDATE SET accepted_at=excluded.accepted_at;
+ INSERT INTO public.optsch_privacy_acknowledgements(user_id,version,acknowledged_at) VALUES(auth.uid(),p_privacy_version,clock_timestamp()) ON CONFLICT(user_id,version) DO UPDATE SET acknowledged_at=excluded.acknowledged_at;
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.optsch_resubmit_registration(text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.optsch_resubmit_registration(text,text,text,text) TO authenticated;
 CREATE OR REPLACE FUNCTION public.optsch_pending_verified_guests()
  RETURNS TABLE(id uuid, email text, display_name text, created_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -126,7 +154,7 @@ begin
  if not found or v_profile.role not in('viewer','player') then
     raise exception 'Alleen gast- en spelersaccounts kunnen worden gekoppeld';
  end if;
- if exists(select 1 from optsch_identity_internal.registration_rejections r where r.guest_id=p_user_id) then raise exception 'Deze registratie is geweigerd. Neem de aanvraag eerst opnieuw in behandeling.' using errcode='42501';end if;
+ if exists(select 1 from optsch_identity_internal.registration_rejections r where r.guest_id=p_user_id) then raise exception 'Deze registratie is geweigerd. De speler moet zichzelf opnieuw registreren.' using errcode='42501';end if;
  select cp.display_name into v_name from public.optsch_players cp where cp.id=p_player_id;
  if not found then raise exception 'Spelersprofiel bestaat niet';end if;
  if v_name='Cashgame-deelnemer' and not public.optsch_is_module_manager('cashgame') then
@@ -199,7 +227,7 @@ begin
  if not found or v_previous<>'viewer' then
    raise exception 'Dit account is niet meer in afwachting van goedkeuring';
  end if;
- if exists(select 1 from optsch_identity_internal.registration_rejections r where r.guest_id=p_guest_id) then raise exception 'Deze registratie is geweigerd. Neem de aanvraag eerst opnieuw in behandeling.' using errcode='42501';end if;
+ if exists(select 1 from optsch_identity_internal.registration_rejections r where r.guest_id=p_guest_id) then raise exception 'Deze registratie is geweigerd. De speler moet zichzelf opnieuw registreren.' using errcode='42501';end if;
  update public.profiles set role='player' where id=p_guest_id and role='viewer';
  insert into public.optsch_guest_approvals(guest_id,approved_by)
  values(p_guest_id,(select auth.uid()));

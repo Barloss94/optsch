@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {registrationPayload,registrationError}=require('./registreren.js');
+const {registrationPayload,reRegistrationPayload,registrationError}=require('./registreren.js');
 const fields={first_name:' Jan ',last_name:' de Test ',email:' jan@example.invalid ',password:'Test-Password1',confirm_password:'Test-Password1',role:'admin',player_id:'untrusted',terms_accepted:'yes',privacy_acknowledged:'yes'};
 const make=(patch={})=>new Map(Object.entries({...fields,...patch}));
 test('Only safe name metadata is forwarded; no role or player link',()=>{const p=registrationPayload(make(),'https://optsch.eu/');assert.deepEqual(p,{email:'jan@example.invalid',password:'Test-Password1',options:{emailRedirectTo:'https://optsch.eu/',data:{first_name:'Jan',last_name:'de Test',display_name:'Jan de Test',optsch_terms_version:'1.0',optsch_privacy_version:'1.0'}}});});
@@ -17,3 +17,10 @@ test('Explicit unchecked terms must be rejected',()=>{for(const value of [undefi
 test('Explicit privacy acknowledgement is required',()=>{for(const value of [undefined,'no',''])assert.throws(()=>registrationPayload(make({privacy_acknowledged:value}),'https://optsch.eu/'),/privacystatement/);});
 
 test('Configured six-character minimum and all four character groups',()=>{assert.equal(registrationPayload(make({password:'Aa1!bc',confirm_password:'Aa1!bc'}),'https://optsch.eu/').password,'Aa1!bc');for(const password of ['Aa1!b','aa1!bc','AA1!BC','Aaa!bc','Aaa1bc'])assert.throws(()=>registrationPayload(make({password,confirm_password:password}),'https://optsch.eu/'));});
+
+test('Re-registration creates only a fresh profile request and does not ask for a second password',()=>{
+ const payload=reRegistrationPayload(make({password:'',confirm_password:''}),'2.0','1.1');
+ assert.deepEqual(payload,{p_first_name:'Jan',p_last_name:'de Test',p_terms_version:'2.0',p_privacy_version:'1.1'});
+ assert.throws(()=>reRegistrationPayload(make({first_name:'D.'})));
+ assert.throws(()=>reRegistrationPayload(make({terms_accepted:'no'})),/algemene voorwaarden/);
+});

@@ -108,17 +108,25 @@ async function load(){
     const {data:profile,error:profileError}=await sb.from('profiles')
       .select('role,display_name,player_id').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
+    const {data:registration,error:registrationError}=await sb.rpc('optsch_my_registration_status');
+    if(registrationError)throw registrationError;
+    if(registration==='rejected'){
+      get('pending-title').textContent='Registratie geweigerd';
+      get('pending-description').textContent='Een algemene OPTSCH-beheerder heeft je registratie geweigerd. Het bijbehorende spelersprofiel is verwijderd. Om opnieuw toegang aan te vragen moet je je opnieuw registreren.';
+      get('pending-profile-link').hidden=true;
+      get('rejected-registration-actions').hidden=false;
+      status('');show('pending');return;
+    }
     // Return here first so guest approval and name preferences still run before deep links.
     const returnUrl=competitionReturn(location.href);
     if(!await OPTSCHTerms.require(sb,returnUrl?'/?next='+encodeURIComponent(returnUrl):'/'))return;
     window.optschTestRoles?.mount(sb);
     const allowed=['admin','player'];
     if(!profile||!allowed.includes(profile.role)){
-      const {data:registration,error:registrationError}=await sb.rpc('optsch_my_registration_status');
-      if(registrationError)throw registrationError;
-      const refused=registration==='rejected';
-      get('pending-title').textContent=refused?'Registratie geweigerd':'Account in behandeling';
-      get('pending-description').textContent=refused?'Een algemene OPTSCH-beheerder heeft je registratie geweigerd. Je hebt geen toegang tot de competities. Neem contact op met een beheerder als je hierover vragen hebt.':'Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.';
+      get('pending-title').textContent='Account in behandeling';
+      get('pending-description').textContent='Je kunt al inloggen, maar een algemene OPTSCH-beheerder moet je account nog goedkeuren. Tot die tijd zijn de competities niet toegankelijk.';
+      get('pending-profile-link').hidden=false;
+      get('rejected-registration-actions').hidden=true;
       status('');show('pending');return;
     }
     if(['optsch.eu','www.optsch.eu'].includes(location.hostname)){
@@ -193,7 +201,7 @@ function renderGuestRows(data,rejected=false){
   return data.map(p=>
     '<div class="guest-row"><div><strong>'+escapeHtml(p.display_name||p.email||'Gast')+
     '</strong><p>'+escapeHtml(p.email||'')+'</p></div><div class="guest-actions">'+
-    (rejected?'<button type="button" class="button" data-reopen-guest="'+escapeHtml(p.id)+'">Opnieuw in behandeling</button>':
+    (rejected?'<span class="hint">Profiel verwijderd · speler moet opnieuw registreren</span>':
       '<button type="button" class="button primary" data-approve-guest="'+escapeHtml(p.id)+'">Goedkeuren als speler</button>'+
       '<button type="button" class="button guest-reject" data-reject-guest="'+escapeHtml(p.id)+'">Weigeren</button>')+
     '</div></div>'
@@ -213,14 +221,13 @@ async function loadGuests(){
 }
 const guestDecisions={
   approve:{rpc:'optsch_approve_guest',question:'Dit gastaccount toelaten als OPTSCH-speler?',done:'Gast is goedgekeurd als speler.'},
-  reject:{rpc:'optsch_reject_guest',question:'Deze registratie weigeren? Het account krijgt geen toegang tot de competities. Je kunt de aanvraag later opnieuw in behandeling nemen.',done:'Registratie geweigerd.'},
-  reopen:{rpc:'optsch_reopen_guest',question:'Deze geweigerde registratie opnieuw in behandeling nemen? Het account krijgt pas toegang na goedkeuring.',done:'Registratie opnieuw in behandeling genomen.'}
+  reject:{rpc:'optsch_reject_guest',question:'Deze registratie weigeren? Het spelersprofiel wordt verwijderd. De speler moet daarna zelf opnieuw registreren om een nieuwe aanvraag in te dienen.',done:'Registratie geweigerd en spelersprofiel verwijderd.'}
 };
 async function decideGuest(event){
-  const button=event.target.closest('button[data-approve-guest],button[data-reject-guest],button[data-reopen-guest]');
+  const button=event.target.closest('button[data-approve-guest],button[data-reject-guest]');
   if(!button||button.disabled)return;
-  const type=button.dataset.approveGuest?'approve':button.dataset.rejectGuest?'reject':'reopen';
-  const id=button.dataset.approveGuest||button.dataset.rejectGuest||button.dataset.reopenGuest;
+  const type=button.dataset.approveGuest?'approve':'reject';
+  const id=button.dataset.approveGuest||button.dataset.rejectGuest;
   const decision=guestDecisions[type];
   if(!confirm(decision.question))return;
   const buttons=button.closest('.guest-row').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);

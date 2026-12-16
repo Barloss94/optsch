@@ -115,7 +115,7 @@ test('native verification, password changes and recovery are isolated in the loc
  reset();
 });
 
-test('registration refusal is reversible and does not grant access or permit linking',async()=>{
+test('registration refusal removes the profile and requires player resubmission',async()=>{
  reset();const db=createClient();const guest={p_guest_id:'guest-demo'};
  role('player');assert.ok((await db.rpc('optsch_reject_guest',guest)).error);
  role('admin');assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,1);
@@ -125,9 +125,11 @@ test('registration refusal is reversible and does not grant access or permit lin
  assert.equal((await db.rpc('optsch_unlinked_registered_accounts')).data.length,0);
  assert.ok((await db.rpc('optsch_approve_guest',guest)).error);
  assert.ok((await db.rpc('optsch_link_registered_player',{p_user_id:'guest-demo',p_player_id:5,p_approve:true})).error);
- role('player');assert.ok((await db.rpc('optsch_reopen_guest',guest)).error);
- role('admin');assert.equal((await db.rpc('optsch_reopen_guest',guest)).error,null);
- assert.equal((await db.rpc('optsch_pending_verified_guests')).data.length,1);
- assert.equal((await db.rpc('optsch_rejected_guests')).data.length,0);
+ assert.equal((await db.from('profiles').select('*').eq('id','guest-demo').maybeSingle()).data,null);
+ role('rejected');assert.equal((await db.rpc('optsch_my_registration_status')).data,'rejected');
+ assert.equal((await db.from('profiles').select('*').eq('id','00000000-0000-4000-8000-000000000001').maybeSingle()).data,null);
+ assert.equal((await db.rpc('optsch_resubmit_registration',{p_first_name:'Nieuwe',p_last_name:'Speler',p_terms_version:'1.0',p_privacy_version:'1.0'})).error,null);
+ assert.equal((await db.rpc('optsch_my_registration_status')).data,'pending');
+ assert.equal((await db.from('profiles').select('*').eq('id','00000000-0000-4000-8000-000000000001').maybeSingle()).data.display_name,'Nieuwe Speler');
  reset();
 });

@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const choices=[['viewer','Gast'],['player','Speler'],['general','Algemeen OPTSCH-beheer'],['ranking_results','Ranking · uitslagen invoeren'],['ranking','Rankingbeheer'],['osc','OSC-beheer'],['ohc','OHC-beheer'],['supercup','Supercupbeheer'],['season_approver','Seizoensgoedkeuring'],['all_competitions','Alle competitiebeheerders']];
+const choices=[['viewer','Gast'],['rejected','Geweigerde registratie'],['player','Speler'],['general','Algemeen OPTSCH-beheer'],['ranking_results','Ranking · uitslagen invoeren'],['ranking','Rankingbeheer'],['osc','OSC-beheer'],['ohc','OHC-beheer'],['supercup','Supercupbeheer'],['season_approver','Seizoensgoedkeuring'],['all_competitions','Alle competitiebeheerders']];
 let mountedFor=null;
 async function mount(client){
  if(!client)return;
