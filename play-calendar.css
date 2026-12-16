@@ -58,3 +58,11 @@
 #optsch-global-nav .optsch-calendar-nav-button{margin:0;background:var(--nav-bg);color:var(--nav-ink);border:1px solid var(--nav-line);border-radius:8px;padding:7px 10px;font:inherit}
 #optsch-global-nav .optsch-calendar-nav-button[hidden]{display:none}
 @media(max-width:620px){#optsch-play-calendar{width:calc(100% - 20px)}#optsch-play-calendar .opc-grid,#optsch-play-calendar .opc-weekdays{gap:3px}#optsch-play-calendar .opc-cell{min-height:74px;padding:4px 2px}#optsch-play-calendar .opc-mini,#optsch-play-calendar .opc-count,#optsch-play-calendar .opc-cancel-count{font-size:.6rem;padding:1px 2px}#optsch-play-calendar .opc-daynum{font-size:.8rem}#optsch-play-calendar .opc-match{flex-wrap:wrap;gap:8px}#optsch-play-calendar .opc-status{margin-left:auto}#optsch-play-calendar .opc-toolbar label{flex:1}#optsch-play-calendar .opc-toolbar h3{font-size:1.05rem}}
+
+/* Compact dashboard preview; full calendar remains available on demand. */
+#optsch-play-calendar .opc-compact{padding:12px 16px;border-radius:10px}
+#optsch-play-calendar .opc-compact h3{font-size:1rem}
+#optsch-play-calendar .opc-preview-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--opc-line);font-size:.84rem}
+#optsch-play-calendar .opc-preview-row:first-of-type{margin-top:8px}
+#optsch-play-calendar .opc-preview-row strong{flex:1}
+@media(max-width:620px){#optsch-play-calendar .opc-preview-row{flex-wrap:wrap;gap:4px 10px}#optsch-play-calendar .opc-preview-row strong{flex:1 1 50%}#optsch-play-calendar .opc-weekdays,#optsch-play-calendar .opc-grid,#optsch-play-calendar .opc-selected{display:none}}
