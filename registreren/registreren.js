@@ -61,6 +61,10 @@ async function start(){
    if(latest.version!==release.version||latest.acceptance_version!==release.acceptance_version){release=latest;OPTSCHTerms.renderRelease(release,$('register-terms-link'),$('register-terms-release'));form.elements.terms_accepted.checked=false;errorBox.textContent='De voorwaarden zijn gewijzigd. Bekijk de actuele versie en ga opnieuw akkoord.';return;}
    const latestPrivacy=await OPTSCHPrivacyStatement.current(sb);
    if(latestPrivacy.version!==privacyRelease.version){privacyRelease=latestPrivacy;OPTSCHPrivacyStatement.renderRelease(privacyRelease,$('register-privacy-link'),$('register-privacy-release'));form.elements.privacy_acknowledged.checked=false;errorBox.textContent='Het privacystatement is gewijzigd. Bekijk de actuele versie en bevestig opnieuw.';return;}
+   const settingsResponse=await fetch(PROJECT_URL+'/auth/v1/settings',{headers:{apikey:PUBLISHABLE_KEY},cache:'no-store'});
+   if(!settingsResponse.ok)throw Error('E-mailbevestiging is niet actief. Neem contact op met een beheerder.');
+   const settings=await settingsResponse.json();
+   if(settings.mailer_autoconfirm!==false)throw Error('E-mailbevestiging is niet actief. Neem contact op met een beheerder.');
    const {data,error}=await sb.auth.signUp(payload);
    if(error)throw error;
    if(data?.session){await sb.auth.signOut({scope:'local'});throw Error('E-mailbevestiging is niet actief. Neem contact op met een beheerder.');}
