@@ -16,6 +16,7 @@ function seed(){
  return {role:'admin',actor:1,signed:true,choice:'full',terms:true,privacy:true,profile:{first_name:'Alex',last_name:'van Dijk',display_name:names[0],email:'alex@example.invalid',ranking_player_id:1,player_id:1},cup:{osc:cup(),ohc:cup()},notices:[{event_key:'demo-welcome',title:'Welkom in de testomgeving',body:'Dit is een fictieve melding.',created_at:now(),path:'/profiel/'}],votes:{},tables:{
   optsch_ranking_seasons:[{id:3,year:2027,name:'Seizoen 3',is_active:true,best_results_count:24,variable_rules:{regulation_version:2027,buy_in:7.5,finale_contribution:2.5,best_results_count:24,period_best_results:6,payments_enabled:false}}],
   players:clone(players),rounds,round_results:results,round_entries:results.map(r=>({id:id(),season_id:3,round_number:r.round_number,round_id:r.round_id,player_id:r.player_id,created_at:now()})),finale_settings:[{id:1,season_id:3,total_stack:1080000,base_stack:15000}],
+  cashgame_sessions:[{id:'cg-demo-1',code:'TEST001',session_date:day(-2),game_type:'Speltype A',big_blind:1,host_player_id:'DEMO01'}],cashgame_results:[{id:'cg-result-1',session_id:'cg-demo-1',player_id:'DEMO01',first_name:'Alex',hands:30,buy_in:100,profit:20,tips:0},{id:'cg-result-2',session_id:'cg-demo-1',player_id:'DEMO02',first_name:'Robin',hands:30,buy_in:100,profit:-20,tips:0}],
   osc_seasons:[{id:3,jaar:2027,naam:'OSC 2027',status:'actief',created_at:now(),buyin:10}],
   osc_rounds:oscRounds,osc_players:players.slice(0,24).map(p=>({...p,naam:p.name,paid:true,verhinderd:{}})),osc_sngs:[{id:1,season_id:3,round_id:1,datum:day(10),naam:'SNG 1',status:'gepland'}],osc_sng_players:players.slice(0,8).map(p=>({id:id(),sng_id:1,player_id:p.id})),
   ohc_events:[{id:'demo-ohc',version:1,state:{players:roster().map(p=>({id:p.ref,name:p.name,blocked:[]})),draw:[],results:{},schedule:{},settings:{title:'OPTSCH HEADS-UP CUP 2027'}}}],
@@ -51,7 +52,7 @@ function rows(table){
  }
  return state.tables[aliases[table]||table]||[];
 }
-function canWrite(t){if(!approved()&&!['optsch_terms_acceptances','optsch_privacy_acknowledgements'].includes(t))return false;if(t.startsWith('osc_'))return admin('osc');if(t.startsWith('ohc_'))return admin('ohc');if(t.startsWith('supercup_'))return admin('supercup');if(t.startsWith('optsch_terms_')||t.startsWith('optsch_privacy_'))return true;return admin('ranking')||state.role==='ranking_results'&&['round_results','round_entries','rounds'].includes(t)}
+function canWrite(t){if(!approved()&&!['optsch_terms_acceptances','optsch_privacy_acknowledgements'].includes(t))return false;if(t.startsWith('cashgame_'))return admin('cashgame');if(t.startsWith('osc_'))return admin('osc');if(t.startsWith('ohc_'))return admin('ohc');if(t.startsWith('supercup_'))return admin('supercup');if(t.startsWith('optsch_terms_')||t.startsWith('optsch_privacy_'))return true;return admin('ranking')||state.role==='ranking_results'&&['round_results','round_entries','rounds'].includes(t)}
 class Query{
  constructor(t){this.t=t;this.filters=[];this.sort=[];this.mode='select';this.start=0;this.end=Infinity;this.returning=false}
  select(_columns,opts){this.returning=true;this.head=opts?.head;return this}
@@ -92,6 +93,10 @@ function dateState(){const ed=state.tables.supercup_editions[0],v=Object.values(
 function rpc(name,a={}){
  let c=a.p_comp||a.p_competition, x=state.cup[c], t=state.tables, out;
  switch(name){
+ case 'is_cashgame_manager':return ok(admin('cashgame'));
+ case 'cashgame_jackpot_contributions':case 'cashgame_recipient_choices':case 'cashgame_account_choices':return ok([]);
+ case 'cashgame_schedule_month':return ok({games:(state.cashSchedule||=[]).filter(g=>g.date.startsWith(a.p_month.slice(0,7))),ranking:t.rounds.filter(r=>r.round_date?.startsWith(a.p_month.slice(0,7))).map(r=>({date:r.round_date,round_number:r.round_number}))});
+ case 'cashgame_schedule_action':{if(!admin('cashgame'))return fail('Geen beheerrechten');let items=state.cashSchedule||=[],game=items.find(g=>g.date===a.p_date);if(a.p_action==='delete'){state.cashSchedule=items.filter(g=>g.date!==a.p_date)}else if(a.p_action==='release'&&game){game.host=null;game.mine=false}else{if(!game){game={date:a.p_date,extra:true,host:null};items.push(game)}if(a.p_action==='claim'){game.host=state.profile.first_name;game.mine=true}if(a.p_time!==undefined)game.time=a.p_time}break}
  case 'optsch_is_approved_user':return ok(approved());
  case 'optsch_is_module_manager':return ok(admin(a.p_module));
  case 'optsch_is_general_manager':return ok(admin('general'));
@@ -149,6 +154,21 @@ function rpc(name,a={}){
  save();return ok(out??null)
 }
 function createClient(){return {auth:auth(),from:t=>new Query(t),rpc:async(n,a)=>{try{return rpc(n,a)}catch(e){return fail(e.message)}},channel(){const c={on:()=>c,subscribe:f=>{if(f)queueMicrotask(()=>f('SUBSCRIBED'));return c},unsubscribe:async()=>{}};return c},removeChannel:async()=>{},getChannels:()=>[]}}
+async function cashFetch(input,options={}){
+ const u=new URL(typeof input==='string'?input:input.url,location.href);
+ if(u.origin!=='https://optsch-test.invalid')return new Response(JSON.stringify({message:'Externe verbinding uitgeschakeld in de testomgeving'}),{status:403});
+ const response=r=>new Response(r.data===null?'null':JSON.stringify(r.error||r.data),{status:r.error?400:200,headers:{'Content-Type':'application/json'}});
+ const method=(options.method||'GET').toUpperCase(),b=options.body?JSON.parse(options.body):{};
+ if(u.pathname==='/auth/v1/user')return response(ok(user()));
+ if(u.pathname==='/auth/v1/token'){if(u.searchParams.get('grant_type')==='password'){const a=await auth().signInWithPassword(b);if(a.error)return response(a)}return response(ok({...session(),expires_in:3600}))}
+ if(u.pathname.startsWith('/rest/v1/rpc/'))return response(rpc(u.pathname.split('/').pop(),b));
+ if(u.pathname.startsWith('/rest/v1/')){
+  const table=u.pathname.split('/').pop();if(table.startsWith('cashgame_')&&!admin('cashgame')&&!['cashgame_month_settlements','cashgame_month_approvals'].includes(table))return response(fail('Geen C-gamebeheerrechten'));
+  const q=new Query(table);for(const [k,v] of u.searchParams){if(k==='limit')q.limit(Number(v));else if(k==='order'){for(const item of v.split(',')){const [key,dir]=item.split('.');q.order(key,{ascending:dir!=='desc'})}}else if(k==='select'||k==='on_conflict')continue;else if(v.startsWith('eq.'))q.eq(k,v.slice(3));else if(v.startsWith('in.('))q.in(k,v.slice(4,-1).split(','));else if(v.startsWith('gte.'))q.gte(k,v.slice(4));else if(v.startsWith('lte.'))q.lte(k,v.slice(4))}
+  if(method==='POST')q.upsert(b,{onConflict:u.searchParams.get('on_conflict')||'id'}).select('*');else if(method==='PATCH')q.update(b).select('*');else if(method==='DELETE')q.delete();return response(q.execute())
+ }
+ return response(fail('Deze C-game testfunctie is nog niet nagebootst'));
+}
 g.OPTSCHMockClient={createClient,reset(){state=seed();save()},state:()=>clone(state),role(r){state.role=r;state.signed=true;save()},actor(n){state.actor=n;const p=players[n-1];state.profile={...state.profile,display_name:p.name,first_name:p.name.split(' ')[0],last_name:p.name.split(' ').slice(1).join(' '),ranking_player_id:n,player_id:n};state.signed=true;save()}};
 g.supabase={createClient};
 if(typeof document!=='undefined'){
@@ -159,6 +179,10 @@ if(typeof document!=='undefined'){
  Storage.prototype.setItem=function(k,v){return original.set.call(this,scoped(k),v)};
  Storage.prototype.removeItem=function(k){return original.remove.call(this,scoped(k))};
  Storage.prototype.clear=function(){for(let i=this.length-1;i>=0;i--){const k=original.key.call(this,i);if(k===KEY||k?.startsWith(prefix))original.remove.call(this,k)}};
+ if(location.pathname.includes('/test/cashgame/')){
+  g.fetch=cashFetch;
+  if(state.signed)localStorage.setItem('cashgame-optsch-auth-v2',JSON.stringify({...session(),expires_at:Date.now()+3600000}));
+ }
  const mount=()=>{const el=document.createElement('aside');el.style.cssText='position:relative;z-index:9999;background:#3d3015;color:#fff4d6;padding:10px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:600 14px system-ui';el.innerHTML='<strong>TEST · uitsluitend fictieve gegevens</strong><a style="color:inherit" href="/test/">Home</a><label>Rol <select aria-label="Testrol"></select></label><label>Testspeler <select aria-label="Testspeler"></select></label><button type="button">Testgegevens herstellen</button><small>Testlogin: alex@example.invalid / Test1234!</small>';const select=el.querySelector('select');for(const r of roles){let opt=document.createElement('option');opt.value=r;opt.textContent=r;select.append(opt)}select.value=state.role;const actorSelect=el.querySelectorAll('select')[1];players.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;actorSelect.append(o)});actorSelect.value=state.actor||1;actorSelect.onchange=()=>{g.OPTSCHMockClient.actor(Number(actorSelect.value));location.reload()};select.onchange=()=>{g.OPTSCHMockClient.role(select.value);location.reload()};el.querySelector('button').onclick=()=>{if(confirm('Alle fictieve gegevens terugzetten?')){g.OPTSCHMockClient.reset();location.href='/test/'}};document.body.prepend(el)};
  document.addEventListener('DOMContentLoaded',mount);
  // No service worker, push, external navigation, or network in the test copy.
