@@ -140,6 +140,9 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
       return;
     }
 
+    if (!/[a-z]/.test(newPassword)||!/[A-Z]/.test(newPassword)||!/[0-9]/.test(newPassword)||!/[!@#$%^&*()_+\-=\[\]{};:\'"\\|,.<>/?`~]/.test(newPassword)) {
+      setMsg("Gebruik kleine letters, hoofdletters, cijfers en speciale tekens.");return;
+    }
     if (newPassword.length < 6) {
       setMsg("Nieuw wachtwoord moet minimaal 6 tekens zijn.");
       return;
@@ -164,6 +167,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
 
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
+      current_password: currentPassword,
     });
 
     if (error) {
