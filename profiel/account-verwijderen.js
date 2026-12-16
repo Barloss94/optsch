@@ -50,6 +50,8 @@ $('removal-form').addEventListener('submit',async e=>{
  const signIn=await temp.auth.signInWithPassword({email:user.email,password});password='';
  if(signIn.error||!signIn.data?.session||signIn.data.user?.id!==user.id)throw Error('Wachtwoordcontrole mislukt. Controleer je wachtwoord en probeer opnieuw.');
  if(totpId){const mfa=await temp.auth.mfa.challengeAndVerify({factorId:totpId,code});code='';if(mfa.error)throw Error('Tweestapsverificatie mislukt. Probeer opnieuw.');}
+ const {verifyEmailAction}=await import('../email-action.js');
+ await verifyEmailAction(temp,'optsch_execute_account_removal',{p_challenge:challenge},'Je eigen account definitief verwijderen. Dit kan niet worden teruggedraaid.');
  const ok=await rpc(temp,'optsch_execute_account_removal',{p_challenge:challenge,p_confirmation:confirmation,p_acknowledge_reset:resetUnderstood});
  if(ok!==true)throw Error('De verwijdering is niet bevestigd. Controleer je accountstatus.');
  completed=true;form.reset();$('start-panel').hidden=true;$('complete-panel').hidden=false;$('status').textContent='';
