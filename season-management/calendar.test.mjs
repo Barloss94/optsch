@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateSchedule,validateSchedule,defaultSettings,lastSaturdayNovember} from './calendar.mjs';
+import {generateSchedule,validateSchedule,defaultSettings,lastSaturdayNovember,draftSettings} from './calendar.mjs';
 
 for (const qualifiers of [4,5,6,7]) {
   test('2027 gezamenlijke kalender, '+qualifiers+' OSC-kwalificaties',()=>{
@@ -74,3 +74,18 @@ test('Oude extra zaterdag vóór de zomerstop wordt afgekeurd',()=>{
 test('Goedgekeurd 2027-reglement: 24 resultaten en zeven Supercup-bronnen',()=>{const cfg=defaultSettings(2027);assert.equal(cfg.ranking.best_results_count,24);assert.equal(cfg.ranking.period_bonus_stack,2000);assert.equal(cfg.supercup.qualification_sources.length,7);assert.equal(cfg.ranking.direct_period_finalists,true);});
 
 test('63-player maximum reserves seven qualification dates regardless of old setting',()=>{const settings=defaultSettings(2027);settings.osc.qualifiers=5;const {events}=generateSchedule(2027,settings);const q=events.filter(e=>e.type==='osc_qual');assert.equal(q.length,7);assert.equal(q.filter(e=>e.source==='extra').length,3);assert.equal(q.filter(e=>e.source!=='extra').length,4);assert.deepEqual(validateSchedule(2027,settings,events).errors,[]);});
+
+
+test('competition date windows constrain automatic and manual planning',()=>{
+ const cfg=draftSettings(2027);
+ cfg.ranking.play_start_date='2027-02-20';cfg.ranking.play_end_date='2027-11-27';
+ cfg.osc.play_start_date='2027-03-15';cfg.osc.play_end_date='2027-11-20';
+ cfg.supercup.play_start_date='2027-12-01';cfg.supercup.play_end_date='2027-12-09';
+ const result=generateSchedule(2027,cfg);
+ for(const e of result.events){const w=e.type.startsWith('osc_')?cfg.osc:cfg.ranking;assert.ok(e.date>=w.play_start_date&&e.date<=w.play_end_date);}
+ const manuallyMoved=result.events.map(e=>e.type==='ranking'&&e.round===1?{...e,date:'2027-02-01'}:e);
+ assert.ok(validateSchedule(2027,cfg,manuallyMoved).errors.some(e=>e.includes('buiten de ingestelde speelperiode')));
+ cfg.ranking.play_end_date='2027-11-01';const narrow=generateSchedule(2027,cfg);
+ assert.ok(!narrow.events.some(e=>e.type==='ranking_final'));assert.ok(narrow.issues.some(e=>e.includes('Rankingfinale')));
+ cfg.osc.play_start_date='2027-12-01';assert.equal(generateSchedule(2027,cfg).events.length,0);
+});
