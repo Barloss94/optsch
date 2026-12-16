@@ -237,7 +237,7 @@ $('extra-form').addEventListener('submit',async e=>{
  const key=$('extra-competition').value,id=activeEditionId,button=$('extra-save');
  if(!window.confirm('Einduitslag van '+competitionName(key)+' opslaan? De kwalificaties worden opnieuw berekend.'))return;
  button.disabled=true;
- try{const {error}=await withTimeout(sb.rpc('optsch_supercup_save_extra_results',{p_edition_id:id,p_key:key,p_players:players}),'Opslaan duurt te lang.');if(error)throw error;if(id!==activeEditionId)return;await loadCompetitions();alert('Einduitslag opgeslagen en kwalificaties bijgewerkt.');}
+ try{const {guardedRpc}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);const {error}=await guardedRpc(sb,'optsch_supercup_save_extra_results',{p_edition_id:id,p_key:key,p_players:players});if(error)throw error;if(id!==activeEditionId)return;await loadCompetitions();alert('Einduitslag opgeslagen en kwalificaties bijgewerkt.');}
  catch(error){alert('Opslaan mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
 });
 async function init(){
@@ -300,7 +300,7 @@ $('reschedule-form').addEventListener('submit',async e=>{
  const date=$('reschedule-date').value,reason=$('reschedule-reason').value.trim(),button=$('save-reschedule');
  if(!date||reason.length<5)return;
  if(!window.confirm('De definitieve speeldatum verplaatsen naar '+niceDate(date)+' op verzoek van de spelers?'))return;
- button.disabled=true;try{const {error}=await withTimeout(sb.rpc('optsch_supercup_reschedule',{p_edition_id:activeEditionId,p_date:date,p_reason:reason}),'Opslaan duurt te lang.');if(error)throw error;$('reschedule-reason').value='';await loadCompetitions();alert('De Supercupdatum is verplaatst.');}catch(error){alert('Verplaatsen mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
+ button.disabled=true;try{const {guardedRpc}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);const {error}=await guardedRpc(sb,'optsch_supercup_reschedule',{p_edition_id:activeEditionId,p_date:date,p_reason:reason});if(error)throw error;$('reschedule-reason').value='';await loadCompetitions();alert('De Supercupdatum is verplaatst.');}catch(error){alert('Verplaatsen mislukt: '+(error.message||error),true);}finally{button.disabled=false;}
 });
 $('refresh-dates').addEventListener('click',()=>{void loadCompetitions().catch(error=>alert(error.message,true));});
 $('result-form').addEventListener('submit',async e=>{
@@ -315,9 +315,10 @@ $('result-form').addEventListener('submit',async e=>{
  }
  const button=$('save-results');button.disabled=true;
  try{
-  const {error}=await withTimeout(sb.rpc('supercup_save_results',{
+  const {guardedRpc}=await import(/* @vite-ignore */ new URL('../email-action.js',location.href).href);
+  const {error}=await guardedRpc(sb,'supercup_save_results',{
     p_edition_id:activeEditionId,p_results:values
-  }), 'Het opslaan duurt te lang. Controleer of de uitslag is bewaard voordat je opnieuw opslaat.');
+  });
   if(error)throw error;
   await loadCompetitions();
   alert('De Supercup-einduitslag is opgeslagen.');
