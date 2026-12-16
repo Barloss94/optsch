@@ -1455,6 +1455,9 @@ function collectRoundWindows(){
   const first=isoWeekMonday(firstWeek),last=isoWeekMonday(lastWeek);
   if(!first||!last){problems.push('Ronde '+(i+1)+': vul een geldige eerste en laatste ISO-week in.');continue}
   if(first.start>last.end){problems.push('Ronde '+(i+1)+': de eindweek ligt voor de beginweek.');continue}
+  if(data.settings.playStartDate&&first.start<data.settings.playStartDate)first.start=data.settings.playStartDate;
+  if(data.settings.playEndDate&&last.end>data.settings.playEndDate)last.end=data.settings.playEndDate;
+  if(first.start>last.end){problems.push('Ronde '+(i+1)+': de speelweek valt buiten de editieperiode.');continue;}
   const count=1+Math.floor((Date.parse(last.end+'T00:00:00Z')-Date.parse(first.start+'T00:00:00Z'))/604800000);
   if(count>14){problems.push('Ronde '+(i+1)+': maximaal 14 weken per speelperiode.');continue}
   if(lastStart&&(first.start<lastStart||last.end<lastEnd))
@@ -1569,6 +1572,7 @@ function generalSettingsPanel(){
  '<option '+(x===data.settings.status?'selected':'')+'>'+x+'</option>').join('')+'</select>'+
  '<p class="hint">Zolang er geen deadline is ingesteld, is de inschrijving niet geopend, ook niet bij de status “Inschrijving open”.</p></div>'+
  '<div class="field"><label>Toernooivorm</label><input value="Directe knock-out (maximaal 32 spelers)" disabled></div></div>'+
+ (globalThis.OPTSCHMockClient?'<h3>Speelperiode editie</h3><div class="formgrid"><div class="field"><label for="ohcPlayStart">Startdatum toernooien</label><input id="ohcPlayStart" type="date" value="'+esc(data.settings.playStartDate||getRoundWindows()[0]?.start||'')+'"></div><div class="field"><label for="ohcPlayEnd">Einddatum toernooien</label><input id="ohcPlayEnd" type="date" value="'+esc(data.settings.playEndDate||getRoundWindows().at(-1)?.end||'')+'"></div></div><p class="hint">Alle speelweken en wedstrijden vallen binnen deze editieperiode.</p>':'')+
  '<h3>Vereffeningen per editie</h3><div class="formgrid"><div class="field"><label for="ohcBuyIn">Buy-in (♤)</label><input id="ohcBuyIn" type="number" min="0.5" max="1000" step="0.5" value="'+(Number(data.settings.buyInCents??BUY_IN_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div><div class="field"><label for="ohcCosts">Vaste organisatiekosten (♤)</label><input id="ohcCosts" type="number" min="0" max="16999.5" step="0.5" value="'+(Number(data.settings.fixedCostsCents??FIXED_COSTS_CENTS)/100)+'"></div></div>'+
  '<p class="hint">Organisatiekosten en prijspercentages kunnen altijd worden aangepast door de beheerder. De buy-in staat vast zodra deelnemers zijn geregistreerd of de loting is uitgevoerd. De bestaande afrondingsmethode en maximaal 32 deelnemers blijven behouden.</p>'+
  '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'"></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De '+(firstGetsRemainder(data.settings)?'eerste':'derde')+' plaats ontvangt het afrondingsverschil.</p>'+
@@ -1583,6 +1587,8 @@ async function saveGeneralSettings(){
  let deadline,opens;
  try{deadline=dutchLocalDeadlineIso(raw);opens=dutchLocalDeadlineIso($('ohcRegistrationOpen')?.value||'');if(opens&&deadline&&Date.parse(opens)>=Date.parse(deadline))throw Error('De opening moet vóór de sluiting liggen.');}
  catch(err){notify('Inschrijfdeadline niet opgeslagen: '+err.message);return}
+ const playStart=$('ohcPlayStart')?.value,playEnd=$('ohcPlayEnd')?.value;
+ if(globalThis.OPTSCHMockClient){if(!playStart||!playEnd||playStart>playEnd){notify('Kies een geldige start- en einddatum voor de editie.');return;}if(getRoundWindows().some(w=>w.start<playStart||w.end>playEnd)||Object.values(data.schedule||{}).some(s=>s.date&&(s.date<playStart||s.date>playEnd))){notify('Bestaande rondeperiodes of wedstrijden vallen buiten de nieuwe editieperiode. Pas ze eerst aan.');return;}}
  const newStatus=$('eventStatus')?.value;
  if(!['Inschrijving open','Inschrijving gesloten','Loting uitgevoerd','Toernooi bezig','Toernooi afgerond'].includes(newStatus)){
   notify('Selecteer een geldige toernooistatus.');return;
@@ -1598,6 +1604,7 @@ async function saveGeneralSettings(){
   if(!locked)data.settings.buyInCents=buy;
   data.settings.fixedCostsCents=cost;
  }
+ if(globalThis.OPTSCHMockClient){data.settings.playStartDate=playStart;data.settings.playEndDate=playEnd;}
  data.settings.title=title;
  data.settings.registrationOpensAt=opens;
  data.settings.registrationClosesAt=deadline;
