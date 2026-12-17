@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../supabase";
 import PayoutsTab from "./PayoutsTab";
 import { formatDate } from "../utils/date";
 
@@ -20,6 +21,26 @@ function publicName(value) {
 export default function SeasonArchive({ season, players = [], sngs = [] }) {
   const [stage, setStage] = useState("voorronde");
   const [showFinances, setShowFinances] = useState(false);
+  const [xpAwards, setXpAwards] = useState(null);
+  const [xpError, setXpError] = useState(false);
+  const year = season?.jaar;
+  useEffect(() => {
+    let active = true;
+    if (year) void (async () => {
+      try {
+        const {data,error} = await supabase.rpc("optsch_xp_result_awards", {p_competition:"osc",p_year:year});
+        if (error) throw error;
+        if (active) setXpAwards(new Map(data.map(row=>[row.result_key+"|"+row.player_ref,row.xp])));
+      } catch {
+        if (active) setXpError(true);
+      }
+    })();
+    return () => {active = false;};
+  }, [year]);
+  function formatXp(sng, player) {
+    if (!xpAwards || sng.status !== "afgerond" || !(player.eindpositie > 0)) return "—";
+    return (xpAwards.get("sng:" + sng.id + "|" + player.player_id) ?? 0).toLocaleString("nl-NL") + " XP";
+  }
   const playerMap = new Map(players.map((p) => [p.id, p]));
   const stages = STAGES.filter(([type]) => sngs.some((sng) => sng.ronde_type === type));
   const selectedStage = stages.some(([type]) => type === stage) ? stage : stages[0]?.[0];
@@ -54,6 +75,7 @@ export default function SeasonArchive({ season, players = [], sngs = [] }) {
 
         {!showFinances ? (
           <div style={{ display: "grid", gap: 18 }}>
+            {xpError && <p role="status">XP voor deze uitslagen kon niet worden geladen.</p>}
             {selectedSngs.map((sng) => {
               const results = [...(sng.sng_players || [])].sort((a, b) => {
                 if (a.eindpositie == null) return 1;
@@ -70,6 +92,7 @@ export default function SeasonArchive({ season, players = [], sngs = [] }) {
                         <th style={{ textAlign: "left", padding: 8 }}>Positie</th>
                         <th style={{ textAlign: "left", padding: 8 }}>Speler</th>
                         <th style={{ textAlign: "left", padding: 8 }}>KO's</th>
+                        <th style={{ textAlign: "left", padding: 8 }}>XP</th>
                         <th style={{ textAlign: "left", padding: 8 }}>Door</th>
                       </tr></thead>
                       <tbody>
@@ -78,6 +101,7 @@ export default function SeasonArchive({ season, players = [], sngs = [] }) {
                             <td style={{ padding: 8 }}>{sp.eindpositie ?? "—"}</td>
                             <td style={{ padding: 8 }}>{sp.player?.naam || playerMap.get(sp.player_id)?.naam || 'Onbekend'}</td>
                             <td style={{ padding: 8 }}>{sp.busts ?? 0}</td>
+                            <td style={{ padding: 8 }}>{formatXp(sng, sp)}</td>
                             <td style={{ padding: 8 }}>{sng.ronde_type === "finale" ? "—" : (sp.geplaatst ? "Ja" : "Nee")}</td>
                           </tr>
                         ))}

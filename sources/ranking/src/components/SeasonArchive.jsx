@@ -15,6 +15,7 @@ function publicName(name) {
 function money(value) {
   return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(value) || 0).replace('€','♤');
 }
+const formatXp = value => value == null ? '—' : value.toLocaleString('nl-NL') + ' XP';
 function date(value) {
   if (!value) return 'Datum onbekend';
   const parsed = new Date(value);
@@ -121,19 +122,18 @@ export default function SeasonArchive({
                   teamEventTeams={teamEventTeams}
                   teamEventPlayers={teamEventPlayers}
                   displayName={displayName}
-                  isAdmin={isAdmin}
                 />
               ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={table}>
-                  <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>Punten</th>{isAdmin && <th style={cell}>Vereffening</th>}</tr></thead>
+                  <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>Rankingpunten</th><th style={cell}>XP</th></tr></thead>
                   <tbody>
                     {results.map((r) => (
                       <tr key={r.id}>
                         <td style={cell}>{r.position}</td>
                         <td style={cell}>{displayName(r.player_id, r.player_name)}</td>
                         <td style={cell}>{Number(r.points) || 0}</td>
-                        {isAdmin && <td style={cell}>{money(r.prize)}</td>}
+                        <td style={cell}>{formatXp(r.xp_awarded)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -155,7 +155,6 @@ export default function SeasonArchive({
             teamEventTeams={teamEventTeams}
             teamEventPlayers={teamEventPlayers}
             displayName={displayName}
-            isAdmin={isAdmin}
           />
         </div>
       )}
@@ -164,13 +163,13 @@ export default function SeasonArchive({
         <div style={panel}>
           <h3>Finale {season.year} · einduitslag</h3>
           <table style={table}>
-            <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th>{isAdmin && <th style={cell}>Vereffening</th>}</tr></thead>
+            <thead><tr><th style={cell}>Positie</th><th style={cell}>Speler</th><th style={cell}>XP</th></tr></thead>
             <tbody>
               {finals.map((r) => (
                 <tr key={r.id}>
                   <td style={cell}>{r.position}</td>
                   <td style={cell}>{displayName(r.player_id, r.player_name)}</td>
-                  {isAdmin && <td style={cell}>{money(r.prize)}</td>}
+                  <td style={cell}>{formatXp(r.xp_awarded)}</td>
                 </tr>
               ))}
             </tbody>

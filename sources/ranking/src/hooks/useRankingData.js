@@ -132,7 +132,8 @@ export function useRankingData() {
       roundPaymentsResponse,
       paymentTransactionsResponse,
       auditLogResponse,
-      registrationNotificationsResponse
+      registrationNotificationsResponse,
+      xpAwardsResponse
     ] = await Promise.all([
       supabase
         .from('optsch_ranking_display_players')
@@ -243,7 +244,9 @@ export function useRankingData() {
       supabase
         .from('registration_notifications')
         .select('id', { count: 'exact' })
-        .eq('processed', false)
+        .eq('processed', false),
+
+      supabase.rpc('optsch_xp_result_awards', {p_competition:'ranking',p_year:seasonData.year})
     ]);
 
     if (playersResponse.error) {
@@ -403,9 +406,13 @@ export function useRankingData() {
       teamEventTeamsResponse.data || []
     );
 
-    setTeamEventPlayers(
-      teamEventPlayersResponse.data || []
-    );
+    const awards = new Map((xpAwardsResponse.data || []).map(row=>[
+      row.result_key+'|'+row.player_ref,row.xp
+    ]));
+    const xpFor = (key,id) => xpAwardsResponse.error ? null : awards.get(key+'|'+id) ?? 0;
+    setTeamEventPlayers((teamEventPlayersResponse.data || []).map(row=>({
+      ...row,xp_awarded:xpFor('team:'+row.tournament_id,row.player_id)
+    })));
 
     const groupedResults = {};
 
@@ -416,7 +423,7 @@ export function useRankingData() {
 
       groupedResults[result.round_number][
         result.position - 1
-      ] = result;
+      ] = {...result,xp_awarded:xpFor('round:'+result.round_id,result.player_id)};
     });
 
     setRoundResults(groupedResults);
@@ -428,7 +435,9 @@ export function useRankingData() {
       finaleQualificationsResponse.data || []
     );
     setFinaleSettings(finaleSettingsResponse.data || null);
-    setFinalResults(finalResultsResponse.data || []);
+    setFinalResults((finalResultsResponse.data || []).map(row=>({
+      ...row,xp_awarded:xpFor('final:'+seasonId,row.player_id)
+    })));
     setFinalExpenses(finalExpensesResponse.data || []);
     setAuditLog(auditLogResponse.data || []);
 

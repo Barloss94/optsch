@@ -105,10 +105,11 @@ function render(){
    const cat=TYPES[q.qualification]||{label:q.qualification,description:''};
    const place=Number(q.finish_position);
    const medal=done&&place===1?'🏆 ':done&&place===2?'🥈 ':done&&place===3?'🥉 ':'';
+   const xp=done&&place&&q.xp_awarded!=null?' <span class="place">'+q.xp_awarded.toLocaleString('nl-NL')+' XP</span>':'';
    return '<article class="entrant"><span class="qualification">'+escapeHTML(qualificationLabel(q))+'</span>'+
      '<h3>'+medal+escapeHTML(q.player_name_snapshot)+'</h3>'+
      '<p>'+escapeHTML(qualificationDescription(q))+'</p>'+
-     (done&&place?'<span class="place">'+place+'e plaats</span>':'')+(rules2027&&finalized&&isAdmin&&!done&&!edition.archived_at?'<button type="button" data-withdraw="'+escapeHTML(q.player_id)+'">Afmelding verwerken</button>':'')+'</article>';
+     (done&&place?'<span class="place">'+place+'e plaats</span>':'')+xp+(rules2027&&finalized&&isAdmin&&!done&&!edition.archived_at?'<button type="button" data-withdraw="'+escapeHTML(q.player_id)+'">Afmelding verwerken</button>':'')+'</article>';
  }).join('');
  const winner=entries.find(x=>Number(x.finish_position)===1);
  $('champion').hidden=!done||!winner;
@@ -157,14 +158,29 @@ async function loadCompetitions(){
  await loadQualifiers();
 }
 async function loadQualifiers(){
+ const edition=editions.find(e=>e.id===activeEditionId);
+ if(!edition)return;
  const {data,error}=await withTimeout(
-  sb.from('optsch_supercup_display_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position,source_position').eq('edition_id',activeEditionId),
+  sb.from('optsch_supercup_display_qualifiers').select('id,qualification,player_id,player_name_snapshot,finish_position,source_position').eq('edition_id',edition.id),
   'De Supercup-uitslag kon niet tijdig worden opgehaald.'
  );
  if(error)throw error;
+ if(edition.id!==activeEditionId)return;
  qualifiers=data||[];
  dateState=null;render();
- await Promise.all([loadDates(),loadExtraResults()]);
+ await Promise.all([loadDates(),loadExtraResults(),loadResultXp(edition)]);
+}
+async function loadResultXp(edition){
+ if(edition.status!=='afgerond')return;
+ try{
+  const {data,error}=await withTimeout(sb.rpc('optsch_xp_result_awards',{p_competition:'supercup',p_year:edition.year}),
+   'Supercup-XP laden duurt te lang.');
+  if(error)throw error;
+  if(edition.id!==activeEditionId)return;
+  const awards=new Map(data.filter(row=>row.result_key==='cup:'+edition.id).map(row=>[row.player_ref,row.xp]));
+  qualifiers=qualifiers.map(row=>({...row,xp_awarded:awards.get(String(row.player_id))??0}));
+  render();
+ }catch(error){console.error('Supercup-XP laden mislukt:',error);}
 }
 const reasons={proposal_unanimous:'Iedere speler is beschikbaar op de voorsteldatum.',common_availability:'Deze datum is voor alle spelers beschikbaar.',fallback_no_common:'Geen gezamenlijke beschikbare datum; de voorsteldatum geldt.',fallback_deadline:'De reactietermijn is verstreken; de voorsteldatum geldt.',fallback_no_responses:'Niemand heeft gereageerd; de voorsteldatum geldt.',respondents_availability:'De datum is bepaald op basis van de spelers die tijdig hebben gereageerd.',rescheduled_by_manager:'De datum is op verzoek van de spelers verplaatst.'};
 function renderDates(){

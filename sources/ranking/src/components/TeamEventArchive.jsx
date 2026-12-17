@@ -9,9 +9,7 @@ const panel = {
 };
 const table = { width: '100%', borderCollapse: 'collapse', textAlign: 'left' };
 const cell = { padding: '9px 10px', borderBottom: '1px solid rgba(255,255,255,.12)' };
-const money = (value) => new Intl.NumberFormat('nl-NL', {
-  style: 'currency', currency: 'EUR'
-}).format(Number(value) || 0).replace('€','♤');
+const formatXp = value => value == null ? '—' : value.toLocaleString('nl-NL') + ' XP';
 const points = (value) => Number.isFinite(Number(value)) ? Number(value) : '—';
 
 export default function TeamEventArchive({
@@ -20,8 +18,7 @@ export default function TeamEventArchive({
   teamEventTournaments = [],
   teamEventTeams = [],
   teamEventPlayers = [],
-  displayName,
-  isAdmin = false
+  displayName
 }) {
   if (!round || round.round_type !== 'team_event') return null;
 
@@ -131,7 +128,7 @@ export default function TeamEventArchive({
                     <th style={cell}>Basispunten</th>
                     <th style={cell}>Bonus</th>
                     <th style={cell}>Totaal</th>
-                    {isAdmin && <th style={cell}>Vereffening</th>}
+                    <th style={cell}>XP</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -142,7 +139,7 @@ export default function TeamEventArchive({
                       <td style={cell}>{points(entry.base_points)}</td>
                       <td style={cell}>{points(entry.bonus_points)}</td>
                       <td style={cell}><strong>{points(entry.total_points)}</strong></td>
-                      {isAdmin && <td style={cell}>{money(entry.prize)}</td>}
+                      <td style={cell}>{formatXp(entry.xp_awarded)}</td>
                     </tr>
                   ))}
                 </tbody>

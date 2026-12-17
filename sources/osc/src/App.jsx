@@ -366,7 +366,7 @@ function ManagerApp() {
             <button type="button" onClick={logout}>Uitloggen</button>
           </div>
         </header>
-        <main className="content"><SeasonArchive season={season} players={displayPlayers} sngs={displaySngs} /></main>
+        <main className="content"><SeasonArchive key={season.id} season={season} players={displayPlayers} sngs={displaySngs} /></main>
       </div>
     );
   }
