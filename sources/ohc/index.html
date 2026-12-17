@@ -37,12 +37,22 @@ let sb=null,authUser=null,isAdmin=false,eventId=null,currentVersion=1;
 let publicState=null,loading=true,loadError=null,mutationToken=0,saveQueue=Promise.resolve();
 let archivesCache=null,archiveRecord=null,archiveLoading=false,archiveError=null;
 let archiveSection='boom',archiveReadonly=false,archiveFinancialAccess=false;
+const xpByEdition=new Map();
+async function fetchResultXp(editionId){
+ if(!editionId||!authUser)return;
+ try{
+  const {data:awards,error}=await sb.rpc('optsch_ohc_result_xp',{p_edition:editionId});
+  if(error)throw error;
+  xpByEdition.set(editionId,new Map(awards.map(a=>[a.match_key+'|'+a.player_ref,a.xp])));
+ }catch(error){console.error('OHC-XP laden mislukt:',error);}
+}
 async function fetchPublic(){
  const response=await sb.rpc('optsch_ohc_display_event');
  if(response.error)throw new Error(response.status===401 || response.error.code==='42501'?'Toernooidata ophalen: de inlogsessie is verlopen of niet beschikbaar. Log opnieuw in.':'Toernooidata ophalen: '+response.error.message);
  eventId=response.data.event_id;
  publicState=normalizeState(response.data.state);
  if(!isAdmin)data=structuredClone(publicState);
+ await fetchResultXp(eventId);
 }
 function normalizeState(v){
  return {...structuredClone(DEFAULT),...(v||{}),settings:{...structuredClone(DEFAULT.settings),...(v?.settings||{}),roundDeadlines:v?.settings?.roundDeadlines||{},resultText:v?.settings?.resultText||{}}};
@@ -498,7 +508,7 @@ function registrationBanner(){
 function load(){return structuredClone(DEFAULT)}
 let data=load();let tab=location.hash.slice(1)||'overzicht';let editPlayer=null;
 const $=(id)=>document.getElementById(id);
-function save(){if(!isAdmin){notify('Je hebt geen beheerrechten.');return Promise.resolve(false)}ensureRoundSettings();const snapshot=structuredClone(data),token=mutationToken;saveQueue=saveQueue.catch(()=>false).then(async()=>{if(token!==mutationToken)return false;let response;try{const {guardedRpc}=await import('../email-action.js');response=await guardedRpc(sb,'ohc_save_state',{p_event_id:eventId,p_expected_version:currentVersion,p_state:snapshot});}catch(error){response={error};}if(response.error){mutationToken++;await fetchPrivate();notify('Niet opgeslagen: '+response.error.message);render();return false}currentVersion=Number(response.data);return true});return saveQueue}
+function save(){if(!isAdmin){notify('Je hebt geen beheerrechten.');return Promise.resolve(false)}ensureRoundSettings();const snapshot=structuredClone(data),token=mutationToken;saveQueue=saveQueue.catch(()=>false).then(async()=>{if(token!==mutationToken)return false;let response;try{const {guardedRpc}=await import('../email-action.js');response=await guardedRpc(sb,'ohc_save_state',{p_event_id:eventId,p_expected_version:currentVersion,p_state:snapshot});}catch(error){response={error};}if(response.error){mutationToken++;await fetchPrivate();notify('Niet opgeslagen: '+response.error.message);render();return false}currentVersion=Number(response.data);void fetchResultXp(eventId).then(()=>{if(authUser&&['schema','archief'].includes(tab))render();});return true});return saveQueue}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function player(id){return data.players.find(p=>p.id===id)}
 function participantNumber(id){const index=data.players.findIndex(p=>p.id===id);return index<0?null:index+1}
@@ -794,8 +804,11 @@ function scheduleView(){
  b.map((rr,r)=>'<div class="roundgroup"><div class="grouphead"><h3 class="headingline">'+roundLabel(r,b.length)+'</h3>'+deadlineBadge(r)+'</div>'+
  sortedRoundMatches(r,b).map(m=>{
  const s=data.schedule[m.id]||{},res=data.settings.resultText[m.id]||'';
+ const xp=xpByEdition.get(archiveReadonly?archiveRecord?.id:eventId);
+ const awards=[m.a,m.b].filter(id=>id&&xp?.has(m.id+'|'+id)).map(id=>esc(name(id))+': '+xp.get(m.id+'|'+id).toLocaleString('nl-NL')+' XP');
  return '<div class="scheduleline"><div><div class="tag">'+(displayDuelLabel(m,b).toUpperCase())+'</div><strong>'+esc(bracketSlotText(r,m.index,0,m.a))+'</strong><span class="vs">VS</span><strong>'+esc(bracketSlotText(r,m.index,1,m.b))+'</strong>'+
  (res&&m.resolved?'<div class="tag scoreline">Uitslag: '+esc(res)+'</div>':'')+
+ (awards.length?'<div class="tag">'+awards.join(' · ')+'</div>':'')+
  (m.a&&!m.isBye?'<div class="tag">Op papier thuis: '+esc(name(m.a))+'</div>':'')+
  (s.requiresAgreement&&!matchHasAgreement(m,s)?'<div class="tag">Voorstel · onderling overleg nodig</div>':'')+
  (s.conditionalOnWinners?'<div class="tag">Voorlopige datum afhankelijk van winnaars</div>':'')+
@@ -1757,6 +1770,7 @@ async function openArchive(id){
  const response=isAdmin?await sb.from('ohc_archives').select('id,title,archived_at,state').eq('id',id).single():await sb.rpc('optsch_ohc_display_event',{p_archive_id:id});
  if(response.error){notify('Archief openen mislukt: '+response.error.message);return}
  archiveRecord=response.data;
+ await fetchResultXp(id);
  archiveSection='boom';
  tab='archief';location.hash='archief';
  render();

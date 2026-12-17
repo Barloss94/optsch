@@ -62,23 +62,6 @@ function getTournamentDisplayName(
   );
 }
 
-function formatPrize(value) {
-  const numericValue =
-    Number(value) || 0;
-
-  if (numericValue <= 0) {
-    return '-';
-  }
-
-  return new Intl.NumberFormat(
-    'nl-NL',
-    {
-      style: 'currency',
-      currency: 'EUR'
-    }
-  ).format(numericValue).replace('€', '♤');
-}
-
 function getPlayerForTeamTournament({
   team,
   tournament,
@@ -1467,11 +1450,7 @@ export default function TeamEventPanel({
                             Totaal
                           </th>
 
-                          {canViewRoundPrizes && <th
-                            style={
-                              thStyle
-                            }
-                          >Prijs</th>}
+                          <th style={thStyle}>XP</th>
                         </tr>
                       </thead>
 
@@ -1546,31 +1525,9 @@ export default function TeamEventPanel({
                                     ) || 0}
                                   </td>
 
-                                  {canViewRoundPrizes && <td
-                                    style={{
-                                      ...tdStyle,
-                                      color:
-                                        Number(
-                                          entry.prize
-                                        ) >
-                                        0
-                                          ? '#81c784'
-                                          : '#888',
-                                      fontWeight:
-                                        Number(
-                                          entry.prize
-                                        ) >
-                                        0
-                                          ? 900
-                                          : 400,
-                                      whiteSpace:
-                                        'nowrap'
-                                    }}
-                                  >
-                                    {formatPrize(
-                                      entry.prize
-                                    )}
-                                  </td>}
+                                  <td style={tdStyle}>
+                                    {entry.xp_awarded == null ? '—' : entry.xp_awarded.toLocaleString('nl-NL')+' XP'}
+                                  </td>
                                 </tr>
                               );
                             }
@@ -1581,7 +1538,7 @@ export default function TeamEventPanel({
                               style={
                                 tdStyle
                               }
-                              colSpan={canViewRoundPrizes ? 6 : 5}
+                              colSpan={6}
                             >
                               Nog geen
                               uitslag

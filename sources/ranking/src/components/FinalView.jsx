@@ -801,12 +801,12 @@ export default function FinalView({
             </div>}
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 15 }}>
-            <colgroup><col style={{ width: '16%' }} /><col />{isAdmin && <col data-settlement style={{ width: '26%' }} />}</colgroup>
+            <colgroup><col style={{ width: '16%' }} /><col /><col style={{ width: '26%' }} /></colgroup>
             <thead>
               <tr style={{ color: '#ff8b38', fontSize: 12, textTransform: 'uppercase' }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>#</th>
                 <th scope="col" style={{ textAlign: 'left', padding: '9px 5px' }}>Speler</th>
-                {isAdmin && <th data-settlement scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>Vereffening</th>}
+                <th scope="col" style={{ textAlign: 'right', padding: '9px 5px' }}>XP</th>
               </tr>
             </thead>
             <tbody>
@@ -820,12 +820,11 @@ export default function FinalView({
                 }}>
                   <td style={{ padding: '9px 5px' }}>{row.position}</td>
                   <td style={{ padding: '9px 5px', overflowWrap: 'break-word' }}>{row.player_name}</td>
-                  {isAdmin && <td data-settlement style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap',
-                    color: row.prize ? '#ffd740' : '#aaa', fontWeight: row.prize ? 800 : 400 }}>
-                    {formatResultPrize(row.prize)}
-                  </td>}
+                  <td style={{ padding: '9px 5px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    {row.xp_awarded == null ? '—' : row.xp_awarded.toLocaleString('nl-NL')+' XP'}
+                  </td>
                 </tr>;
-              }) : <tr><td colSpan={isAdmin ? 3 : 2} style={{ color: '#aaa', padding: '12px 5px' }}>
+              }) : <tr><td colSpan={3} style={{ color: '#aaa', padding: '12px 5px' }}>
                 Finale-uitslag is nog niet ingevuld.
               </td></tr>}
             </tbody>

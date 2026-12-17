@@ -25,7 +25,7 @@ function SngCard({r,t,draw=false,query=""}){
  <div className="osc-public-row"><h3>{t.title}</h3><span className="osc-public-status">{status(t.status)}</span></div>
  <p className="osc-public-muted">{date(t.date)} · {(t.players||[]).length} spelers</p>
  {draw||!completed(t)?<>{rows.length?<div className="osc-public-names">{rows.map(p=><div key={p.player_id} className={p.mine?"mine":""}><PlayerName p={p}/></div>)}</div>:<p>Geen spelers ingedeeld.</p>}{!draw&&<p className="osc-public-muted">De definitieve uitslag is nog niet beschikbaar.</p>}</>:
- <Table head={[r.type==="finale"?"Eindpositie":"Tafelplaats","Speler","KO’s",...(r.type==="finale"?[]:["Resultaat"])]}>{rows.map(p=><tr key={p.player_id} className={p.mine?"mine":""}><td>{p.position>0?p.position+"e":"—"}</td><td><PlayerName p={p}/></td><td>{p.busts??"—"}</td>{r.type!=="finale"&&<td><Result p={p}/></td>}</tr>)}</Table>}
+ <Table head={[r.type==="finale"?"Eindpositie":"Tafelplaats","Speler","KO’s","XP",...(r.type==="finale"?[]:["Resultaat"])]}>{rows.map(p=><tr key={p.player_id} className={p.mine?"mine":""}><td>{p.position>0?p.position+"e":"—"}</td><td><PlayerName p={p}/></td><td>{p.busts??"—"}</td><td>{p.xp==null?"—":p.xp.toLocaleString("nl-NL")+" XP"}</td>{r.type!=="finale"&&<td><Result p={p}/></td>}</tr>)}</Table>}
  </article>;
 }
 function RegistrationActions({userId,active,refreshing}){

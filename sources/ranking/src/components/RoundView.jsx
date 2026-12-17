@@ -1319,7 +1319,7 @@ export default function RoundView({
                       <th
                         style={thStyle}
                       >
-                        Prijs
+                        XP
                       </th>
                     )}
                   </tr>
@@ -1443,9 +1443,7 @@ export default function RoundView({
                           >
                             {row.prize >
                             0
-                              ? formatEuro(
-                                  row.prize
-                                )
+                              ? Math.round(row.prize*100).toLocaleString('nl-NL')+' XP'
                               : '-'}
                           </td>
                         )}
@@ -1509,13 +1507,7 @@ export default function RoundView({
                     Punten
                   </th>
 
-                  {canViewRoundPrizes && (
-                    <th
-                      style={thStyle}
-                    >
-                      Prijs
-                    </th>
-                  )}
+                  <th style={thStyle}>XP</th>
                 </tr>
               </thead>
 
@@ -1563,27 +1555,9 @@ export default function RoundView({
                           }
                         </td>
 
-                        {canViewRoundPrizes && (
-                          <td
-                            style={{
-                              ...tdStyle,
-                              fontWeight:
-                                800,
-                              color:
-                                row.prize >
-                                0
-                                  ? '#4caf50'
-                                  : '#888'
-                            }}
-                          >
-                            {row.prize >
-                            0
-                              ? formatEuro(
-                                  row.prize
-                                )
-                              : '-'}
-                          </td>
-                        )}
+                        <td style={tdStyle}>
+                          {row.result?.xp_awarded == null ? '—' : row.result.xp_awarded.toLocaleString('nl-NL')+' XP'}
+                        </td>
                       </tr>
                     )
                   )
@@ -1593,11 +1567,7 @@ export default function RoundView({
                       style={
                         tdStyle
                       }
-                      colSpan={
-                        canViewRoundPrizes
-                          ? 4
-                          : 3
-                      }
+                      colSpan={4}
                     >
                       Nog geen spelers
                       ingevuld.
