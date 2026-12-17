@@ -81,12 +81,17 @@ export function buildReportData({
       historie:newDetails.map(({gespeeld,...d})=>d)
     };
   });
-  const prize = p => p.prize==null || p.prize==='' ? null : Number(p.prize);
-  const paid = list => list.filter(p=>p.prijzengeld_eur>0);
+  const xpSeason=Number(season.year)>=2027;
+  const awardKey=xpSeason?'xp':'prijzengeld_eur';
+  const award = p => {
+    const value=xpSeason?p.xp_awarded:p.prize;
+    return value==null || value==='' ? null : Number(value);
+  };
+  const paid = list => list.filter(p=>p[awardKey]>0);
   const individual = raw(round).map(p=>({
     positie:Number(p.position), naam:name(p),
     punten:detail(current.get(p.player_id)?.p,afterRounds).find(d=>d.ronde===number)?.punten ?? null,
-    prijzengeld_eur:prize(p)
+    [awardKey]:award(p)
   })).sort((a,b)=>a.positie-b.positie);
   let teamEvent = null;
   if (isTeam) {
@@ -99,7 +104,7 @@ export function buildReportData({
     teamEvent={
       toernooien:tournaments.sort((a,b)=>Number(a.tournament_number)-Number(b.tournament_number)).map(t=>{
         const uitslag=members.filter(p=>p.tournament_id===t.id).map(p=>({
-          positie:Number(p.finish_position),naam:name(p),prijzengeld_eur:prize(p)
+          positie:Number(p.finish_position),naam:name(p),[awardKey]:award(p)
         })).sort((a,b)=>a.positie-b.positie);
         return {naam:Number(t.tournament_number)===1?'Toernooi A':'Toernooi B',uitslag,itm:paid(uitslag)};
       }),
@@ -136,10 +141,10 @@ export function buildReportData({
   const leader = list => list.length>0 ? {naam:name(list[0]),punten:list[0].totalPoints,
     voorsprong:list.length>1?list[0].totalPoints-list[1].totalPoints:null}:null;
   return {
-    schema_versie:1, competitie:'OPTSCH Ranking', seizoen:season.year, valuta:'EUR', tijdzone:'Europe/Amsterdam',
+    schema_versie:xpSeason?2:1, competitie:'OPTSCH Ranking', seizoen:season.year, ...(xpSeason?{eenheid:'XP'}:{valuta:'EUR'}), tijdzone:'Europe/Amsterdam',
     ronde:{...scheduleRow(round),deelnemers:Number(round.player_count),team_event:isTeam,
-      prijzenpot_eur:isTeam?teamEvent.toernooien.flatMap(t=>t.uitslag).reduce((s,p)=>s+(p.prijzengeld_eur??0),0):
-      individual.some(p=>p.prijzengeld_eur===null)?null:individual.reduce((s,p)=>s+p.prijzengeld_eur,0)},
+      [xpSeason?'uitgedeelde_xp':'prijzenpot_eur']:isTeam?teamEvent.toernooien.flatMap(t=>t.uitslag).reduce((s,p)=>s+(p[awardKey]??0),0):
+      individual.some(p=>p[awardKey]===null)?null:individual.reduce((s,p)=>s+p[awardKey],0)},
     daguitslag:isTeam?null:individual, itm:isTeam?null:paid(individual), team_event:teamEvent,
     algemene_ranking:{beste_resultaten:season.best_results_count??20,
       voor:played(before).map((p,i)=>rankingRow(p,i,beforeRounds)),na:played(after).map((p,i)=>rankingRow(p,i,afterRounds)),

@@ -26,7 +26,7 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1"></script>
 <script src="./calendar.js?v=3"></script>
-<script src="./share.js?v=20"></script>
+<script src="./share.js?v=native-xp1"></script>
 <script>
 'use strict';
 const STORAGE='ohc.online.v1';
@@ -38,6 +38,7 @@ let publicState=null,loading=true,loadError=null,mutationToken=0,saveQueue=Promi
 let archivesCache=null,archiveRecord=null,archiveLoading=false,archiveError=null;
 let archiveSection='boom',archiveReadonly=false,archiveFinancialAccess=false;
 const xpByEdition=new Map();
+const ohcXpRules=new Map();
 async function fetchResultXp(editionId){
  if(!editionId||!authUser)return;
  try{
@@ -52,7 +53,7 @@ async function fetchPublic(){
  eventId=response.data.event_id;
  publicState=normalizeState(response.data.state);
  if(!isAdmin)data=structuredClone(publicState);
- await fetchResultXp(eventId);
+ await Promise.all([fetchResultXp(eventId),fetchOhcXpRules(publicState.settings)]);
 }
 function normalizeState(v){
  return {...structuredClone(DEFAULT),...(v||{}),settings:{...structuredClone(DEFAULT.settings),...(v?.settings||{}),roundDeadlines:v?.settings?.roundDeadlines||{},resultText:v?.settings?.resultText||{}}};
@@ -983,7 +984,7 @@ function drawAvailabilityNotice(){
   return '<div class="notice">Minimaal twee deelnemers nodig voor de loting.</div>';
  return '<div class="notice">De loting optimaliseert de bracket: spelers zonder gezamenlijke speeldag kunnen elkaar zo laat mogelijk tegenkomen. Als volledige scheiding niet haalbaar is, gaat de loting gewoon door.</div>';
 }
-function adminDrawView(){const b=bracket();return `<section class="panel">${heading('Loting en resultaten',b.length?'<span class="pill ok">Loting uitgevoerd</span>':'<span class="pill warn">Nog niet geloot</span>')}<p class="smalltext muted">De eerste ronde wordt één keer geloot. De indeling houdt rekening met beschikbaarheid en stelt ontmoetingen tussen spelers zonder gezamenlijke speeldag zoveel mogelijk uit. De buy-in is ${euros(Number(data.settings.buyInCents??BUY_IN_CENTS))} voor de volledige competitie en maximaal 32 spelers kunnen deelnemen. Als zulke spelers elkaar alsnog treffen, spreken zij samen een toegestane speeldag af. Alle volgende duels volgen vaste routes; er wordt niet opnieuw geloot. Het aantal eerste-rondevrijloten is ${data.players.length>1?2**Math.ceil(Math.log2(data.players.length))-data.players.length:0}. Iedere winnaar gaat door naar het volgende duel. De loting is pas officieel wanneer de beheerder deze vaststelt.</p><div class="btnbar">${!b.length?button('Eerste ronde loten','createDraw()',''): '<span class="pill ok">Routes vastgelegd · geen nieuwe loting</span>'}${b.length?button('Toernooischema bekijken',"setTab('boom')",'alt'):''}</div>${drawAvailabilityNotice()}<p class="smalltext muted">Let op: een dag die niet als verhinderd is geregistreerd, telt als beschikbaar, ook zaterdag en zondag. Controleer alle zeven dagen vóór de loting.</p>${b.length?`<div class="adminonly" id="ohcResults"><h3>Uitslagen invoeren</h3><p class="hint">Kies bij ieder duel de winnaar. Vul eventueel de score in. De winnaar schuift automatisch door.</p>${b.map((rr,r)=>`<div class="roundgroup"><div class="headingline">${roundLabel(r,b.length)}</div>${sortedRoundMatches(r,b).map(m=>`<div class="infoitem matchadmin"><div class="line"><div><div class="tag">${m.isBronze?'🥉 BRONSFINALE':r===b.length-1?'🏆 FINALE':displayDuelLabel(m,b).toUpperCase()}</div><strong>${esc(m.a?name(m.a,true):bracketSlotText(r,m.index,0,null))}</strong><span class="vs">VS</span><strong>${esc(m.b?name(m.b,true):bracketSlotText(r,m.index,1,null))}</strong></div>${badge(matchStatus(m))}</div>${m.a&&m.b?`<div class="field" style="margin-top:12px;margin-bottom:8px;max-width:320px"><label for="result_${r}_${m.index}">Uitslag / score (optioneel, zichtbaar voor ingelogde gebruikers)</label><input type="text" id="result_${r}_${m.index}" maxlength="30" placeholder="Bijvoorbeeld 2-1 of geen" value="${esc(data.settings.resultText[m.id]||'')}"></div><div class="selectwinner">${button(`${esc(name(m.a,true))} wint`, `setWinner(${r},${m.index},'${m.a}')`,m.winner===m.a?'':'alt',true)}${button(`${esc(name(m.b,true))} wint`, `setWinner(${r},${m.index},'${m.b}')`,m.winner===m.b?'':'alt',true)}${m.winner?button('Uitslag wissen',`setWinner(${r},${m.index},null)`,'ghost',true):''}</div>`:m.isBye?'<p class="hint">Automatisch doorgeschoven wegens vrijloting.</p>':'<p class="hint">Wacht op de winnaar(s) uit de voorgaande ronde.</p>'}</div>`).join('')}</div>`).join('')}</div>`:''}</section>`}
+function adminDrawView(){const b=bracket();return `<section class="panel">${heading('Loting en resultaten',b.length?'<span class="pill ok">Loting uitgevoerd</span>':'<span class="pill warn">Nog niet geloot</span>')}<p class="smalltext muted">De eerste ronde wordt één keer geloot. De indeling houdt rekening met beschikbaarheid en stelt ontmoetingen tussen spelers zonder gezamenlijke speeldag zoveel mogelijk uit. Aan deze editie kunnen maximaal 32 spelers deelnemen. De XP-verdeling staat in de XP-instellingen. Als zulke spelers elkaar alsnog treffen, spreken zij samen een toegestane speeldag af. Alle volgende duels volgen vaste routes; er wordt niet opnieuw geloot. Het aantal eerste-rondevrijloten is ${data.players.length>1?2**Math.ceil(Math.log2(data.players.length))-data.players.length:0}. Iedere winnaar gaat door naar het volgende duel. De loting is pas officieel wanneer de beheerder deze vaststelt.</p><div class="btnbar">${!b.length?button('Eerste ronde loten','createDraw()',''): '<span class="pill ok">Routes vastgelegd · geen nieuwe loting</span>'}${b.length?button('Toernooischema bekijken',"setTab('boom')",'alt'):''}</div>${drawAvailabilityNotice()}<p class="smalltext muted">Let op: een dag die niet als verhinderd is geregistreerd, telt als beschikbaar, ook zaterdag en zondag. Controleer alle zeven dagen vóór de loting.</p>${b.length?`<div class="adminonly" id="ohcResults"><h3>Uitslagen invoeren</h3><p class="hint">Kies bij ieder duel de winnaar. Vul eventueel de score in. De winnaar schuift automatisch door.</p>${b.map((rr,r)=>`<div class="roundgroup"><div class="headingline">${roundLabel(r,b.length)}</div>${sortedRoundMatches(r,b).map(m=>`<div class="infoitem matchadmin"><div class="line"><div><div class="tag">${m.isBronze?'🥉 BRONSFINALE':r===b.length-1?'🏆 FINALE':displayDuelLabel(m,b).toUpperCase()}</div><strong>${esc(m.a?name(m.a,true):bracketSlotText(r,m.index,0,null))}</strong><span class="vs">VS</span><strong>${esc(m.b?name(m.b,true):bracketSlotText(r,m.index,1,null))}</strong></div>${badge(matchStatus(m))}</div>${m.a&&m.b?`<div class="field" style="margin-top:12px;margin-bottom:8px;max-width:320px"><label for="result_${r}_${m.index}">Uitslag / score (optioneel, zichtbaar voor ingelogde gebruikers)</label><input type="text" id="result_${r}_${m.index}" maxlength="30" placeholder="Bijvoorbeeld 2-1 of geen" value="${esc(data.settings.resultText[m.id]||'')}"></div><div class="selectwinner">${button(`${esc(name(m.a,true))} wint`, `setWinner(${r},${m.index},'${m.a}')`,m.winner===m.a?'':'alt',true)}${button(`${esc(name(m.b,true))} wint`, `setWinner(${r},${m.index},'${m.b}')`,m.winner===m.b?'':'alt',true)}${m.winner?button('Uitslag wissen',`setWinner(${r},${m.index},null)`,'ghost',true):''}</div>`:m.isBye?'<p class="hint">Automatisch doorgeschoven wegens vrijloting.</p>':'<p class="hint">Wacht op de winnaar(s) uit de voorgaande ronde.</p>'}</div>`).join('')}</div>`).join('')}</div>`:''}</section>`}
 function adminScheduleView(){
  const b=bracket();if(!b.length)return'';
  return '<section class="panel">'+heading('Wedstrijden plannen')+
@@ -1093,13 +1094,13 @@ function matchSettlement(m,playerId){
  if(pos===null)return null;
  return projectedPrizes(data.players.length,data.settings).payouts[pos-1];
 }
-function exportMatchesCsv(){if(!isAdmin||archiveReadonly)return;const csvrow=(cells)=>cells.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';');const rows=[csvrow(['Ronde','Duel','Speler 1','Speler 2','Status','Datum','Tijd','Onderling akkoord','Winnaar','Score','Rondedeadline','Vereffening speler 1 (♤)','Vereffening speler 2 (♤)'])];for(const match of allMatches()){const s=data.schedule[match.id]||{};rows.push(csvrow([roundLabel(match.round,howManyRounds()),match.isBronze?'Bronsfinale':match.round===howManyRounds()-1?'Finale':displayDuelNumber(match.round,match.index),bracketSlotText(match.round,match.index,0,match.a),bracketSlotText(match.round,match.index,1,match.b),matchStatus(match),s.date||'',s.date?(s.time||DEFAULT_MATCH_TIME):'',matchHasAgreement(match,s)?'Ja':'Nee',match.winner?name(match.winner):'',data.settings.resultText[match.id]||'',data.settings.roundDeadlines[match.round]||'',(matchSettlement(match,match.a)??NaN)/100||'',(matchSettlement(match,match.b)??NaN)/100||'']))}downloadFile('\uFEFF'+rows.join('\r\n'),'OHC-speelschema.csv','text/csv;charset=utf-8')}
+function exportMatchesCsv(){if(!isAdmin||archiveReadonly)return;const csvrow=(cells)=>cells.map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(';');const rows=[csvrow(['Ronde','Duel','Speler 1','Speler 2','Status','Datum','Tijd','Onderling akkoord','Winnaar','Score','Rondedeadline','XP speler 1','XP speler 2'])];for(const match of allMatches()){const s=data.schedule[match.id]||{};rows.push(csvrow([roundLabel(match.round,howManyRounds()),match.isBronze?'Bronsfinale':match.round===howManyRounds()-1?'Finale':displayDuelNumber(match.round,match.index),bracketSlotText(match.round,match.index,0,match.a),bracketSlotText(match.round,match.index,1,match.b),matchStatus(match),s.date||'',s.date?(s.time||DEFAULT_MATCH_TIME):'',matchHasAgreement(match,s)?'Ja':'Nee',match.winner?name(match.winner):'',data.settings.resultText[match.id]||'',data.settings.roundDeadlines[match.round]||'',ohcResultXp(match,match.a)??'',ohcResultXp(match,match.b)??'']))}downloadFile('\uFEFF'+rows.join('\r\n'),'OHC-speelschema.csv','text/csv;charset=utf-8')}
 async function importBackup(ev){const f=ev.target.files?.[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!obj||!Array.isArray(obj.players)||!Array.isArray(obj.draw)||typeof obj.results!=='object'||!obj.schedule||typeof obj.schedule!=='object')throw Error('Geen geldige OHC-back-up.');if(obj.players.some(p=>typeof p.id!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(p.id)||typeof p.name!=='string'||p.name.length>100||!Array.isArray(p.blocked)))throw Error('Ongeldige deelnemergegevens.');if(obj.players.length>MAX_PLAYERS)throw Error('De OHC heeft maximaal 32 plaatsen.');if(new Set(obj.players.map(p=>p.id)).size!==obj.players.length)throw Error('Dubbele deelnemers-ID.');if(obj.draw.length&&(obj.draw.length<2||(obj.draw.length&(obj.draw.length-1))!==0||obj.draw.some(x=>x!==null&&!obj.players.some(p=>p.id===x))))throw Error('Ongeldige toernooiloting.');if(obj.draw.length){const valid=checkDrawCompatibility(obj.draw,obj.players);if(!valid.valid)throw Error('Deze back-up schendt de beschikbaarheidsregels: '+valid.message)}if(!confirm('De huidige toernooigegevens vervangen door deze back-up?'))return;data={...structuredClone(DEFAULT),...obj,settings:{...structuredClone(DEFAULT.settings),...obj.settings,roundDeadlines:obj.settings?.roundDeadlines||{},resultText:obj.settings?.resultText||{}}};autoPlanMatches(false);save();render();notify('Back-up hersteld.')}catch(e){notify('Herstellen mislukt: '+e.message)}}
 async function exportBracketPng(){if(!authUser||!isAdmin||archiveReadonly)return;openShare('boom')}
 
 const roundSelections={};
 const infoNavigation=[
- ['reglement','Reglement'],['periodes','Speelperiodes'],['prijzen','Vereffeningen']
+ ['reglement','Reglement'],['periodes','Speelperiodes'],['prijzen','XP-verdeling']
 ];
 const adminNavigation=[
  ['beheer','Overzicht'],['beheer-deelnemers','Deelnemers'],['beheer-import','CSV-import'],
@@ -1163,7 +1164,36 @@ function periodsPage(){
  '<div class="btnbar">'+button('Bekijk speelschema',"setTab('schema')",'alt')+button('Volledig reglement',"setTab('reglement')",'ghost')+'</div></section>';
 }
 function prizesPage(){
- return prizePanel();
+ if(archiveReadonly)return prizePanel();
+ return '<section class="panel">'+heading('XP-verdeling OHC')+'<p>De XP van afgeronde duels staat bij de uitslagen.</p>'+ohcXpLink()+'</section>';
+}
+function ohcXpLink(){
+ return '<a href="../xp/?competitie=ohc&jaar='+ohcXpYear(data.settings)+'#xp-instellingen">XP-instellingen</a>';
+}
+function ohcXpYear(settings){
+ const deadlines=Object.values(settings?.roundDeadlines||{}).filter(value=>typeof value==='string'&&/^20\d\d-\d\d-\d\d$/.test(value));
+ const final=deadlines.sort().at(-1);
+ return Math.max(2027,final?Number(final.slice(0,4)):(ohcSeasonStart(settings)||2026)+1);
+}
+async function fetchOhcXpRules(settings){
+ const year=ohcXpYear(settings);
+ try{
+  const {data:config,error}=await sb.rpc('optsch_competition_xp_settings',{p_year:year});
+  if(error)throw error;
+  if(config?.ohc?.rules)ohcXpRules.set(year,config.ohc.rules);
+ }catch(error){console.error('OHC-XP-instellingen laden mislukt:',error);}
+}
+function ohcProjectedXp(participants){
+ const rules=ohcXpRules.get(ohcXpYear(data.settings));
+ if(!rules)return null;
+ const distribution=Object.fromEntries(prizeKeys.map((key,i)=>[key,rules.percentages[i]]));
+ return projectedPrizes(participants,{
+  buyInCents:rules.per_player,fixedCostsCents:rules.deduction,
+  prizes:{...distribution,method:rules.first_gets_remainder?'spreadsheet_first_place_remainder':null}
+ });
+}
+function ohcResultXp(m,playerId){
+ return xpByEdition.get(archiveReadonly?archiveRecord?.id:eventId)?.get(m.id+'|'+playerId)??null;
 }
 function rulesPage(){
  return rulesView()+infoShortcuts();
@@ -1586,9 +1616,7 @@ function generalSettingsPanel(){
  '<p class="hint">Zolang er geen deadline is ingesteld, is de inschrijving niet geopend, ook niet bij de status “Inschrijving open”.</p></div>'+
  '<div class="field"><label>Toernooivorm</label><input value="Directe knock-out (maximaal 32 spelers)" disabled></div></div>'+
  (globalThis.OPTSCHMockClient?'<h3>Speelperiode editie</h3><div class="formgrid"><div class="field"><label for="ohcPlayStart">Startdatum toernooien</label><input id="ohcPlayStart" type="date" value="'+esc(data.settings.playStartDate||getRoundWindows()[0]?.start||'')+'"></div><div class="field"><label for="ohcPlayEnd">Einddatum toernooien</label><input id="ohcPlayEnd" type="date" value="'+esc(data.settings.playEndDate||getRoundWindows().at(-1)?.end||'')+'"></div></div><p class="hint">Alle speelweken en wedstrijden vallen binnen deze editieperiode.</p>':'')+
- '<h3>Vereffeningen per editie</h3><div class="formgrid"><div class="field"><label for="ohcBuyIn">Buy-in (♤)</label><input id="ohcBuyIn" type="number" min="0.5" max="1000" step="0.5" value="'+(Number(data.settings.buyInCents??BUY_IN_CENTS)/100)+'" '+(data.players.length||data.draw.length?'disabled':'')+'></div><div class="field"><label for="ohcCosts">Vaste organisatiekosten (♤)</label><input id="ohcCosts" type="number" min="0" max="16999.5" step="0.5" value="'+(Number(data.settings.fixedCostsCents??FIXED_COSTS_CENTS)/100)+'"></div></div>'+
- '<p class="hint">Organisatiekosten en prijspercentages kunnen altijd worden aangepast door de beheerder. De buy-in staat vast zodra deelnemers zijn geregistreerd of de loting is uitgevoerd. De bestaande afrondingsmethode en maximaal 32 deelnemers blijven behouden.</p>'+
- '<h3>Prijspercentages</h3><div class="formgrid">'+prizeKeys.map((k,i)=>'<div class="field"><label>'+esc(i===4?'Elke gedeelde 5e plaats (%)':(i+1)+'e plaats (%)')+'</label><input id="ohc-prize-'+i+'" type="number" min="0" max="100" step="0.01" value="'+editionPercentages(data.settings)[i]+'"></div>').join('')+'</div><p class="hint">De vijfde plaats telt vier keer mee. De '+(firstGetsRemainder(data.settings)?'eerste':'derde')+' plaats ontvangt het afrondingsverschil.</p>'+
+ '<h3>XP-verdeling</h3>'+ohcXpLink()+
  '<div class="btnbar">'+button('Toernooi- en inschrijfgegevens opslaan','saveGeneralSettings()','')+'</div>'+
  '</section>';
 }
@@ -1605,17 +1633,6 @@ async function saveGeneralSettings(){
  const newStatus=$('eventStatus')?.value;
  if(!['Inschrijving open','Inschrijving gesloten','Loting uitgevoerd','Toernooi bezig','Toernooi afgerond'].includes(newStatus)){
   notify('Selecteer een geldige toernooistatus.');return;
- }
- {
-  const b=$('ohcBuyIn'),f=$('ohcCosts'),locked=Boolean(data.players.length||data.draw.length),buy=locked?Number(data.settings.buyInCents??BUY_IN_CENTS):Math.round(Number(b?.value)*100),cost=Math.round(Number(f?.value)*100);
-  if((!locked&&(!b?.value||!b.checkValidity()))||f?.value===''||!f.checkValidity()||buy<50||buy>100000||buy%50!==0||cost<0||cost%50!==0||cost>=17*buy){notify('Controleer de vereffeningsinstellingen: bedragen in stappen van ♤0,50 en een positieve prijzenpot bij 17 deelnemers.');return;}
-  const inputs=prizeKeys.map((_,i)=>$('ohc-prize-'+i));const perc=inputs.map(el=>Number(el?.value));
-  if(inputs.some(el=>!el?.value||!el.checkValidity())||Math.abs(perc.slice(0,4).reduce((a,b)=>a+b,0)+4*perc[4]-100)>0.000001){notify('De prijspercentages moeten samen 100% zijn, inclusief vier gedeelde vijfde plaatsen.');return;}
-  const proposed={...data.settings,buyInCents:buy,fixedCostsCents:cost,prizes:{...data.settings.prizes,...Object.fromEntries(prizeKeys.map((k,i)=>[k,perc[i]]))}};
-  try{projectedPrizes(data.players.length>=17?data.players.length:32,proposed)}catch(err){notify(err.message);return;}
-  data.settings.prizes=proposed.prizes;
-  if(!locked)data.settings.buyInCents=buy;
-  data.settings.fixedCostsCents=cost;
  }
  if(globalThis.OPTSCHMockClient){data.settings.playStartDate=playStart;data.settings.playEndDate=playEnd;}
  data.settings.title=title;

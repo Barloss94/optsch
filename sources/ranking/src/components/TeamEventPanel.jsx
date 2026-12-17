@@ -93,6 +93,7 @@ export default function TeamEventPanel({
   teamEventPlayers = [],
   canEnterResults = false,
   canViewRoundPrizes = false,
+  xpSeason = false,
   onEnsureTournaments,
   onSaveTeam,
   onDeleteTeam,
@@ -695,7 +696,7 @@ export default function TeamEventPanel({
 
                     prize:
                       Number(
-                        entry.prize
+                        xpSeason ? entry.xp_awarded : entry.prize
                       ) || 0
                   };
                 }
@@ -757,6 +758,7 @@ export default function TeamEventPanel({
         );
 
       downloadTeamEventResultsCSV({
+        xpSeason,
         roundNumber:
           round.round_number,
 

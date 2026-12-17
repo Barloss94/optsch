@@ -30,9 +30,10 @@ export default function RoundResults({
   const [msg, setMsg] = useState("");
 
   const label = ROUND_LABELS[rondeType];
+  const xpSeason = Number(season?.jaar)>=2027;
   const roundSngs = filterSngsByRound(sngs, rondeType);
 
-  const payoutInfo = calculateSngPayouts({
+  const payoutInfo = xpSeason ? null : calculateSngPayouts({
     players,
     season,
     rondeType,
@@ -141,7 +142,8 @@ export default function RoundResults({
     <div className="card">
       <h2>Uitslagen {label.toLowerCase()}</h2>
 
-      <div
+      {xpSeason && <p><a href={'../xp/?competitie=osc&jaar='+season.jaar+'#xp-instellingen'}>XP-verdeling instellen</a></p>}
+      {!xpSeason && <div
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
@@ -194,7 +196,7 @@ export default function RoundResults({
           <div style={{ color: "#9fb3c8", fontSize: 12 }}>Pot per SNG</div>
           <strong>{formatEuro(payoutInfo.sngPot)}</strong>
         </div>
-      </div>
+      </div>}
 
       {rondeType !== "finale" && roundSngs.length > 0 && (
         <button onClick={berekenKwalificatie}>Bereken kwalificatie</button>
@@ -248,8 +250,7 @@ export default function RoundResults({
                       fontSize: 13,
                     }}
                   >
-                    📅 {formatDate(sng.datum)} · 💰 Pot:{" "}
-                    {formatEuro(payoutInfo.sngPot)}
+                    📅 {formatDate(sng.datum)}{!xpSeason && <> · Pot: {formatEuro(payoutInfo.sngPot)}</>}
                   </p>
                 </div>
 
@@ -261,7 +262,7 @@ export default function RoundResults({
                       (sp) => sp.eindpositie === positie
                     );
 
-                    const prijs = payoutInfo.payouts[positie] || 0;
+                    const prijs = payoutInfo?.payouts[positie] || 0;
 
                     const selectedIdsInThisSng = new Set(
                       sngPlayers
@@ -299,7 +300,9 @@ export default function RoundResults({
                               justifyContent: "flex-end",
                             }}
                           >
-                            {prijs > 0 && (
+                            {xpSeason && selectedPlayer?.xp_awarded!=null &&
+                              <strong>{selectedPlayer.xp_awarded.toLocaleString("nl-NL")} XP</strong>}
+                            {!xpSeason && prijs > 0 && (
                               <strong style={{ color: "#ff9d42" }}>
                                 {formatEuro(prijs)}
                               </strong>

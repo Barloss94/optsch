@@ -66,6 +66,25 @@ $('cup-logo-form').addEventListener('submit',async e=>{
 });
 function renderFunding(edition){
  const panel=$('cup-funding');if(!panel)return;
+ const year=Number(edition?.year)||2027;
+ if(year>=2027){
+  const plan=isAdmin?fundingByYear.get(year):null;
+  panel.hidden=!plan;
+  if(!plan)return;
+  const ranking=plan.ranking.rules.supercup_contribution,osc=plan.osc.rules.supercup_contribution;
+  const rules=plan.supercup.rules,pot=ranking+osc;
+  const first=Math.round(pot*rules.winner_weight/(rules.winner_weight+rules.runner_up_weight));
+  const xp=value=>value.toLocaleString('nl-NL')+' XP';
+  $('cup-funding-title').textContent='XP-pot Supercup '+year;
+  $('cup-funding-detail').textContent='Ranking: '+xp(ranking)+' · OSC: '+xp(osc);
+  $('cup-funding-total').textContent=xp(pot);
+  $('cup-funding-prizes').textContent='1e plaats: '+xp(first)+' · 2e plaats: '+xp(pot-first);
+  $('cup-funding-costs').replaceChildren();
+  const link=document.createElement('a');
+  link.href='../xp/?jaar='+year+'&competitie=supercup#xp-instellingen';link.textContent='XP-instellingen';
+  $('cup-funding-costs').append(link);
+  return;
+ }
  const funding=isAdmin?(fundingByYear.get(Number(edition?.year))||(!editions.some(e=>Number(e.year)===2027)?fundingByYear.get(2027):null)):null;
  panel.hidden=!funding;
  if(!funding)return;
@@ -144,7 +163,7 @@ async function loadCompetitions(){
  if(isAdmin){
   const years=[...new Set([...editions.map(e=>Number(e.year)),2027])];
   await Promise.allSettled(years.map(async year=>{
-   const {data,error}=await withTimeout(sb.rpc('optsch_supercup_funding',{p_year:year}),'Supercupbegroting laden duurt te lang.');
+   const {data,error}=await withTimeout(sb.rpc(year>=2027?'optsch_competition_xp_settings':'optsch_supercup_funding',{p_year:year}),'Supercupverdeling laden duurt te lang.');
    if(!error&&data)fundingByYear.set(year,data);
   }));
  }

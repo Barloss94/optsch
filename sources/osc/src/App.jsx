@@ -117,12 +117,26 @@ function ManagerApp() {
   const [players, setPlayers] = useState([]);
   const [sngs, setSngs] = useState([]);
   const [displayNames,setDisplayNames]=useState(null);
+  const [xpAwards,setXpAwards]=useState(null);
+  const xpSeasonYear=Number(season?.jaar);
+  useEffect(()=>{
+    let active=true;
+    setXpAwards(null);
+    if(xpSeasonYear>=2027)void (async()=>{
+      const {data,error}=await supabase.rpc('optsch_xp_result_awards',{p_competition:'osc',p_year:xpSeasonYear});
+      if(active&&!error)setXpAwards(new Map(data.map(row=>[row.result_key+'|'+row.player_ref,row.xp])));
+    })().catch(error=>console.error('OSC-XP laden mislukt:',error));
+    return ()=>{active=false;};
+  },[xpSeasonYear,sngs]);
   const [byeState,setByeState]=useState({key:null,ids:[],error:null});
   const byeKey=season?.id+':'+players.map(p=>p.id+':'+p.status).sort().join(',');
   const needsByes=Number(season?.jaar)>=2027&&season?.status!=='gearchiveerd';
   const competitionPlayers=needsByes?players.filter(p=>p.season_id===season.id&&String(p.status).toLowerCase()==='actief'):players;
   const displayPlayers=competitionPlayers.map(p=>({...p,naam:displayNames?.[p.id]||p.naam}));
-  const displaySngs=sngs.map(sn=>({...sn,sng_players:(sn.sng_players||[]).map(sp=>({...sp,player:sp.player?{...sp.player,naam:displayNames?.[sp.player_id]||sp.player.naam}:sp.player}))}));
+  const displaySngs=sngs.map(sn=>({...sn,sng_players:(sn.sng_players||[]).map(sp=>({...sp,
+    xp_awarded:xpAwards&&sn.status==='afgerond'&&sp.eindpositie>0?(xpAwards.get('sng:'+sn.id+'|'+sp.player_id)??0):null,
+    player:sp.player?{...sp.player,naam:displayNames?.[sp.player_id]||sp.player.naam}:sp.player
+  }))}));
   const byeIds=needsByes&&byeState.key===byeKey?byeState.ids:[];
   const byeError=needsByes?(byeState.key===byeKey?byeState.error:'Byes worden gecontroleerd…'):null;
   useEffect(()=>{
@@ -399,7 +413,7 @@ function ManagerApp() {
             ["Administratie",["exports","logs","instellingen"]]
           ].map(([title,keys])=><div className="osc-nav-group" key={title}>
             <span className="osc-nav-title">{title}</span>
-            <div>{keys.map(key=><button key={key} className={tab===key?"active":""} aria-current={tab===key?"page":undefined} onClick={()=>goToTab(key)} type="button">{tabs.find(([id])=>id===key)?.[1]}</button>)}</div>
+            <div>{keys.map(key=><button key={key} className={tab===key?"active":""} aria-current={tab===key?"page":undefined} onClick={()=>goToTab(key)} type="button">{key==="payouts"&&xpSeasonYear>=2027?"XP-verdeling":tabs.find(([id])=>id===key)?.[1]}</button>)}</div>
           </div>)}
         </nav>
 
@@ -461,14 +475,16 @@ function ManagerApp() {
             season={season}
             rounds={rounds}
             players={competitionPlayers}
-            sngs={sngs}
+            sngs={displaySngs}
             profile={profile}
             onRefresh={() => loadSngs(season?.id)}
           />
         )}
 
         {tab === "payouts" && (
-          <PayoutsTab season={season} players={competitionPlayers} sngs={sngs} />
+          Number(season.jaar)>=2027
+            ? <section className="card"><h2>XP-verdeling OSC</h2><p>XP per toernooi staat bij de opgeslagen uitslagen.</p><a href={'../xp/?competitie=osc&jaar='+season.jaar+'#xp-instellingen'}>XP-instellingen</a></section>
+            : <PayoutsTab season={season} players={competitionPlayers} sngs={sngs} />
         )}
 
         {tab === "sngs" && (

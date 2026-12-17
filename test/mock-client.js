@@ -228,6 +228,20 @@ function rpc(name,a={}){
  case 'optsch_my_profile_dashboard':return ok({profile:profile(),ranking:t.round_entries.filter(r=>same(r.player_id,state.actor)).map(r=>t.rounds.find(q=>same(q.id,r.round_id))).filter(r=>r&&r.round_date>=day(0)).map(r=>({...r,title:'Ronde '+r.round_number,date:r.round_date,type:r.round_type})),osc:t.osc_sng_players.filter(r=>same(r.player_id,state.actor)).map(r=>t.osc_sngs.find(q=>same(q.id,r.sng_id))).filter(Boolean).map(r=>({...r,title:r.naam,date:r.datum})),supercup:t.supercup_qualifiers.filter(r=>same(r.player_id,state.actor)).map(r=>({...r,title:'Supercup 2027',date:t.supercup_editions[0].event_date,provisional:!t.supercup_editions[0].event_date})),ohc:[],links:[{source:'osc',source_player_id:state.actor},{source:'ohc',source_player_id:state.actor}],requests:state.requests||[]});
  case 'optsch_update_my_profile':Object.assign(state.profile,{first_name:a.p_first_name,last_name:a.p_last_name,display_name:[a.p_first_name,a.p_last_name].filter(Boolean).join(' ')});break;
  case 'optsch_my_competition_history':return ok({linked:{ranking:true,osc:true,ohc:true},ranking:[{year:2027,active:true,best_results_count:24,results:t.round_results.filter(r=>r.player_id===state.actor).map(r=>({...r,round:r.round_number}))}],osc:t.osc_seasons.map(s=>({year:s.jaar,active:s.status==='actief',results:t.osc_sng_players.filter(r=>same(r.player_id,state.actor)).map(r=>({...r,round:'voorronde',position:r.position||null}))})),ohc:t.ohc_events.map(e=>({year:2027,title:e.state.settings?.title||'OHC 2027',active:true,results:Object.values(e.state.results||{}).filter(r=>same(r.player_id,state.actor))})),supercup:t.supercup_qualifiers.filter(r=>same(r.player_id,state.actor)).map(r=>({year:2027,...r}))});
+ case 'optsch_competition_xp_settings':{
+  if(!approved())return fail('Geen toegang tot XP-instellingen');
+  const defaults={ranking:{round_per_player:500,final_per_player:250,supercup_contribution:7500},osc:{per_player:1500,deduction:0,supercup_contribution:1500},ohc:{per_player:1250,deduction:7200,percentages:[32.1,22.5,14.4,9.4,5.4],first_gets_remainder:true},supercup:{winner_weight:2,runner_up_weight:1}};
+  return ok(Object.fromEntries(Object.entries(defaults).map(([m,rules])=>[
+   m,{rules,revision:0,...state.xpSettings?.[a.p_year]?.[m],editable:admin(m)||admin('general')}
+  ])));
+ }
+ case 'optsch_save_competition_xp_settings':{
+  if(!admin(a.p_competition)&&!admin('general'))return fail('Geen beheerrechten');
+  const year=((state.xpSettings||={})[a.p_year]||={});
+  const previous=year[a.p_competition]?.revision||0;
+  if(a.p_revision!==previous)return fail('XP-instellingen zijn gewijzigd. Vernieuw eerst.');
+  year[a.p_competition]={rules:a.p_rules,revision:previous+1};save();return ok(previous+1);
+ }
  case 'optsch_xp_result_awards':return approved()?ok(a.p_competition==='ranking'&&a.p_year===2027?
   t.round_results.filter(r=>r.prize>0).map(r=>({result_key:'round:'+r.round_id,player_ref:String(r.player_id),xp:r.prize*100})):[]):fail('Geen toegang tot XP-uitslagen');
  case 'optsch_xp_rankings':return ok({reference_year:2027,all_time:players.map((p,i)=>({name:p.name,player_id:p.id,position:i+1,xp:300-i*5,raw_xp:300-i*5,mine:i+1===state.actor})),seasonal:players.map(p=>({name:p.name,player_id:p.id,season_year:2027,ranking:t.round_results.filter(r=>same(r.player_id,p.id)).reduce((n,r)=>n+Number(r.points||0),0),osc:0,ohc:0,supercup:0,mine:same(p.id,state.actor)})).sort((a,b)=>b.ranking-a.ranking).map((p,i)=>({...p,xp:p.ranking,position:i+1}))});

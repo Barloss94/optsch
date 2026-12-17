@@ -9,7 +9,7 @@ const OHC_SHARE_TYPES={
  schema:{label:'Speelschema',title:'SPEELSCHEMA'},
  uitslagen:{label:'Uitslagen',title:'UITSLAGEN'},
  deelnemers:{label:'Deelnemersoverzicht',title:'DEELNEMERS'},
- prijzen:{label:'Vereffeningenoverzicht',title:'VEREFFENINGEN'},
+ prijzen:{label:'XP-verdeling',title:'XP-VERDELING'},
  kalender:{label:'Speelkalender per maand',title:'SPEELKALENDER'},
  'kalender-volledig':{label:'Volledige speelagenda',title:'COMPLETE SPEELKALENDER'}
 };
@@ -105,7 +105,7 @@ function shareActiveInfo(){
   if(!data.players.length)return null;
   return {type,matches:[],round:null,label:'Deelnemersoverzicht'};
  }
- if(type==='prijzen')return isAdmin?{type,matches:[],round:null,label:'Vereffeningenoverzicht'}:null;
+ if(type==='prijzen')return isAdmin?{type,matches:[],round:null,label:'XP-verdeling'}:null;
  if(type==='kalender'||type==='kalender-volledig'){
   const all=ohcCalendarEntries();
   if(!all.length)return null;
@@ -138,7 +138,8 @@ function shareFileLabel(info){
 function shareContextKey(info){
  return JSON.stringify({type:info.type,round:info.round,month:info.month||null,
   players:data.players,draw:data.draw,results:data.results,
-  schedule:data.schedule,settings:data.settings,logo:ohcLogoForEdition(data.settings)});
+  schedule:data.schedule,settings:data.settings,logo:ohcLogoForEdition(data.settings),
+  xp:info.type==='prijzen'?ohcProjectedXp(data.players.length>=17?data.players.length:32):(info.matches||[]).map(m=>[ohcResultXp(m,m.a),ohcResultXp(m,m.b)])});
 }
 async function getOhcShareLogo(){
  const src=ohcLogoForEdition(data.settings);
@@ -211,7 +212,7 @@ function shareBase(ctx,height,logo,info,itemsCount){
   ((getRoundWindows()[info.round]?.label||'')+' · '+itemsCount+' duels'):
   ['kalender','kalender-volledig'].includes(info.type)?
    itemsCount+' duels op '+new Set(info.entries.map(e=>e.date)).size+' speeldagen':
-   info.type==='deelnemers'?itemsCount+' ingeschreven spelers':'Vereffeningen';
+   info.type==='deelnemers'?itemsCount+' ingeschreven spelers':'XP-verdeling';
  shareText(ctx,subtitle,84,274,912,C.pale,25,650);
  ctx.fillStyle='rgba(236,192,128,.5)';ctx.fillRect(84,304,912,2);
  ctx.fillStyle='rgba(236,192,128,.4)';ctx.fillRect(84,height-142,912,2);
@@ -233,11 +234,14 @@ function shareCard(ctx,m,info,x,y,w,h){
  const result=info.type==='uitslagen',win=m.winner;
  const colorA=result&&win&&m.a===win?C.green:C.white;
  const colorB=result&&win&&m.b===win?C.green:m.isBye?C.muted:C.white;
- const amountA=result?matchSettlement(m,m.a):null,amountB=result?matchSettlement(m,m.b):null;
+ const nativeXp=typeof ohcResultXp==='function';
+ const award=id=>!result?null:nativeXp?ohcResultXp(m,id):matchSettlement(m,id);
+ const displayAward=value=>nativeXp?value.toLocaleString('nl-NL')+' XP':euros(value);
+ const amountA=award(m.a),amountB=award(m.b);
  shareText(ctx,a,xname,y+99,nameWidth-(amountA!==null?112:0),colorA,24,850);
  shareText(ctx,b,xname,y+137,nameWidth-(amountB!==null?112:0),colorB,24,850);
- if(amountA!==null)shareText(ctx,euros(amountA),x+w-25,y+99,110,C.lightGold,19,900,'right');
- if(amountB!==null)shareText(ctx,euros(amountB),x+w-25,y+137,110,C.lightGold,19,900,'right');
+ if(amountA!==null)shareText(ctx,displayAward(amountA),x+w-25,y+99,110,C.lightGold,19,900,'right');
+ if(amountB!==null)shareText(ctx,displayAward(amountB),x+w-25,y+137,110,C.lightGold,19,900,'right');
  ctx.fillStyle='rgba(189,172,197,.25)';ctx.fillRect(x+25,y+151,w-50,1);
  let detail='',score='';
  const scheduled=data.schedule[m.id];
@@ -276,20 +280,22 @@ function sharePlayersPoster(ctx,info){
  });
 }
 function sharePrizesPoster(ctx){
- if(!isAdmin)throw Error('Alleen beheerders kunnen vereffeningsoverzichten maken.');
+ if(!isAdmin)throw Error('Alleen beheerders kunnen XP-overzichten maken.');
  const C=OHC_SHARE_COLORS;
  const count=data.players.length,exact=count>=17&&count<=32;
- const info=projectedPrizes(exact?count:32,data.settings);
+ const info=ohcProjectedXp(exact?count:32);
+ if(!info)throw Error('De XP-instellingen zijn nog niet beschikbaar.');
+ const format=value=>value.toLocaleString('nl-NL')+' XP';
  const names=['1E PLAATS','2E PLAATS','3E PLAATS','4E PLAATS',
   'GEDEELD 5E','GEDEELD 5E','GEDEELD 5E','GEDEELD 5E'];
  shareFillRound(ctx,86,343,908,135,17,'rgba(38,30,38,.94)','rgba(222,174,104,.6)',2);
- shareText(ctx,exact?'VOORLOPIGE NETTO VEREFFENINGEN':'REKENVOORBEELD • 32 SPELERS',113,387,855,C.muted,23,800);
- shareText(ctx,euros(info.netPrizeCents),113,452,855,C.lightGold,52,950);
+ shareText(ctx,exact?'VOORLOPIGE NETTO XP-POT':'REKENVOORBEELD • 32 SPELERS',113,387,855,C.muted,23,800);
+ shareText(ctx,format(info.netPrizeCents),113,452,855,C.lightGold,52,950);
  names.forEach((label,i)=>{
   const x=86+(i%2)*462,y=515+Math.floor(i/2)*165,w=446;
   shareFillRound(ctx,x,y,w,147,16,'rgba(37,30,46,.96)','rgba(150,103,169,.48)',2);
   shareText(ctx,label,x+21,y+41,w-40,C.purple,21,900);
-  shareText(ctx,euros(info.payouts[i]),x+21,y+113,w-40,C.white,39,900);
+  shareText(ctx,format(info.payouts[i]),x+21,y+113,w-40,C.white,39,900);
  });
  if(!exact)shareText(ctx,'Bij minder dan 17 spelers is deze verdeling nog niet vastgesteld.',
   90,1294,890,C.warning,18,700);

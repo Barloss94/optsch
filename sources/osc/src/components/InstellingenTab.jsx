@@ -109,7 +109,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
       .update({
         naam,
         jaar: jaar ? Number(jaar) : null,
-        kosten: kosten === "" ? 0 : Number(kosten),
+        ...(Number(season.jaar)<2027?{kosten:kosten === "" ? 0 : Number(kosten)}:{}),
         instellingen_json,
       })
       .eq("id", season.id);
@@ -122,7 +122,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
     await createLog("settings_updated", {
       seizoen: naam,
       jaar,
-      kosten: kosten === "" ? 0 : Number(kosten),
+      ...(Number(season.jaar)<2027?{kosten:kosten === "" ? 0 : Number(kosten)}:{}),
       speeldata,
     });
 
@@ -179,7 +179,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
         <h2>Instellingen</h2>
 
         <p style={{ color: "#9fb3c8" }}>
-          Beheer hier het actieve seizoen, de kosten en de vaste speeldata per ronde.
+          Beheer hier het actieve seizoen en de vaste speeldata per ronde.
         </p>
 
         <div
@@ -209,7 +209,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
             />
           </div>
 
-          <div>
+          {Number(season?.jaar)<2027 ? <div>
             <label style={labelStyle}>Kosten</label>
             <input
               type="number"
@@ -220,7 +220,7 @@ export default function InstellingenTab({ season, profile, onRefresh }) {
               placeholder="Bijv. 50"
               style={inputStyle}
             />
-          </div>
+          </div> : <div><a href={'../xp/?competitie=osc&jaar='+season?.jaar+'#xp-instellingen'}>XP-instellingen</a></div>}
         </div>
 
         <h3 style={{ marginTop: 28 }}>Speeldata actieve seizoen</h3>

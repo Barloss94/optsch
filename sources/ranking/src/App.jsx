@@ -99,7 +99,8 @@ export default function App() {
     reloadData
   } = useRankingData();
 
-  const paymentsEnabled = isAdmin && season?.variable_rules?.payments_enabled === true;
+  const xpSeason = Number(season?.year)>=2027;
+  const paymentsEnabled = !xpSeason && isAdmin && season?.variable_rules?.payments_enabled === true;
   const [view, setView] = useState('overview');
   useEffect(() => { if (!paymentsEnabled && view === 'payments') setView('total'); }, [paymentsEnabled, view]);
   const [canSubmitDelegatedResults, setCanSubmitDelegatedResults] = useState(false);
@@ -353,7 +354,7 @@ export default function App() {
   }, [reloadData]);
 
   const finalPotContribution = Number(season?.final_pot_contribution ?? 2.5);
-  const daypotContribution = season?.final_pot_contribution == null ? 5 : Number(season.buy_in) - finalPotContribution;
+  const daypotContribution = xpSeason ? 0 : season?.final_pot_contribution == null ? 5 : Number(season.buy_in) - finalPotContribution;
   const finalPotBreakdown = useMemo(() => {
     return rounds.map((round) => {
       const isTeamEvent =
@@ -427,7 +428,7 @@ export default function App() {
   // Historische finaleprijzen komen uit de opgeslagen uitslag, niet uit de openbare bundle.
   const savedFinalPrizes = Array.from({length: 9}, (_, index) =>
     Number(finalResults.find(row => row.position === index + 1)?.prize) || 0);
-  const finalPayouts = !isAdmin
+  const finalPayouts = !isAdmin || xpSeason
     ? { places: [], payoutPot: 0, removedRemainder: 0 }
     : Number(season?.year) === 2026 && finalResults.length > 0
       ? { places: savedFinalPrizes, payoutPot: savedFinalPrizes.reduce((a,b)=>a+b,0), removedRemainder: 0 }
@@ -2324,6 +2325,7 @@ export default function App() {
 
       <main className="ranking-layout">
         <Sidebar
+          xpSeason={xpSeason}
           paymentsEnabled={paymentsEnabled}
           view={view}
           setView={setView}
@@ -2506,6 +2508,7 @@ export default function App() {
 
           {selectedRound && (
             <RoundView
+              xpSeason={xpSeason}
               paymentsEnabled={paymentsEnabled}
               daypotContribution={daypotContribution}
               rules={season?.variable_rules ?? {}}
@@ -2549,10 +2552,10 @@ export default function App() {
                 isAdmin
               }
               splitFirstTwo={
-                splitFirstTwo
+                xpSeason ? selectedRound.xp_split_first_two === true : splitFirstTwo
               }
               setSplitFirstTwo={
-                setSplitFirstTwo
+                xpSeason ? (checked)=>updateRound(selectedRound.id,{xp_split_first_two:checked}) : setSplitFirstTwo
               }
               onUpdateRound={
                 updateRound
@@ -2654,6 +2657,7 @@ export default function App() {
 
           {view === 'final' && (
             <FinalView
+              seasonYear={season?.year}
               finalList={finalList}
               finalResults={
                 finalResults
@@ -2697,8 +2701,11 @@ export default function App() {
               />
             )}
 
+          {view === 'pot' && isAdmin && xpSeason && (
+            <section className="card"><h2>XP-potten Ranking</h2><p>XP wordt bij een complete ronde aan de uitslag toegekend.</p><a href={'../xp/?competitie=ranking&jaar='+season.year+'#xp-instellingen'}>XP-instellingen</a></section>
+          )}
           {view === 'pot' &&
-            isAdmin && (
+            isAdmin && !xpSeason && (
               <PotView
                 supercupFunding={supercupFunding}
                 titleAwards={titleAwards}

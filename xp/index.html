@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b111c"><title>OPTSCH | XP Ranking</title><link rel="manifest" href="../manifest.webmanifest"><link rel="stylesheet" href="../profiel/profiel.css?v=avengers1"><link rel="stylesheet" href="./xp.css?v=avengers1"><script defer src="../optsch-supabase.js?v=3"></script><script defer src="./xp.js?v=3"></script><link rel="icon" type="image/png" href="../optsch-logo.png">
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b111c"><title>OPTSCH | XP Ranking</title><link rel="manifest" href="../manifest.webmanifest"><link rel="stylesheet" href="../profiel/profiel.css?v=avengers1"><link rel="stylesheet" href="./xp.css?v=avengers1"><script defer src="../optsch-supabase.js?v=3"></script><script defer src="./xp.js?v=native-xp1"></script><link rel="icon" type="image/png" href="../optsch-logo.png">
 <link rel="stylesheet" href="../optsch-theme.css?v=1">
 </head><body class="optsch-central"><main class="shell">
 <header class="topbar"><a class="optsch-sub-brand" href="../" aria-label="OPTSCH hoofdpagina"><img src="../optsch-logo.png" alt="" width="64" height="64"><span>OPTSCH · XP RANKING</span></a><a href="../">← Terug naar OPTSCH</a><a href="../profiel/#mijn-xp">Mijn spelersprofiel</a></header>
@@ -15,4 +15,17 @@
 <p>Elke competitie heeft een eigen XP-verdeling. De verdeelsleutel en afronding bepalen hoeveel XP elke eindplaats oplevert. De gezamenlijke stand telt de XP uit de uitslagen per speler op. Gewone Rankingpunten staan apart.</p>
 <h3>All-Time weging</h3><div id="weights"></div>
 <p class="muted tiny">Gelijke XP betekent een gedeelde positie. C-game is uitgesloten.</p></details>
+<details class="panel xp-rules" id="xp-instellingen" hidden>
+  <summary>XP-instellingen</summary>
+  <div class="xp-filters">
+    <label>Seizoen<input id="xp-settings-year" type="number" step="1" min="2027" max="2200"></label>
+    <label>Competitie<select id="xp-settings-competition"></select></label>
+  </div>
+  <form id="xp-settings-form">
+    <div id="xp-settings-fields" class="xp-filters"></div>
+    <p class="muted tiny">Scheid waarden in een reeks met puntkomma’s. Wijzigingen gelden voor alle uitslagen van dit seizoen.</p>
+    <button class="secondary" type="submit">XP-instellingen opslaan</button>
+  </form>
+  <p id="xp-settings-status" role="status"></p>
+</details>
 </div></main></body></html>

@@ -6,8 +6,92 @@ const n=v=>fmt.format(Number(v)||0);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={all:'Alle competities',ranking:'Ranking',osc:'OSC',ohc:'OHC',supercup:'Supercup'};
 const modules=['ranking','osc','ohc','supercup'];
+const settingsLabels={
+ round_per_player:'XP per deelnemer voor de rondepot',final_per_player:'XP per deelname voor de finalepot',
+ host_deductions:'Afroming per deelnemersgroep (XP)',host_thresholds:'Deelnemersgrenzen',
+ team_deduction:'Afroming voor Team Event (XP)',paid_percentage:'Aantal XP-plaatsen (% van deelnemers)',
+ max_paid_places:'Maximum XP-plaatsen',final_percentages:'Finaleverdeling per plaats (%)',
+ final_deduction:'Totale afroming finalepot (XP)',period_award:'XP per periodekampioen',
+ season_awards:'Eindklassement 1e, 2e en 3e (XP)',supercup_contribution:'Bijdrage aan de Supercup (XP)',
+ per_player:'XP per deelnemer',deduction:'Afroming editiepot (XP)',
+ phase_percentages:'Verdeling over de vier fases (%)',preliminary_percentages:'Voorronde per SNG (%)',
+ quarter_percentages:'Kwartfinale per SNG (%)',semi_percentages:'Halve finale per SNG (%)',
+ percentages:'Plaats 1–4 en aandeel per gedeelde 5e plaats (%)',first_gets_remainder:'Afrondingsrest naar de eerste plaats',
+ winner_weight:'Verhoudingsdeel winnaar',runner_up_weight:'Verhoudingsdeel nummer twee'
+};
 const timeout=p=>{let t;return Promise.race([Promise.resolve(p),new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error('De server reageert niet. Probeer opnieuw.')),15000);})]).finally(()=>clearTimeout(t));};
 let db,state,mode='all',loading=false;
+function setupXpSettings(){
+ const panel=$('xp-instellingen'),year=$('xp-settings-year'),competition=$('xp-settings-competition');
+ const fields=$('xp-settings-fields'),form=$('xp-settings-form'),status=$('xp-settings-status');
+ const params=new URLSearchParams(location.search);
+ year.value=params.get('jaar')||String(Math.max(2027,state?.reference_year||2027));
+ let entries={},loadedYear,request=0;
+ function renderFields(){
+  const entry=entries[competition.value];
+  fields.replaceChildren();
+  form.hidden=!entry?.editable;
+  if(form.hidden)return;
+  for(const [key,value] of Object.entries(entry.rules)){
+   const label=document.createElement('label');
+   label.textContent=settingsLabels[key]||('Verdeling bij '+key.slice(7)+' XP-plaatsen (%)');
+   const input=document.createElement('input');
+   input.name=key;
+   if(typeof value==='boolean'){input.type='checkbox';input.checked=value;}
+   else if(Array.isArray(value)){input.type='text';input.value=value.join('; ');input.required=true;}
+   else {input.type='number';input.min='0';input.step='1';input.required=true;input.value=String(value);}
+   label.append(input);fields.append(label);
+  }
+ }
+ async function loadSettings(){
+  const ticket=++request;
+  form.hidden=true;status.textContent='XP-instellingen laden…';
+  try{
+   const nextYear=Number(year.value);
+   if(!Number.isInteger(nextYear)||nextYear<2027||nextYear>2200)throw Error('Kies een jaar tussen 2027 en 2200.');
+   const {data,error}=await timeout(db.rpc('optsch_competition_xp_settings',{p_year:nextYear}));
+   if(error)throw error;
+   if(ticket!==request)return;
+   loadedYear=nextYear;entries=data||{};
+   const editable=modules.filter(module=>entries[module]?.editable);
+   panel.hidden=!editable.length;
+   const previous=competition.value||params.get('competitie');
+   competition.replaceChildren(...editable.map(module=>new Option(labels[module],module)));
+   if(editable.includes(previous))competition.value=previous;
+   if(location.hash==='#xp-instellingen'&&!panel.hidden)panel.open=true;
+   renderFields();status.textContent='';
+  }catch(error){if(ticket===request)status.textContent=error.message||'XP-instellingen konden niet worden geladen.';}
+ }
+ year.addEventListener('change',()=>void loadSettings());
+ competition.addEventListener('change',renderFields);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const module=competition.value,entry=entries[module],button=form.querySelector('button');
+  if(button.disabled||!entry?.editable||loadedYear!==Number(year.value))return;
+  if(!window.confirm('XP-verdeling opslaan en alle uitslagen van dit seizoen opnieuw berekenen?'))return;
+  button.disabled=true;year.disabled=true;competition.disabled=true;
+  try{
+   const rules=Object.fromEntries(Object.entries(entry.rules).map(([key,value])=>{
+    const input=form.elements.namedItem(key);
+    if(typeof value==='boolean')return [key,input.checked];
+    if(Array.isArray(value)){
+     const parts=input.value.split(';').map(x=>x.trim().replace(',','.'));
+     if(parts.some(x=>x===''||!Number.isFinite(Number(x))))throw Error('Vul alleen geldige getallen in.');
+     return [key,parts.map(Number)];
+    }
+    return [key,Number(input.value)];
+   }));
+   const {data,error}=await timeout(db.rpc('optsch_save_competition_xp_settings',{
+    p_competition:module,p_year:loadedYear,p_revision:entry.revision,p_rules:rules
+   }));
+   if(error)throw error;
+   entry.rules=rules;entry.revision=data;status.textContent='XP-instellingen opgeslagen.';
+   await load();
+  }catch(error){status.textContent=error.message||'XP-instellingen konden niet worden opgeslagen.';}
+  finally{button.disabled=false;year.disabled=false;competition.disabled=false;}
+ });
+ void loadSettings();
+}
 function render(){
  if(!state)return;
  const module=$('competition').value,year=Number($('year').value),search=$('search').value.trim().toLocaleLowerCase('nl-NL');
@@ -54,5 +138,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;render();}));
  $('year').addEventListener('change',render);$('competition').addEventListener('change',render);$('search').addEventListener('input',render);$('refresh').addEventListener('click',()=>void load());
  await load();
+ setupXpSettings();
 });
 })();

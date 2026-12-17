@@ -44,6 +44,7 @@ function fromDateTimeLocalValue(value) {
 
 export default function RoundView({
   paymentsEnabled = false,
+  xpSeason = false,
   daypotContribution = 5,
   rules = {},
   round,
@@ -371,6 +372,7 @@ export default function RoundView({
       }
 
       downloadRoundResultsCSV({
+        xpSeason,
         roundNumber:
           round.round_number,
         includePrizes:
@@ -399,7 +401,7 @@ export default function RoundView({
             points:
               row.points,
             prize:
-              row.prize
+              xpSeason ? row.result?.xp_awarded : row.prize
           })
         )
       });
@@ -651,8 +653,7 @@ export default function RoundView({
                     }
                   />
 
-                  Top 2 prijzen
-                  splitten
+                  XP voor top 2 delen
                 </label>
               )}
 
@@ -812,7 +813,7 @@ export default function RoundView({
               color: '#aaa'
             }}
           >
-            {!isTeamEvent && (
+            {!isTeamEvent && !xpSeason && (
               <>
                 <div>
                   <strong>
@@ -1258,6 +1259,7 @@ export default function RoundView({
 
       {isTeamEvent ? (
         <TeamEventPanel
+          xpSeason={xpSeason}
           canViewRoundPrizes={canViewRoundPrizes}
           round={round}
           players={players}
@@ -1441,10 +1443,9 @@ export default function RoundView({
                                   : '#888'
                             }}
                           >
-                            {row.prize >
-                            0
-                              ? Math.round(row.prize*100).toLocaleString('nl-NL')+' XP'
-                              : '-'}
+                            {xpSeason
+                              ? (row.result?.xp_awarded == null ? '—' : row.result.xp_awarded.toLocaleString('nl-NL')+' XP')
+                              : (row.prize>0 ? Math.round(row.prize*100).toLocaleString('nl-NL')+' XP' : '—')}
                           </td>
                         )}
                       </tr>

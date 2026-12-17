@@ -361,7 +361,8 @@ export const sanitizeCSVFilename = (
 export const downloadRoundResultsCSV = ({
   roundNumber,
   rows,
-  includePrizes = true
+  includePrizes = true,
+  xpSeason = false
 }) => {
   const headers = [
     'Positie',
@@ -371,7 +372,7 @@ export const downloadRoundResultsCSV = ({
 
   if (includePrizes) {
     headers.push(
-      'Vereffening (♤)'
+      xpSeason ? 'XP' : 'Vereffening (♤)'
     );
   }
 
@@ -424,7 +425,8 @@ export const downloadTeamEventResultsCSV = ({
   roundNumber,
   tournaments = [],
   tournamentResults = [],
-  teams = []
+  teams = [],
+  xpSeason = false
 }) => {
   const csvRows = [];
 
@@ -440,7 +442,7 @@ export const downloadTeamEventResultsCSV = ({
         'Basispunten',
         'Bonuspunten',
         'Totaalpunten',
-        'Vereffening (♤)'
+        xpSeason ? 'XP' : 'Vereffening (♤)'
       ]);
 
       const results =

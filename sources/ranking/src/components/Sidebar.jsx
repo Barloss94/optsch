@@ -4,7 +4,7 @@ import { formatEuro } from '../utils/formatters';
 export default function Sidebar({
   paymentsEnabled = false, view, setView, rounds, periodRankings = [], isAdmin, canManageUsers = false,
   canSubmitResults = false, showMyRounds, grossFinalPot, totalFinalExpenses,
-  finalPot, registrationNotificationCount, onAddRound, children
+  finalPot, registrationNotificationCount, onAddRound, children, xpSeason=false
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const overview = view === 'overview';
@@ -25,7 +25,7 @@ export default function Sidebar({
     ...(canSubmitResults ? [['delegated-results','📝','Rankinguitslag toevoegen','Voer een voorrondeuitslag in.']] : []),
     ...(isAdmin ? [
       ['players','👤','Spelerbeheer','Spelers toevoegen en beheren.'],
-      ['pot','♤','Vereffeningen finale','Opbouw, inkomsten en uitgaven.'],
+      xpSeason ? ['pot','♤','XP-potten','Opbouw en verdeling van XP.'] : ['pot','♤','Vereffeningen finale','Opbouw, inkomsten en uitgaven.'],
       ...(paymentsEnabled ? [['payments','💳','Openstaande vereffeningen','Bekijk openstaande bedragen en afhandelingen.']] : []),
       ['aliases','🏷','Aliasbeheer','Beheer alternatieve spelersnamen.'],
       ...(canManageUsers ? [['users','👥','Gebruikersbeheer','Accounts en registraties'+(registrationNotificationCount>0?' · '+registrationNotificationCount+' nieuw':'')+'.']] : []),
@@ -58,12 +58,13 @@ export default function Sidebar({
           <div className="ranking-section-heading"><p className="ranking-eyebrow">{label}</p></div>
           <div className="ranking-nav-grid">{nav(items)}</div>
         </section>)}
-        {overview && isAdmin && <div className="ranking-admin-summary">
+        {overview && isAdmin && !xpSeason && <div className="ranking-admin-summary">
           <div><p className="ranking-eyebrow">Bruto finalepot</p><strong>{formatEuro(grossFinalPot)}</strong></div>
           <div><p className="ranking-eyebrow">Finale-uitgaven</p><strong>{formatEuro(totalFinalExpenses)}</strong></div>
           <div><p className="ranking-eyebrow">Netto finalepot</p><strong>{formatEuro(finalPot)}</strong></div>
           <button type="button" onClick={onAddRound}>+ Nieuwe ronde</button>
         </div>}
+        {overview && isAdmin && xpSeason && <button type="button" onClick={onAddRound}>+ Nieuwe ronde</button>}
       </div>}
       {(view==='rounds'||view.startsWith('round-')) && <div className="ranking-round-picker">
         <label htmlFor="ranking-round-choice">Kies een ronde</label>

@@ -49,6 +49,7 @@ function seed(count=32){
  run('data=structuredClone(DEFAULT);data.players=structuredClone(playersFixture);isAdmin=true;authUser={id:"test"};');
  if(count>=2)run("data.draw=data.players.map(p=>p.id)");
  run("data.settings.roundWindows=structuredClone(LEGACY_ROUND_WINDOWS);");
+ run("ohcXpRules.set(2027,{per_player:1250,deduction:5650,percentages:[35,25,15.5,12.5,3],first_gets_remainder:false});");
 }
 
 test('De deelpagina toont exporttypes en rondekeuze zoals OSC',()=>{
@@ -58,7 +59,7 @@ test('De deelpagina toont exporttypes en rondekeuze zoals OSC',()=>{
  assert.match(markup,/Speelschema/);
  assert.match(markup,/Uitslagen/);
  assert.match(markup,/Deelnemersoverzicht/);
- assert.match(markup,/Vereffeningenoverzicht/);
+ assert.match(markup,/XP-verdeling/);
  assert.match(markup,/ohcShareRound/);
  assert.match(markup,/Download als PNG/);
  assert.match(markup,/Deel afbeelding/);
@@ -97,13 +98,13 @@ test('Deelnemersposter toont alle ingeschreven namen',()=>{
 test('Prijzenposter toont prijzen zonder buy-in en organisatiekosten',()=>{
  seed(32);
  run("ohcShareType='prijzen';buildOhcSharePoster(shareActiveInfo(),null)");
- assert.ok(drawn.some(x=>x.includes('VEREFFENINGEN')));
- assert.ok(drawn.some(x=>x.includes('♤')));
+ assert.ok(drawn.some(x=>x.includes('XP-VERDELING')));
+ assert.ok(drawn.some(x=>x.endsWith(' XP')));
  assert.ok(!drawn.some(x=>x.includes('€')));
  assert.ok(drawn.includes('1E PLAATS')&&drawn.includes('GEDEELD 5E'));
  assert.ok(!drawn.some(x=>/BUY-IN|ORGANISATIEKOSTEN/i.test(x)));
- const prices=run("return projectedPrizes(data.players.length,data.settings)");
- assert.ok(drawn.includes(new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(prices.netPrizeCents/100).replace('€','♤')));
+ const prices=run("return ohcProjectedXp(data.players.length)");
+ assert.ok(drawn.includes(prices.netPrizeCents.toLocaleString('nl-NL')+' XP'));
 });
 test('Zonder inloggen kan geen gedeelde poster worden geopend',()=>{
  seed(4);
@@ -338,16 +339,16 @@ test('Finale- en bronsfinalekoppen hebben het gevraagde kleurverloop in website 
 
 test('Prijzenposter gebruikt actuele editiepercentages, kosten en afronding',()=>{
  seed(32);
- const values=run("data.settings.fixedCostsCents=7200;data.settings.prizes={...data.settings.prizes,firstPercent:32.1,secondPercent:22.5,thirdPercent:14.4,fourthPercent:9.4,round3LosersPercent:5.4,method:'spreadsheet_first_place_remainder'};ohcShareType='prijzen';const info=shareActiveInfo();buildOhcSharePoster(info,null);return projectedPrizes(32,data.settings);");
+ const values=run("ohcXpRules.set(2027,{per_player:1250,deduction:7200,percentages:[32.1,22.5,14.4,9.4,5.4],first_gets_remainder:true});ohcShareType='prijzen';const info=shareActiveInfo();buildOhcSharePoster(info,null);return ohcProjectedXp(32);");
  assert.equal(values.netPrizeCents,32800);
  assert.deepEqual(Array.from(values.payouts),[10600,7400,4700,3100,1750,1750,1750,1750]);
- const fmt=c=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(c/100).replace('€','♤');
+ const fmt=c=>c.toLocaleString('nl-NL')+' XP';
  for(const cents of [32800,10600,7400,4700,3100])assert.ok(drawn.includes(fmt(cents)),'Posterbedrag ontbreekt: '+fmt(cents));
  assert.equal(drawn.filter(x=>x===fmt(1750)).length,4);
  assert.ok(!drawn.includes(fmt(34350)),'Oude standaardprijzenpot mag niet verschijnen');
  const key=run("return shareContextKey(shareActiveInfo())");
  drawn=[];
- run("data.settings.fixedCostsCents=8000;buildOhcSharePoster(shareActiveInfo(),null)");
+ run("ohcXpRules.get(2027).deduction=8000;buildOhcSharePoster(shareActiveInfo(),null)");
  assert.notEqual(run("return shareContextKey(shareActiveInfo())"),key);
  assert.ok(drawn.includes(fmt(32000)),'Ook latere kostenwijziging moet zichtbaar zijn');
 });

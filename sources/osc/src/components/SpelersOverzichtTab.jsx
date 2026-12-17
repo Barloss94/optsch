@@ -63,6 +63,7 @@ function getSngCountByRound(sngs) {
 
 function getPrizeForResult({ result, players, season, sngCountByRound }) {
   if (!hasPosition(result.eindpositie)) return 0;
+  if (Number(season?.jaar)>=2027) return result.xp_awarded ?? 0;
 
   const rondeType = result.rondeType;
   const positie = Number(result.eindpositie);
@@ -170,6 +171,8 @@ function getPlayerRows(players, sngs, season) {
 }
 
 export default function SpelersOverzichtTab({ players, sngs, season }) {
+  const formatAward = Number(season?.jaar)>=2027
+    ? value => value.toLocaleString("nl-NL") + " XP" : formatEuro;
   const rows = useMemo(
     () => getPlayerRows(players, sngs, season),
     [players, sngs, season]
@@ -186,7 +189,7 @@ export default function SpelersOverzichtTab({ players, sngs, season }) {
 
       <p style={{ color: "#9fb3c8" }}>
         Overzicht van alle spelers, hun status, ronde van uitschakeling, totaal
-        aantal busts en totaal gewonnen bedrag.
+        aantal busts en verdiende punten.
       </p>
 
       <div
@@ -230,7 +233,7 @@ export default function SpelersOverzichtTab({ players, sngs, season }) {
             Totaal gewonnen
           </div>
           <div style={{ fontSize: 30, fontWeight: 900 }}>
-            {formatEuro(totalWon)}
+            {formatAward(totalWon)}
           </div>
         </div>
       </div>
@@ -299,7 +302,7 @@ export default function SpelersOverzichtTab({ players, sngs, season }) {
                         color: row.totaalGewonnen > 0 ? "#ff9d42" : "#fff",
                       }}
                     >
-                      {formatEuro(row.totaalGewonnen)}
+                      {formatAward(row.totaalGewonnen)}
                     </td>
                   </tr>
                 ))

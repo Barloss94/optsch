@@ -99,6 +99,7 @@ const BLIND_STRUCTURE_WITH_TIMES =
   })();
 
 export default function FinalView({
+  seasonYear=2026,
   finalList,
   finalResults,
   finalPot,
@@ -165,15 +166,15 @@ export default function FinalView({
 
   const downloadFinalCSV = () => {
     if (!isAdmin || !completeResults) return;
-    downloadCSV({filename:'optsch-ranking-finale-2026-uitslag.csv',rows:[
-      ['Positie','Speler','Vereffening (♤)'], ...rankedResults.map(row=>[row.position,row.player_name,row.prize])
+    downloadCSV({filename:'optsch-ranking-finale-'+seasonYear+'-uitslag.csv',rows:[
+      ['Positie','Speler','XP'], ...rankedResults.map(row=>[row.position,row.player_name,row.xp_awarded ?? ''])
     ]});
   };
   const copyFinalResults = async () => {
     if (!isAdmin || !completeResults) return;
     const message = [
-      '🏆 *OPTSCH RANKING FINALE 2026 – UITSLAG*',
-      FINAL_DATE_LABEL,
+      '🏆 *OPTSCH RANKING FINALE '+seasonYear+' – UITSLAG*',
+      Number(seasonYear)===2026?FINAL_DATE_LABEL:'',
       '',
       ...rankedResults.map(row => {
         const medal = ['🥇', '🥈', '🥉'][row.position - 1];
@@ -785,17 +786,17 @@ export default function FinalView({
           <div style={{ color: '#ff8b38', fontWeight: 900, fontSize: 13,
             letterSpacing: 2, textTransform: 'uppercase' }}>OPTSCH Ranking</div>
           <h2 style={{ fontSize: 28, lineHeight: 1.15, margin: '8px 0' }}>
-            Ranking Finale 2026
+            Ranking Finale {seasonYear}
           </h2>
           <div style={{ color: '#cfcfcf', fontSize: 14, marginBottom: 16 }}>
-            {FINAL_DATE_LABEL} · {completeResults ? 'Definitieve uitslag' : 'Voorlopige uitslag'}
+            {Number(seasonYear)===2026 ? FINAL_DATE_LABEL+' · ' : ''}{completeResults ? 'Definitieve uitslag' : 'Voorlopige uitslag'}
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap',
             gap: 10, padding: '12px 0', borderTop: '1px solid #66552b',
             borderBottom: '1px solid #66552b', marginBottom: 12 }}>
             <div><div style={{ fontSize: 12, color: '#cfcfcf' }}>Finalisten</div>
               <strong style={{ fontSize: 20 }}>{finalList.length}</strong></div>
-            {isAdmin && <div data-settlement style={{ textAlign: 'right' }}>
+            {isAdmin && Number(seasonYear)<2027 && <div data-settlement style={{ textAlign: 'right' }}>
               <div style={{ fontSize: 12, color: '#cfcfcf' }}>{completeResults ? 'Totale vereffening' : 'Ingevulde vereffeningen'}</div>
               <strong style={{ fontSize: 22, color: '#ffd740' }}>{formatResultPrize(awardedTotal)}</strong>
             </div>}
@@ -933,7 +934,7 @@ export default function FinalView({
           ) : null}
         </div>
 
-        {isAdmin && (
+        {isAdmin && Number(seasonYear)<2027 && (
           <div>
             <div
               style={{

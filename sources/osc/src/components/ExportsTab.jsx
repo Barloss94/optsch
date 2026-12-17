@@ -62,6 +62,7 @@ function getSngCountByRound(sngs) {
 
 function getPrizeForResult({ result, players, season, sngCountByRound }) {
   if (!hasPosition(result.eindpositie)) return 0;
+  if (Number(season?.jaar)>=2027) return result.xp_awarded ?? 0;
 
   const rondeType = result.rondeType;
   const positie = Number(result.eindpositie);
@@ -169,6 +170,9 @@ function getPlayerRows(players, sngs, season) {
 }
 
 export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) {
+  const xpSeason = Number(season?.jaar)>=2027;
+  const formatAward = xpSeason ? value=>value.toLocaleString("nl-NL")+" XP" : formatEuro;
+  const awardsLabel = xpSeason ? "XP" : "vereffeningen";
   const exportRef = useRef(null);
 
   const [exportType, setExportType] = useState("loting");
@@ -611,7 +615,7 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
   }
 
   function UitslagenExport({ withMoney = false }) {
-    const payoutInfo = calculateSngPayouts({
+    const payoutInfo = xpSeason ? null : calculateSngPayouts({
       players,
       season,
       rondeType,
@@ -622,7 +626,7 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
       <ExportShell
         title={
           withMoney
-            ? `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN + VEREFFENINGEN`
+            ? `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN + ${awardsLabel.toUpperCase()}`
             : `${ROUND_LABELS[rondeType]?.toUpperCase()} UITSLAGEN`
         }
         subtitle={`${roundSngs.length} SNG’s • ${allPlayersCount} spelers`}
@@ -649,12 +653,12 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
                 ) : (
                   resultaten.map((sp) => {
                     const positie = Number(sp.eindpositie);
-                    const prijs = Number(payoutInfo.payouts?.[positie] || 0);
+                    const prijs = xpSeason ? (sp.xp_awarded ?? 0) : Number(payoutInfo.payouts?.[positie] || 0);
 
                     let extra = "";
 
                     if (withMoney) {
-                      extra = prijs > 0 ? formatEuro(prijs) : "";
+                      extra = prijs > 0 ? formatAward(prijs) : "";
                     } else if (sp.geplaatst) {
                       extra = "✅ Door";
                     } else if (sp.busts) {
@@ -785,10 +789,10 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
 
     return (
       <ExportShell
-        title={withMoney ? "SPELERS + VEREFFENINGEN" : "SPELERS OVERZICHT"}
+        title={withMoney ? "SPELERS + "+awardsLabel.toUpperCase() : "SPELERS OVERZICHT"}
         subtitle={
           withMoney
-            ? `${playerRows.length} spelers • ${activeCount} actief • ${formatEuro(
+            ? `${playerRows.length} spelers • ${activeCount} actief • ${formatAward(
                 totalWon
               )} gewonnen`
             : `${playerRows.length} spelers • ${activeCount} actief • ${eliminatedCount} uitgeschakeld`
@@ -868,7 +872,7 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {formatEuro(row.totaalGewonnen)}
+                  {formatAward(row.totaalGewonnen)}
                 </span>
               )}
             </div>
@@ -904,12 +908,12 @@ export default function ExportsTab({ season, players = [], sngs, byeIds = [] }) 
           >
             <option value="loting">Loting</option>
             <option value="uitslagen">Uitslagen</option>
-            <option value="uitslagen_geld">Uitslagen met vereffeningen</option>
+            <option value="uitslagen_geld">Uitslagen met {awardsLabel}</option>
             <option value="geplaatsten">Geplaatste spelers</option>
             <option value="sng_overzicht">SNG overzicht</option>
             <option value="spelersoverzicht">Spelersoverzicht</option>
             <option value="spelersoverzicht_geld">
-              Spelersoverzicht met vereffeningen
+              Spelersoverzicht met {awardsLabel}
             </option>
           </select>
         </div>
